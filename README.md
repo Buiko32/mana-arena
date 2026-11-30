@@ -6,7 +6,7 @@ Mana Arena è un’app self-hosted in italiano per organizzare tornei amatoriali
 
 - **Tornei 1v1** fino a 64 partecipanti, con abbinamenti, turni, tabelloni, classifiche ed esportazione CSV.
 - **Amichevoli** in duello, a squadre e tutti contro tutti. Lo storico mostra risultati e variazioni Elo.
-- **Profili e classifica globale** con andamento Elo, risultati recenti, frammenti di mana e missioni personali che ruotano ogni lunedì, fino a 60 frammenti extra a settimana.
+- **Profili e classifica globale** con andamento Elo, risultati recenti, frammenti di mana e missioni personali che ruotano ogni lunedì, fino a 60 frammenti extra a settimana. Dal 7 dicembre 2026, completare tutte le missioni assegnate sblocca il trofeo **Specialista della settimana** e assegna altri 10 frammenti.
 - **Segnavita per telefono** con vita iniziale personalizzabile, dado e salvataggio del risultato. Funziona anche offline dopo il primo caricamento in HTTPS e sincronizza quando torna la connessione.
 
 La classifica Elo è interna. Le regole dei tornei sono pensate per il gioco amatoriale.

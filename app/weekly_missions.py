@@ -10,6 +10,8 @@ ROME = ZoneInfo('Europe/Rome')
 WEEKLY_LIMIT = 60
 # Earlier results remain outside the mission economy.
 START_DATE = date(2026, 11, 26)
+EXPANDED_POOL_START = date(2026, 12, 7)
+PLATINUM_REWARD = 10
 
 
 @dataclass(frozen=True)
@@ -21,7 +23,7 @@ class Mission:
     target: int = 1
 
 
-CATALOG = (
+ORIGINAL_CATALOG = (
     Mission('first', 'Assalto al trono', 'Gioca contro il giocatore più in alto in classifica tra gli altri partecipanti.', 15),
     Mission('last', 'Duello in coda', 'Gioca contro il giocatore più in basso in classifica tra gli altri partecipanti.', 5),
     Mission('tournament', 'Ingresso nell’arena', 'Completa almeno una partita di torneo.', 5),
@@ -36,10 +38,18 @@ CATALOG = (
 )
 
 
-@lru_cache(maxsize=1)
-def mission_sets():
-    return tuple(group for size in range(1, len(CATALOG) + 1)
-                 for group in combinations(CATALOG, size)
+CATALOG = ORIGINAL_CATALOG + (
+    Mission('win_5_matches', 'Bingo!', 'Vinci 5 partite.', 15, 5),
+    Mission('opponents_3', 'Giro di boa', 'Gioca contro 3 avversari diversi.', 10, 3),
+)
+
+
+@lru_cache(maxsize=2)
+def mission_sets(expanded=False):
+    catalog = CATALOG if expanded else ORIGINAL_CATALOG
+    max_size = min(len(catalog), WEEKLY_LIMIT // min(m.reward for m in catalog))
+    return tuple(group for size in range(1, max_size + 1)
+                 for group in combinations(catalog, size)
                  if sum(mission.reward for mission in group) == WEEKLY_LIMIT)
 
 
@@ -60,14 +70,18 @@ def week_start(value):
 def assigned_missions(player_id, week):
     # Alternating pools ensure even a repeated random draw changes on Monday.
     parity = (week.toordinal() // 7) % 2
-    groups = mission_sets()[parity::2]
+    groups = mission_sets(week >= EXPANDED_POOL_START)[parity::2]
     digest = sha256(f'weekly-missions:{player_id}:{week.isoformat()}'.encode()).digest()
-    return groups[int.from_bytes(digest, 'big') % len(groups)]
+    index = int.from_bytes(digest, 'big') % len(groups)
+    if week == EXPANDED_POOL_START and groups[index] == assigned_missions(player_id, week - timedelta(days=7)):
+        index = (index + 1) % len(groups)
+    return groups[index]
 
 
 @dataclass
 class Progress:
     matches: int = 0
+    wins: int = 0
     days: set = field(default_factory=set)
     opponents: set = field(default_factory=set)
     defeated: set = field(default_factory=set)
@@ -78,8 +92,12 @@ class Progress:
             return self.matches
         if key in ('win_3', 'win_5'):
             return len(self.defeated)
-        if key in ('days', 'opponents'):
-            return len(getattr(self, key))
+        if key == 'win_5_matches':
+            return self.wins
+        if key in ('opponents', 'opponents_3'):
+            return len(self.opponents)
+        if key == 'days':
+            return len(self.days)
         return int(key in self.milestones)
 
 
@@ -100,6 +118,7 @@ class WeeklyMissions:
         progress.matches += 1
         progress.days.add(day)
         progress.opponents.update(opponents)
+        progress.wins += int(won)
         if won:
             progress.defeated.update(opponents)
         milestones = {'first': first != player_id and first in opponents,
@@ -107,6 +126,10 @@ class WeeklyMissions:
                       'team': team and won, 'podium': podium}
         progress.milestones.update(key for key, achieved in milestones.items() if achieved)
         reward = sum(m.reward for m in incomplete if progress.value(m.key) >= m.target)
+        if week >= EXPANDED_POOL_START and incomplete and all(
+            progress.value(m.key) >= m.target for m in incomplete
+        ):
+            reward += PLATINUM_REWARD
         self.balances[player_id] = self.balance(player_id) + reward
 
     def balance(self, player_id):
@@ -115,10 +138,19 @@ class WeeklyMissions:
     def current(self, player_id, *, now=None):
         week = week_start(now or datetime.now(timezone.utc))
         progress = self.progress.get((player_id, week), Progress())
-        return [
+        missions = [
             {'key': m.key, 'title': m.title, 'description': m.description, 'reward': m.reward,
              'target': m.target, 'progress': min(progress.value(m.key), m.target),
              'completed': progress.value(m.key) >= m.target,
              'tier': 'gold' if m.reward >= 20 else 'silver' if m.reward >= 10 else 'bronze'}
             for m in assigned_missions(player_id, week)
         ]
+        if week >= EXPANDED_POOL_START:
+            completed = sum(m['completed'] for m in missions)
+            missions.append({
+                'key': 'platinum', 'title': 'Specialista della settimana',
+                'description': 'Completa tutte le missioni settimanali assegnate.',
+                'reward': PLATINUM_REWARD, 'target': len(missions), 'progress': completed,
+                'completed': completed == len(missions), 'tier': 'platinum',
+            })
+        return missions

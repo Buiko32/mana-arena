@@ -684,6 +684,7 @@ footer{border-color:var(--line);color:var(--muted)}.brand-mini,footer a{color:va
 .weekly-mission {display:flex;align-items:flex-start;gap:.65rem;padding:.75rem 0;border-top:1px solid var(--line)}
 .weekly-mission-content {flex:1;min-width:0}
 .weekly-mission-content small {display:block;color:var(--muted);margin:.15rem 0 .4rem}
+.weekly-trophy.platinum {filter:grayscale(1) sepia(1) saturate(3.5) hue-rotate(225deg) brightness(1.15) drop-shadow(0 0 4px #be86ff)}
 .weekly-trophy.silver {filter:grayscale(1) brightness(1.25)}
 .weekly-trophy.bronze {filter:grayscale(1) sepia(1) saturate(2.4) hue-rotate(339deg) brightness(.78)}
 .weekly-mission-progress {display:flex;align-items:center;gap:.5rem;font-size:.8rem}

@@ -106,11 +106,12 @@
 
   function weeklyMissions(missions) {
     if (!missions?.length) return '';
-    const completed = missions.filter(mission => mission.completed).length;
+    const assigned = missions.filter(mission => mission.tier !== 'platinum');
+    const completed = assigned.filter(mission => mission.completed).length;
     return `<details class="weekly-missions" open>
       <summary>
         <svg class="profile-magic-mark" viewBox="0 0 32 40" aria-hidden="true"><path fill="currentColor" d="M1 22 3 6l5 13 3-16 5 14L21 0l3 15 6-10 1 16c-8 2-12 8-15 19C13 30 9 25 1 22Z"/></svg><span class="weekly-missions-title">Missioni settimanali</span>
-        <span class="weekly-missions-count" aria-label="${completed} missioni completate su ${missions.length}">${completed} di ${missions.length} completate</span>
+        <span class="weekly-missions-count" aria-label="${completed} missioni completate su ${assigned.length}">${completed} di ${assigned.length} completate</span>
         <span class="weekly-missions-chevron" aria-hidden="true"></span>
       </summary>
       <ul>${missions.map(mission => `<li class="weekly-mission${mission.completed ? ' is-complete' : ''}">

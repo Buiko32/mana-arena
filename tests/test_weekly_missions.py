@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 from app.db import Database
 from app.service import elo_changes, elo_snapshot, global_elo_from_db, player_statistics
-from app.weekly_missions import WeeklyMissions, assigned_missions, week_start
+from app.weekly_missions import CATALOG, ORIGINAL_CATALOG, WeeklyMissions, assigned_missions, week_start
 
 
 def test_assignments_are_personal_stable_and_pay_at_most_sixty():
@@ -64,3 +64,31 @@ def test_fifth_match_includes_both_missions_in_summary_and_balance(tmp_path, mon
         profile = player_statistics(conn, player_id)
         assert profile['player']['mana_fragments'] == ranking[player_id]['mana_fragments'] == result['mana_fragments']
         assert {m['key'] for m in profile['weekly_missions'] if m['completed']} >= {'play_5', 'win_5'}
+
+def test_platinum_starts_with_expanded_pool_and_rewards_once():
+    now = datetime(2026, 12, 7, 12, tzinfo=timezone.utc)
+    week = week_start(now)
+    player = 'platinum-player'
+    tracker = WeeklyMissions()
+    assert [(m.title, m.target, m.reward) for m in CATALOG[len(ORIGINAL_CATALOG):]] == [
+        ('Bingo!', 5, 15),
+        ('Giro di boa', 3, 10),
+    ]
+    assert {m.key for pid in range(100) for m in assigned_missions(str(pid), week)} == {
+        m.key for m in CATALOG
+    }
+    assert not any(m['tier'] == 'platinum' for m in tracker.current(
+        player, now=now - timedelta(days=7)))
+    bonus = tracker.current(player, now=now)[-1]
+    assert bonus['title'] == 'Specialista della settimana'
+    assert (bonus['tier'], bonus['progress'], bonus['reward']) == ('platinum', 0, 10)
+    assert tracker.balance(player) == 0
+    for round_number in range(15):
+        tracker.record(f'2026-12-{7 + round_number % 3:02d} 12:00:00', player,
+                       {'a', 'b', 'c', 'd', 'e', 'f'}, first='a', last='b',
+                       won=True, tournament=True, team=True, podium=True)
+    bonus = tracker.current(player, now=now)[-1]
+    assert bonus['progress'] == bonus['target']
+    assert bonus['completed']
+    assert tracker.balance(player) == 70
+    assert not tracker.current(player, now=now + timedelta(days=7))[-1]['completed']
