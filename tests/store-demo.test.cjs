@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { createDemo, buy, openPack, finishPack, offerCard, acceptOffer, simulate } =
+const { createDemo, buy, openPack, finishPack, offerCard, acceptOffer, simulate, tearProgress } =
   require('../app/static/store-demo-model.js');
 
 test('admin mounts the demo inside its authenticated workspace', () => {
@@ -25,6 +25,15 @@ test('purchases debit the selected demo profile and reset restores the fixtures'
   assert.throws(() => buy(state, 'volpe', 'pack'), /Saldo/);
   assert.equal(state.players.volpe.balance, 20);
   assert.deepEqual(createDemo(), initial);
+});
+
+test('the seam tracks the drag toward the opposite edge in either direction', () => {
+  assert.equal(tearProgress(20, 20, 0, 200), 0);
+  assert.equal(tearProgress(20, 110, 0, 200), 0.5);
+  assert.equal(tearProgress(20, 8, 0, 200), 0);
+  assert.equal(tearProgress(20, 210, 0, 200), 1);
+  assert.equal(tearProgress(180, 90, 0, 200), 0.5);
+  assert.equal(tearProgress(180, 0, 0, 200), 1);
 });
 
 test('an interrupted pack can be reopened without spending or adding cards twice', () => {

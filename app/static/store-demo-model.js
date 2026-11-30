@@ -120,6 +120,11 @@
     return 1 + Math.floor(random() * 20);
   }
 
+  function tearProgress(start, current, left, right) {
+    const destination = start <= (left + right) / 2 ? right : left;
+    return Math.min(1, Math.max(0, (current - start) / (destination - start)));
+  }
+
   function simulate(state, id, { dice, first, second, useBoost, elo }, random = Math.random) {
     const player = state.players[id];
     if (dice !== 'none' && !player.inventory[dice]) throw new Error('Il bonus D20 non è in inventario.');
@@ -143,7 +148,7 @@
   }
 
   const api = { products, cards, profiles, createDemo, buy, openPack, finishPack, spareCopies,
-    offerCard, cancelOffer, acceptOffer, rollD20, simulate };
+    offerCard, cancelOffer, acceptOffer, rollD20, simulate, tearProgress };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.ManaStoreDemo = api;
 })();

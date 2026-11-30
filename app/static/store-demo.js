@@ -251,42 +251,72 @@
     return preview || state.players[player].opening;
   }
 
-  function showOpening() {
+  function openingCard(card) {
+    return cardFace(card.id, card.duplicate ? 'Doppia' : 'Nuova');
+  }
+
+  function packPieces() {
+    return ['body', 'cap'].map(part => `<span class="store-pack-${part}">${icon('pack')}</span>`).join('');
+  }
+
+  function showOpening(action) {
     const opening = openingData();
-    const visible = opening.cards.slice(0, opening.shown);
-    const complete = visible.length === opening.cards.length;
+    const { cards: drawn, shown } = opening;
+    const complete = shown === drawn.length;
     let content;
     if (!opening.torn) {
-      content = `<div class="store-pack-stage">${icon('pack')}
-        ${button('Strappa la bustina', 'tear', { primary: true })}</div>
-        <p class="store-opening-hint">Trascina lungo il bordo oppure premi per aprire.</p>`;
+      content = `<div class="store-pack-stage"><div class="store-pack-model">
+        ${packPieces()}
+        <button type="button" class="store-tear-seam" data-store-action="tear"
+          aria-label="Apri la bustina lungo la linea di strappo" aria-describedby="store-tear-hint"></button>
+        </div></div>
+        <p id="store-tear-hint" class="store-opening-hint">Scorri lungo la linea tratteggiata per aprire.</p>`;
     } else {
-      const slots = opening.cards.map((_, index) => {
-        const card = visible[index];
-        return card ? `<div class="${index === opening.shown - 1 ? 'store-card-flipped' : ''}">${cardFace(card.id, card.duplicate ? 'Doppia' : 'Nuova')}</div>`
-          : `<div class="store-card-face store-card-back" aria-label="Carta coperta ${index + 1}">${icon('crystal')}</div>`;
-      }).join('');
-      const tear = opening.shown ? '' : `<div class="store-torn-overlay" aria-hidden="true">${icon('pack')}${icon('pack')}</div>`;
-      content = `<div class="store-reveal" data-shown="${opening.shown}" aria-live="polite">${slots}${tear}</div>
+      const card = drawn[shown - 1];
+      const back = `<div class="store-card-face store-card-back" aria-hidden="true">${icon('crystal')}</div>`;
+      const position = shown ? `Carta ${shown} di ${drawn.length}` : `${drawn.length} carte da scoprire`;
+      const label = shown ? 'Rivela la prossima carta' : 'Rivela la prima carta';
+      const hint = shown ? 'Tocca la carta o falla scorrere verso l’alto.' : 'Tocca la pila per scoprire la prima carta.';
+      const depth = drawn.length - (shown || 1);
+      const layers = Array.from({ length: depth }, (_, index) => `<div class="store-deck-layer" data-depth="${depth - index}" aria-hidden="true"></div>`).join('');
+      const previous = action === 'reveal' && shown > 1
+        ? `<div class="store-deck-exit" aria-hidden="true">${openingCard(drawn[shown - 2])}</div>` : '';
+      const tear = action === 'tear' ? `<div class="store-pack-model store-pack-separate" aria-hidden="true">${packPieces()}</div>` : '';
+      const recap = action === 'reveal-all';
+      const deck = recap ? `<div class="store-opening-recap">${drawn.map(openingCard).join('')}</div>` : `
+        <div class="store-deck-stage">
+          <div class="store-deck${action === 'tear' ? ' store-deck-rise' : ''}">
+            ${layers}
+            <div class="store-deck-top${action === 'reveal' && shown === 1 ? ' store-card-turn' : action === 'reveal' ? ' store-card-enter' : ''}">${card ? openingCard(card) : back}</div>
+            ${previous}
+            ${complete ? '' : `<button type="button" class="store-deck-touch" data-store-action="reveal" aria-label="${label}" aria-describedby="store-card-position store-card-hint"></button>`}
+          </div>${tear}
+        </div>`;
+      content = `<p id="store-card-position" class="store-opening-count">${recap ? 'Carte della bustina' : position}</p>
+        ${deck}
+        <p class="visually-hidden" aria-live="polite">${card && !recap ? `${cards[card.id].name}, ${cards[card.id].rarity}, ${card.duplicate ? 'doppia' : 'nuova'}` : ''}</p>
+        ${complete ? '' : `<p id="store-card-hint" class="store-opening-hint">${hint}</p>`}
         <div class="store-dialog-actions">
           ${complete ? button(preview ? 'Fine anteprima' : 'Vai alla collezione', 'finish', { primary: true })
-            : button('Mostra tutte', 'reveal-all') + button(`Gira carta ${opening.shown + 1} di ${opening.cards.length}`, 'reveal', { primary: true })}
+            : button('Mostra tutte', 'reveal-all')}
         </div>`;
     }
     const modal = dialog(preview ? 'Anteprima apertura' : 'Apertura bustina', `<div class="store-opening">${content}</div>`);
-    modal.querySelector('.store-opening .store-primary')?.focus();
+    modal.querySelector('.store-tear-seam, .store-deck-touch, .store-opening .store-primary')?.focus({ preventScroll: true });
   }
 
   function advanceOpening(action) {
     const opening = openingData();
+    if (!opening || (action === 'tear' ? opening.torn : !opening.torn)) return;
     if (action === 'tear') opening.torn = true;
     else opening.shown = action === 'reveal-all' ? opening.cards.length : Math.min(opening.shown + 1, opening.cards.length);
     if (!preview) save();
-    showOpening();
+    showOpening(action);
   }
 
   function close() {
     preview = null;
+    clearGesture();
     host.querySelector('dialog')?.close();
   }
 
@@ -360,6 +390,7 @@
   host.addEventListener('click', event => {
     const target = event.target.closest('[data-store-action]');
     if (!target || host.hidden || host.closest('#admin-workspace').hidden) return;
+    if (event.detail > 0 && target.matches('.store-tear-seam, .store-deck-touch')) return;
     try {
       handleAction(target.dataset.storeAction, target.dataset.id, target);
     } catch (error) {
@@ -413,21 +444,53 @@
     }
   });
 
-  let dragStart = null;
+  let gesture = null;
+
+  function clearGesture() {
+    if (!gesture) return;
+    gesture.surface.style.removeProperty('--tear-progress');
+    gesture.surface.style.removeProperty('--cap-lift');
+    gesture.surface.style.removeProperty('--card-drag');
+    delete gesture.surface.dataset.dragging;
+    gesture = null;
+  }
+
   host.addEventListener('pointerdown', event => {
-    if (event.button === 0 && event.target.closest('[data-store-action="tear"]')) {
-      dragStart = { id: event.pointerId, x: event.clientX };
-      event.target.setPointerCapture(event.pointerId);
+    const target = event.target.closest('.store-tear-seam, .store-deck-touch');
+    if (!target || !event.isPrimary || event.button !== 0 || gesture) return;
+    const tear = target.classList.contains('store-tear-seam');
+    const surface = target.parentElement;
+    const { left, right } = target.getBoundingClientRect();
+    gesture = { id: event.pointerId, tear, surface, left, right, x: event.clientX, y: event.clientY };
+    surface.dataset.dragging = '';
+    if (tear) surface.dataset.direction = event.clientX <= (left + right) / 2 ? 'right' : 'left';
+    target.setPointerCapture(event.pointerId);
+  });
+  host.addEventListener('pointermove', event => {
+    if (gesture?.id !== event.pointerId) return;
+    if (gesture.tear) {
+      const progress = model.tearProgress(gesture.x, event.clientX, gesture.left, gesture.right);
+      gesture.surface.style.setProperty('--tear-progress', `${progress * 100}%`);
+      gesture.surface.style.setProperty('--cap-lift', `${progress * -7}px`);
+    } else {
+      gesture.surface.style.setProperty('--card-drag', `${Math.max(-65, Math.min(0, event.clientY - gesture.y))}px`);
     }
   });
   host.addEventListener('pointerup', event => {
-    if (dragStart?.id !== event.pointerId) return;
-    const swiped = Math.abs(event.clientX - dragStart.x) > 35;
-    dragStart = null;
-    if (swiped && openingData() && !openingData().torn) advanceOpening('tear');
+    if (gesture?.id !== event.pointerId) return;
+    const { tear, left, right, x, y } = gesture;
+    clearGesture();
+    const vertical = event.clientY - y;
+    if (tear && Math.abs(vertical) <= 48 && model.tearProgress(x, event.clientX, left, right) >= .85) {
+      advanceOpening('tear');
+    }
+    if (!tear && (vertical <= -45 || Math.hypot(event.clientX - x, vertical) <= 12)) {
+      advanceOpening('reveal');
+    }
   });
-  host.addEventListener('pointercancel', () => { dragStart = null; });
-  host.addEventListener('cancel', () => { preview = null; }, true);
+  host.addEventListener('pointercancel', clearGesture);
+  host.addEventListener('lostpointercapture', clearGesture);
+  host.addEventListener('cancel', () => { preview = null; clearGesture(); }, true);
 
   const workspace = host.closest('#admin-workspace');
   new MutationObserver(() => {
