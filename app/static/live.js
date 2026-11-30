@@ -12,9 +12,9 @@
   const tickets = section.querySelector('#live-tickets');
   const receipts = section.querySelector('#live-receipts');
   const dialog = section.querySelector('#live-bet-dialog');
-  let markets, marketLayout, marketsUnavailable = false;
+  let markets, marketLayout, betSheet, marketsUnavailable = false;
   const labels = {duel:'Duello 1v1', team:'Squadre', ffa:'Tutti contro tutti'};
-  let refreshing = false, layout, games, unavailable = false;
+  let refreshing, layout, games, unavailable = false;
 
   function element(tag, value, className) {
     const node = document.createElement(tag);
@@ -46,7 +46,10 @@
     const change = element('span', undefined, 'live-change');
     change.setAttribute('aria-hidden', 'true');
     score.append(element('strong', undefined, 'live-total'), change);
-    row.append(members, score, element('div', undefined, 'live-side-market'));
+    const unit = element('span', 'PV', 'live-score-unit');
+    unit.setAttribute('aria-hidden', 'true');
+    score.append(unit);
+    row.append(members, score);
     if (detail) row.append(element('span', `Vita iniziale · ${side.initial} PV`, 'muted'),
       element('span', undefined, 'live-odds muted'));
     return row;
@@ -54,7 +57,9 @@
 
   function gameHeading(game, tag) {
     const heading = element(tag, undefined, 'live-card-heading');
-    heading.append(element('span', 'In corso', 'live-in-progress'), element('span', label(game)));
+    heading.tabIndex = -1;
+    heading.append(element('span', game.format === 'duel' ? 'Duello in corso' : 'In corso', 'live-in-progress'),
+      element('span', label(game)));
     return heading;
   }
 
@@ -164,15 +169,16 @@
       const card = list.children[index];
       updateScores(card, item);
       const market = markets?.active[item.id];
-      updateSideMarkets(card, item, market);
+      card.classList.toggle('live-bettable', Boolean(market));
       const host = card.querySelector('.live-market-host');
-      const key = JSON.stringify([market, !!markets?.viewer, markets?.viewer?.balance >= 5]);
+      const key = JSON.stringify([market, marketsUnavailable, !!markets?.viewer, markets?.viewer?.balance >= 5]);
       if (host.dataset.market !== key) {
         host.dataset.market = key;
-        host.replaceChildren(...(market ? [renderMarket(market, true)] : []));
+        renderMarketHost(host, market);
       }
     });
     renderMarkets(Boolean(id));
+    betSheet?.update();
   }
 
   const multiplier = cents => (cents / 100).toLocaleString('it-IT', {minimumFractionDigits:2}) + '×';
@@ -196,53 +202,51 @@
     return row;
   }
 
-  function updateSideMarkets(card, game, market) {
-    card.querySelectorAll('.live-side-market').forEach((row, i) => {
-      const index = market?.players.indexOf(game.sides[i].members[0].id) ?? -1;
-      const key = index < 0 ? '' : market.quotes[index] + ':' + market.totals[index];
-      if (row.dataset.market === key) return;
-      row.dataset.market = key;
-      row.replaceChildren(...(index < 0 ? [] : [
-        element('b', multiplier(market.quotes[index])),
-        element('small', market.totals[index] + ' Mana puntati')
-      ]));
-    });
+  const marketName = (market, index) => market.names?.[index] || playerName(market.players[index]);
+
+  function betChoice(name, interactive) {
+    const node = element(interactive ? 'button' : 'div', undefined, 'live-bet-choice');
+    if (interactive) node.type = 'button';
+    const value = element('strong');
+    node.append(element('span', name, 'live-bet-choice-name'), value);
+    return {node, value};
   }
 
-  function renderMarket(market, inline = false) {
+  function renderMarketHost(host, market) {
+    const focused = host.contains(document.activeElement) ? document.activeElement.dataset.liveSelection : null;
+    host.replaceChildren(...(market ? [renderMarket(market)] : []));
+    if (focused) [...host.querySelectorAll('[data-live-selection]')]
+      .find(button => button.dataset.liveSelection === focused)?.focus({preventScroll:true});
+  }
+
+  function renderMarket(market) {
     const panel = element('div', undefined, 'live-market');
-    const suspended = market.betting_open === false;
-    const choices = element('div', undefined, 'live-quote-grid');
-    market.players.forEach((id, i) => {
-      const row = element('div', undefined, 'live-quote');
-      const name = market.names?.[i] || playerName(id);
-      if (!inline) {
-        row.innerHTML = window.renderPlayerAvatar(players.get(id) || {});
-        const info = element('div', undefined, 'live-quote-info');
-        info.append(element('strong', name), element('b', multiplier(market.quotes[i])),
-          element('small', market.totals[i] + ' Mana puntati'));
-        row.append(info);
-      }
-      if (inline && !suspended && markets.viewer && !market.participant && !market.own) {
-        const button = element('button', inline ? 'Punta su ' + name : 'Punta', 'button primary');
-        button.type = 'button';
-        button.disabled = markets.viewer.balance < 5;
-        button.setAttribute('aria-label', 'Punta su ' + (market.names?.[i] || playerName(id)));
-        button.addEventListener('click', () => openBet(market, i, button));
-        row.append(button);
-      }
-      if (row.childElementCount) choices.append(row);
-    });
-    if (choices.childElementCount) panel.append(choices);
-    if (!inline && markets.viewer && !market.participant && !market.own) {
-      const button = element('button', 'Punta', 'button primary live-upcoming-bet');
-      button.type = 'button';
-      button.disabled = markets.viewer.balance < 5;
-      button.addEventListener('click', () => openBet(market, null, button));
-      panel.append(button);
+    panel.dataset.liveMarket = market.id;
+    const suspended = market.betting_open === false || marketsUnavailable;
+    const header = element('div', undefined, 'live-market-heading');
+    const status = element('span', suspended ? 'Puntate sospese' : 'Puntate aperte', 'live-market-state');
+    status.dataset.state = suspended ? 'closed' : 'open';
+    header.append(element('h4', 'Punta sul vincitore'), status);
+    panel.append(header);
+    if (!suspended && !market.own) {
+      const choices = element('div', undefined, 'live-bet-choices');
+      const interactive = !!markets.viewer && !market.participant && markets.viewer.balance >= 5;
+      market.players.forEach((id, index) => {
+        const name = marketName(market, index);
+        const quote = multiplier(market.quotes[index]);
+        const {node, value} = betChoice(name, interactive);
+        value.textContent = quote;
+        if (interactive) {
+          node.dataset.liveSelection = id;
+          node.setAttribute('aria-label', `Punta su ${name}, quota ${quote}`);
+          node.addEventListener('click', () => openBet(market, id, node));
+        }
+        choices.append(node);
+      });
+      panel.append(choices);
     }
-    if (suspended) panel.append(element('p', 'Puntate sospese · esito in attesa.', 'muted'));
     if (market.own) panel.append(element('h4', 'La tua puntata'), receipt(market.own));
+    else if (suspended && marketsUnavailable) panel.append(element('p', 'Quote in aggiornamento.', 'muted'));
     else if (suspended) return panel;
     else if (market.participant) panel.append(element('p', 'Stai giocando questa partita.', 'muted'));
     else if (!markets.viewer) panel.append(element('p', 'Accedi al tuo profilo per puntare.', 'muted'));
@@ -266,73 +270,227 @@
     receipts.replaceChildren(...(markets?.tickets || []).map(receipt));
   }
 
-  function openBet(market, index, trigger) {
-    const choose = index === null;
-    let selected = index ?? 0;
-    const quote = () => market.quotes[selected];
-    const max = Math.floor(markets.viewer.balance / 5) * 5;
-    const name = i => market.names?.[i] || playerName(market.players[i]);
-    const heading = element('h3', choose ? 'Scegli su chi puntare' : 'Punta su ' + name(selected));
+  function marketById(id) {
+    return Object.values(markets?.active || {}).find(market => market.id === id)
+      || markets?.scheduled.find(market => market.id === id);
+  }
+
+  function openBet(market, selection, trigger) {
+    if (dialog.open || !markets?.viewer) return;
+    const marketId = market.id;
+    const viewerToken = markets.viewer.csrf;
+    const formatMana = amount => amount + ' Mana';
+    const heading = element('h3', 'Punta sul vincitore');
     heading.id = 'live-bet-title';
-    const form = element('form');
-    const label = element('label', 'Frammenti Mana');
-    const range = element('input');
-    Object.assign(range, {type:'range', min:'5', max:String(max), step:'5', value:'5'});
-    label.append(range);
+    const close = element('button', '×', 'live-bet-close');
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Chiudi la puntata');
+    close.onclick = () => dialog.close();
+    const header = element('header', undefined, 'live-bet-header');
+    header.append(heading, close);
+    const form = element('form', undefined, 'live-bet-form');
+
+    const funds = element('strong');
+    const fundsRow = element('div', undefined, 'live-bet-funds');
+    fundsRow.append(element('span', 'Saldo disponibile'), funds);
+
+    const choices = element('div', undefined, 'live-bet-choices');
+    choices.setAttribute('role', 'group');
+    choices.setAttribute('aria-label', 'Giocatore su cui puntare');
+    const options = market.players.map((id, index) => {
+      const option = betChoice(marketName(market, index), true);
+      const check = element('span', '✓', 'live-bet-check');
+      check.setAttribute('aria-hidden', 'true');
+      option.node.append(check);
+      option.node.onclick = () => {
+        if (selected === id) return;
+        selected = id;
+        shownQuote = undefined;
+        needsReview = false;
+        error.textContent = '';
+        update();
+      };
+      choices.append(option.node);
+      return {...option, id, check};
+    });
+
+    const label = element('label', 'Importo puntata', 'live-bet-amount-label');
+    label.htmlFor = 'live-bet-amount';
+    const amount = element('input');
+    Object.assign(amount, {id:'live-bet-amount', type:'number', inputMode:'numeric', min:'5', step:'5', value:'5', required:true});
+    const amountDisplay = element('div', undefined, 'live-bet-amount-value');
+    amountDisplay.append(amount, element('span', 'Mana'));
+
+    function stepButton(text, accessLabel, delta) {
+      const button = element('button', text, 'live-bet-control');
+      button.type = 'button';
+      button.setAttribute('aria-label', accessLabel);
+      button.onclick = () => setAmount(nextStep(amount.valueAsNumber, delta));
+      return button;
+    }
+
+    const minus = stepButton('−', 'Riduci di 5 Mana', -5);
+    const plus = stepButton('+', 'Aumenta di 5 Mana', 5);
+    const stepper = element('div', undefined, 'live-bet-stepper');
+    stepper.append(minus, amountDisplay, plus);
+    const shortcuts = element('div', undefined, 'live-bet-presets');
+    shortcuts.setAttribute('role', 'group');
+    shortcuts.setAttribute('aria-label', 'Importi rapidi');
+    const presets = [5, 10, 20, 50].map(value => {
+      const button = element('button', String(value), 'live-bet-control');
+      button.type = 'button';
+      button.setAttribute('aria-label', formatMana(value));
+      button.onclick = () => setAmount(value);
+      shortcuts.append(button);
+      return {button, value};
+    });
+    const amountGroup = element('div', undefined, 'live-bet-amount');
+    amountGroup.append(label, stepper, shortcuts);
+
     const total = element('output');
-    const price = element('p');
-    const update = () => {
-      price.textContent = 'Quota ' + multiplier(quote());
-      total.textContent = range.value + ' Mana · Ritorno potenziale ' + payout(Number(range.value), quote()) + ' Mana';
-    };
-    range.addEventListener('input', update);
-    update();
+    total.setAttribute('for', amount.id);
+    const profit = element('span');
+    const totalRow = element('div', undefined, 'live-bet-return');
+    totalRow.append(element('strong', 'Ritorno potenziale'), total);
+    const profitRow = element('div', undefined, 'live-bet-profit');
+    profitRow.append(element('span', 'Include la puntata'), profit);
+    const summary = element('div', undefined, 'live-bet-summary');
+    summary.append(totalRow, profitRow);
+
+    const note = element('p', '', 'live-bet-note');
+    note.setAttribute('role', 'status');
+    note.hidden = true;
     const error = element('p', '', 'live-bet-error');
     error.setAttribute('role', 'alert');
-    const cancel = element('button', 'Chiudi', 'button quiet');
-    cancel.type = 'button';
-    cancel.onclick = () => dialog.close();
-    const submit = element('button', 'Conferma puntata', 'button primary');
+    const submit = element('button', '', 'live-bet-confirm');
     submit.type = 'submit';
-    if (choose) {
-      const playerLabel = element('label', 'Giocatore');
-      const select = element('select');
-      market.players.forEach((_, i) => {
-        const option = element('option', name(i));
-        option.value = i;
-        select.append(option);
-      });
-      select.addEventListener('change', () => { selected = Number(select.value); update(); });
-      playerLabel.append(select);
-      form.append(playerLabel);
+    form.append(fundsRow, choices, amountGroup, summary, note, error, submit);
+    dialog.replaceChildren(header, form);
+
+    let selected = selection;
+    let shownQuote;
+    let needsReview = false;
+    let sending = false;
+
+    function nextStep(stake, delta) {
+      return (delta > 0 ? Math.floor(stake / 5) : Math.ceil(stake / 5)) * 5 + delta;
     }
-    form.append(price, label, total, error, cancel, submit);
-    dialog.replaceChildren(heading, form);
-    dialog.addEventListener('close', () => { if (trigger.isConnected) trigger.focus(); }, {once:true});
+
+    function setAmount(value) {
+      amount.value = String(Math.max(5, value));
+      error.textContent = '';
+      update();
+    }
+
+    function currentBet() {
+      const current = marketById(marketId);
+      const viewer = markets?.viewer;
+      const index = current?.players.indexOf(selected) ?? -1;
+      const quote = index < 0 ? undefined : current.quotes[index];
+      const max = Math.floor((viewer?.balance ?? 0) / 5) * 5;
+      const stake = amount.valueAsNumber;
+      let blocked = '';
+      if (marketsUnavailable) blocked = 'Quote in aggiornamento. Riprova tra poco.';
+      else if (!current || current.betting_open === false || index < 0) blocked = 'Puntate sospese per questa partita.';
+      else if (!viewer) blocked = 'Accedi al tuo profilo per puntare.';
+      else if (viewer.csrf !== viewerToken) blocked = 'Il profilo è cambiato. Riapri la puntata.';
+      else if (current.participant) blocked = 'Stai giocando questa partita.';
+      else if (current.own) blocked = 'Hai già puntato su questa partita.';
+      else if (max < 5 || stake > max) blocked = 'Saldo insufficiente per questa puntata.';
+      const valid = Number.isInteger(stake) && stake >= 5 && stake <= max && stake % 5 === 0;
+      return {current, viewer, stake, quote, max, blocked, valid};
+    }
+
+    function update() {
+      const {current, viewer, stake, quote, max, blocked, valid} = currentBet();
+      if (quote !== undefined && shownQuote !== undefined && quote !== shownQuote) {
+        needsReview = true;
+      }
+      if (quote !== undefined) shownQuote = quote;
+      funds.textContent = viewer ? formatMana(viewer.balance) : '—';
+      for (const {node, id, value, check} of options) {
+        const index = current?.players.indexOf(id) ?? -1;
+        const chosen = id === selected;
+        node.setAttribute('aria-pressed', String(chosen));
+        node.disabled = sending || !current || current.betting_open === false || marketsUnavailable || index < 0;
+        value.textContent = index < 0 || current.betting_open === false || marketsUnavailable ? '—' : multiplier(current.quotes[index]);
+        check.hidden = !chosen;
+      }
+      amount.max = String(max);
+      amount.disabled = sending;
+      amount.style.setProperty('--live-bet-digits', Math.max(2, amount.value.length));
+      minus.disabled = sending || !Number.isFinite(stake) || stake <= 5;
+      plus.disabled = sending || !Number.isFinite(stake) || nextStep(stake, 5) > max;
+      for (const {button, value} of presets) {
+        button.disabled = sending || value > max;
+        button.setAttribute('aria-pressed', String(stake === value));
+      }
+      const estimate = valid && quote !== undefined && !blocked ? payout(stake, quote) : null;
+      const totalText = estimate === null ? '—' : formatMana(estimate);
+      if (total.textContent !== totalText) total.textContent = totalText;
+      profit.textContent = estimate === null ? '' : 'Utile +' + formatMana(estimate - stake);
+      const notice = blocked || (needsReview ? 'Quota aggiornata. Controlla il nuovo ritorno.'
+        : Number.isFinite(stake) && !valid ? 'Inserisci almeno 5 Mana, a passi di 5.' : '');
+      if (note.textContent !== notice) note.textContent = notice;
+      note.hidden = !notice;
+      submit.disabled = sending || !!blocked || !valid || quote === undefined;
+      submit.textContent = sending ? 'Conferma in corso…' : needsReview ? 'Accetta nuova quota'
+        : valid ? 'Conferma · ' + formatMana(stake) : 'Conferma puntata';
+      close.disabled = sending;
+    }
+
+    function restoreFocus() {
+      if (section.hidden) return;
+      const restored = [...section.querySelectorAll('[data-live-market]')]
+        .find(panel => panel.dataset.liveMarket === marketId);
+      const button = [...(restored?.querySelectorAll('[data-live-selection]') || [])]
+        .find(choice => choice.dataset.liveSelection === selection);
+      const fallback = section.querySelector('#live-games .live-card-heading') || section.querySelector('#live-title');
+      (button || (trigger.isConnected ? trigger : fallback))?.focus({preventScroll:true});
+    }
+
+    const sheet = {update, restoreFocus, sending: () => sending};
+    betSheet = sheet;
+    amount.addEventListener('input', () => {
+      error.textContent = '';
+      update();
+    });
+    update();
     dialog.showModal();
+    options.find(option => option.id === selected)?.node.focus({preventScroll:true});
     form.onsubmit = async event => {
       event.preventDefault();
-      submit.disabled = true;
-      const select = form.querySelector('select');
-      if (select) select.disabled = true;
+      if (sending) return;
+      update();
+      const {stake, quote, blocked, valid} = currentBet();
+      if (blocked || !valid || quote === undefined) return;
       error.textContent = '';
+      if (needsReview) {
+        needsReview = false;
+        update();
+        return;
+      }
+      sending = true;
+      update();
       try {
         const response = await fetch('/api/player/live-bets', {
-          method:'POST', headers:{'Content-Type':'application/json','X-Player-CSRF':markets.viewer?.csrf || ''},
-          body:JSON.stringify({market:market.id, selection:market.players[selected], amount:Number(range.value), multiplier:quote()})
+          method:'POST', headers:{'Content-Type':'application/json','X-Player-CSRF':viewerToken},
+          body:JSON.stringify({market:marketId, selection:selected, amount:stake, multiplier:quote})
         });
         if (!response.ok) {
-          const data = await response.json();
-          if (response.status === 409) await refresh();
+          const data = await response.json().catch(() => ({}));
+          if (response.status === 409 || response.status === 403) await refresh(true);
           throw Error(typeof data.detail === 'string' ? data.detail : 'Puntata non riuscita.');
         }
-        dialog.close();
-        await refresh();
+        if (betSheet === sheet && dialog.open) dialog.close();
+        await refresh(true);
       } catch (failure) {
-        error.textContent = failure.message;
+        if (betSheet === sheet && !needsReview && !currentBet().blocked) {
+          error.textContent = failure.message || 'Puntata non riuscita.';
+        }
       } finally {
-        submit.disabled = false;
-        if (select) select.disabled = false;
+        sending = false;
+        if (betSheet === sheet && dialog.open) update();
       }
     };
   }
@@ -345,9 +503,13 @@
   }
 
 
-  async function refresh() {
-    if (refreshing) return;
-    refreshing = true;
+  function refresh(useFreshResponse = false) {
+    if (refreshing) return useFreshResponse ? refreshing.then(() => refresh()) : refreshing;
+    refreshing = fetchLive().finally(() => { refreshing = undefined; });
+    return refreshing;
+  }
+
+  async function fetchLive() {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 6500);
     const marketRequest = section.hidden ? null : refreshMarkets(controller.signal).catch(() => { marketsUnavailable = true; });
@@ -363,7 +525,6 @@
     } finally {
       await marketRequest;
       clearTimeout(timeout);
-      refreshing = false;
       if (!section.hidden) render();
       document.dispatchEvent(new Event('live-games-updated'));
     }
@@ -379,6 +540,17 @@
   };
   refresh();
   setInterval(() => { if (!document.hidden) refresh(); }, 2000);
+  dialog.addEventListener('cancel', event => {
+    if (betSheet?.sending()) event.preventDefault();
+  });
+  dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    const sheet = betSheet;
+    betSheet = undefined;
+    sheet?.restoreFocus();
+  });
+  window.addEventListener('hashchange', () => { if (dialog.open) dialog.close(); });
+  document.addEventListener('player-identity-changing', () => { if (dialog.open) dialog.close(); });
   document.addEventListener('player-identity-changed', () => { if (!section.hidden) refresh(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 })();

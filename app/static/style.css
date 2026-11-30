@@ -747,44 +747,13 @@ footer{border-color:var(--line);color:var(--muted)}.brand-mini,footer a{color:va
 #live-balance{color:var(--amber-bright);font-size:.92rem;text-align:right}
 #live-scheduled,#live-tickets{margin-top:1.75rem}
 #live-upcoming,#live-receipts{display:grid;gap:.7rem}
-.live-market-host:not(:empty),.live-upcoming-card .live-market{margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--line)}
-.live-market{min-width:0}
-.live-market > p,.live-market > h4{margin:.65rem 0 0}
-.live-quote-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
-.live-quote{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.4rem;padding:.65rem;border:1px solid var(--line);border-radius:.6rem;min-width:0;background:var(--panel)}
-.live-quote .avatar{width:clamp(2rem,7vw,3.75rem);height:clamp(2rem,7vw,3.75rem);border:1px solid var(--amber)}
-.live-quote-info{display:grid;gap:.15rem;min-width:0;overflow-wrap:anywhere}
-.live-quote-info b{color:var(--amber-bright);font-size:1.15rem;font-variant-numeric:tabular-nums}
-.live-quote-info small{color:var(--muted)}
-.live-quote button{grid-column:1/-1;min-height:44px}
 .live-receipt{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.45rem 1rem;padding:.65rem;border:1px solid var(--line);border-radius:.55rem;font-size:.86rem}
-.live-market h4+.live-receipt{margin-top:.35rem}
-#live-bet-dialog form{display:flex;flex-wrap:wrap;gap:.8rem}
-#live-bet-dialog form > :is(label,output,p){flex-basis:100%;margin:0}
-#live-bet-dialog input[type=range]{display:block;width:100%;padding:0;accent-color:var(--amber-bright);touch-action:pan-y}
-#live-bet-dialog output{color:var(--amber-bright);font-weight:700}
-.live-bet-error{color:var(--red)}
-.live-bet-error:empty{display:none}
-@media(min-width:850px){
-  :is(.live-detail,.live-summary):has(.live-market-host:not(:empty)){grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:.65rem 1.25rem}
-  :is(.live-detail,.live-summary):has(.live-market-host:not(:empty)) > :not(.live-market-host){grid-column:1}
-  :is(.live-detail,.live-summary) .live-market-host:not(:empty){grid-column:2;grid-row:1/span 3;margin:0;padding:0 0 0 1rem;border-top:0;border-left:1px solid var(--line)}
-}
 
 .live-in-progress{display:inline-flex;align-items:center;gap:.35rem;color:var(--amber-bright);margin-inline-end:.4rem;font-size:.85em}
 .live-in-progress::before{content:"";width:.47rem;height:.47rem;border-radius:50%;background:#ff574b;flex:none}
 .live-sides.live-duel{grid-template-columns:repeat(2,minmax(0,1fr))}
 .live-duel .live-score{max-width:100%;padding-inline-end:1.55rem}
 
-.live-side-market{display:grid;gap:.12rem;margin-block-start:.2rem}
-.live-side-market:empty{display:none}
-.live-side-market b{color:var(--amber-bright);font-size:1.15rem;font-variant-numeric:tabular-nums}
-.live-side-market small{color:var(--muted)}
-.live-duel:has(.live-side-market:not(:empty)) .live-player{grid-template-columns:clamp(2rem,7vw,3.75rem) minmax(0,1fr)}
-.live-duel:has(.live-side-market:not(:empty)) .live-player .avatar{width:clamp(2rem,7vw,3.75rem);height:clamp(2rem,7vw,3.75rem);border:1px solid var(--amber)}
-.live-market-host .live-quote{padding:0;border:0;background:none}
-.live-market-host .live-quote button{overflow-wrap:anywhere}
-.live-market-host h4:first-child,.live-market-host p:first-child{margin-top:0}
 
 /* LIVE scoreboard */
 #live {
@@ -887,43 +856,304 @@ footer{border-color:var(--line);color:var(--muted)}.brand-mini,footer a{color:va
   100% { transform: scale(1); }
 }
 .live-duel-mark { position: absolute; width: clamp(.85rem, 2.75vw, 1.6rem); left: 50%; top: calc(1.25rem + clamp(2.75rem, 12vw, 8rem) / 2); transform: translate(-50%, -50%); }
-.live-duel :is(.live-side-market,.muted) { grid-column: 1 / -1; }
-#live .live-side-market b, #live .live-quote-info b { color: var(--live-accent); }
-#live .live-side-market small, #live .live-quote-info small { color: var(--live-muted); }
+.live-duel .muted { grid-column: 1 / -1; }
+.live-score-unit { display: none; }
 #live :is(.live-open,.live-estimate) { grid-area: footer; margin: 0 1rem .75rem; }
 #live .live-open { justify-self: start; min-height: 44px; display: inline-flex; align-items: center; }
-#live .live-market-host:not(:empty) { grid-area: market; margin: 0; padding: 1rem; border-top: 1px solid var(--live-border); border-left: 0; }
-#live .live-market h4 { font: 700 clamp(1.2rem, 2.5vw, 1.75rem) Georgia, serif; }
-#live .live-upcoming-card .live-market { display: grid; gap: .75rem; margin: 0; padding: .85rem 1rem; border-top: 0; align-items: center; }
-#live .live-upcoming-card .live-quote-grid { column-gap: .85rem; }
-#live .live-upcoming-card .live-quote { border: 0; padding: 0; background: transparent; }
-#live .live-upcoming-card .live-quote-info strong { font-family: Georgia, serif; font-size: 1.12rem; }
 #live .live-receipt { display: block; padding: .8rem; border-color: var(--live-border); background: #171e28; }
 #live .live-receipt > strong { display: block; font: 700 1.15rem Georgia, serif; overflow-wrap: anywhere; }
 .live-receipt dl { margin: .55rem 0 0; }
 .live-receipt dl div { display: flex; justify-content: space-between; gap: .55rem; padding: .45rem 0; border-top: 1px solid var(--live-border); }
 .live-receipt dd { margin: 0; white-space: nowrap; color: var(--live-accent); font-weight: 750; }
-#live .live-upcoming-bet { min-height: 44px; }
-#live .button.primary { background: #c57031; border-color: #e29154; color: #19110b; }
-#live-bet-dialog { background: var(--live-surface); border-color: var(--live-border); }
-#live-bet-dialog input[type=range], #live-bet-dialog output { accent-color: var(--live-accent); color: var(--live-accent); }
-@media (min-width: 850px) {
-  #live :is(.live-summary, .live-detail):has(.live-market-host:not(:empty)) {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    grid-template-areas: "heading market" "duel market" "footer market";
-  }
-  #live :is(.live-summary, .live-detail):has(.live-market-host:not(:empty)) > * { grid-column: auto; }
-  #live .live-market-host:not(:empty) { border-top: 0; border-left: 1px solid var(--live-border); }
-  #live .live-upcoming-card .live-market:has(.live-upcoming-bet) { grid-template-columns: minmax(0, 1fr) minmax(8rem, 13rem); }
-  #live .live-upcoming-card .live-market > p { grid-column: 1 / -1; }
-}
 @media (max-width: 420px) {
-  #live .live-sides, #live .live-market-host:not(:empty), #live .live-upcoming-card .live-market { padding-inline: .62rem; }
+  #live .live-sides { padding-inline: .62rem; }
   .live-card-heading { padding-inline: .62rem; }
   #live .live-duel { gap: 1rem; }
 }
 
 #live { scroll-margin-block-start: 5rem; }
+
+/* LIVE spectator betting */
+#live {
+  --live-bet-bg: #222427;
+  --live-bet-raised: #2c2e31;
+  --live-bet-line: #484a4e;
+  --live-bet-text: #f5f4f4;
+  --live-bet-muted: #bfc1c7;
+  --live-bet-coral: #ff7654;
+}
+#live :is(.live-market, .live-bettable, #live-bet-dialog) {
+  color: var(--live-bet-text);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+#live :is(.live-summary, .live-detail).live-bettable {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "heading" "duel" "market" "footer";
+  gap: .9rem;
+  background: transparent;
+  border: 0;
+}
+#live .live-bettable .live-card-heading {
+  border: 0;
+  padding: .15rem 0 0;
+}
+#live .live-bettable .live-in-progress {
+  margin: 0;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: clamp(1.35rem, 4vw, 1.95rem);
+  font-weight: 750;
+  letter-spacing: -.035em;
+  color: var(--live-bet-text);
+}
+#live .live-bettable .live-in-progress::before { display: none; }
+#live .live-bettable .live-duel {
+  gap: 0;
+  padding: 0;
+  background: var(--live-bet-bg);
+  border: 1px solid var(--live-bet-line);
+  border-radius: .75rem;
+}
+#live .live-bettable .live-duel .live-side {
+  --portrait: clamp(4.25rem, 21vw, 6.25rem);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--portrait) auto auto;
+  align-content: start;
+  row-gap: .32rem;
+  border-radius: 0;
+  padding: clamp(.65rem, 2vw, 1rem);
+}
+#live .live-bettable .live-duel .live-side + .live-side { border-inline-start: 1px solid var(--live-bet-line); }
+#live .live-bettable .live-duel .live-player .avatar {
+  grid-column: 1;
+  border: 0;
+  width: var(--portrait);
+}
+#live .live-bettable .live-duel .live-player strong {
+  font: 700 clamp(1rem, 3.6vw, 1.4rem)/1.15 'Segoe UI', system-ui, sans-serif;
+}
+#live .live-bettable .live-duel .live-score {
+  grid-area: 3 / 1;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: .22em;
+  background: none;
+  border: 0;
+  font: 750 clamp(1.55rem, 5.4vw, 2.55rem)/1.05 'Segoe UI', system-ui, sans-serif;
+}
+#live .live-bettable .live-duel .live-total { color: inherit; font: inherit; padding: 0; }
+#live .live-bettable .live-score-unit { display: inline; }
+#live .live-bettable .live-duel-mark { display: none; }
+#live .live-bettable :is(.live-open,.live-estimate) { margin: 0; }
+#live .live-market-host:not(:empty) { grid-area: market; }
+#live .live-market {
+  display: grid;
+  gap: .65rem;
+  min-width: 0;
+  padding: .85rem;
+  background: var(--live-bet-bg);
+  border: 1px solid var(--live-bet-line);
+  border-radius: .75rem;
+}
+#live .live-upcoming-card .live-market { border: 0; border-radius: 0 0 .65rem .65rem; }
+#live .live-market :is(h4, p) { margin: 0; }
+.live-market-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .35rem .65rem; }
+#live .live-market-heading h4 {
+  font: 750 clamp(1.06rem, 4.2vw, 1.6rem)/1.12 'Segoe UI', system-ui, sans-serif;
+  letter-spacing: -.025em;
+}
+.live-market-state {
+  padding: .27rem .48rem;
+  border-radius: .38rem;
+  font-size: .8rem;
+  font-weight: 650;
+  line-height: 1.2;
+  color: #a2eda9;
+  background: #213a2a;
+}
+.live-market-state[data-state="closed"] { color: #f2c3a7; background: #47332b; }
+.live-bet-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .52rem; }
+.live-bet-choice {
+  display: grid;
+  gap: .16rem;
+  min-width: 0;
+  position: relative;
+  padding: .65rem .75rem;
+  border: 1px solid var(--live-bet-line);
+  border-radius: .65rem;
+  color: var(--live-bet-text);
+  background: var(--live-bet-raised);
+  text-align: center;
+  font: inherit;
+  font-weight: 700;
+}
+.live-bet-choice-name { overflow-wrap: anywhere; }
+.live-bet-choice strong { font-size: clamp(1.18rem, 4.8vw, 1.8rem); font-variant-numeric: tabular-nums; line-height: 1.08; }
+button.live-bet-choice { cursor: pointer; }
+button.live-bet-choice:hover:enabled { border-color: var(--live-bet-coral); background: #3a2c2b; }
+.live-bet-choice[aria-pressed="true"] {
+  padding-inline-end: 2rem;
+  border-color: var(--live-bet-coral);
+  box-shadow: inset 0 0 0 1px var(--live-bet-coral);
+  background: #3a2b2a;
+}
+.live-bet-check {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 50% .5rem auto auto;
+  transform: translateY(-50%);
+  width: 1.32rem;
+  height: 1.32rem;
+  border-radius: 50%;
+  background: var(--live-bet-coral);
+  color: #1c1311;
+}
+
+#live-bet-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(34rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 1rem;
+  margin: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--live-bet-bg);
+  border: 1px solid var(--live-bet-line);
+  border-radius: 1.05rem;
+}
+#live-bet-dialog::backdrop { background: #0b0b0dda; backdrop-filter: none; }
+.live-bet-header { display: flex; align-items: center; justify-content: space-between; gap: .65rem; margin-bottom: .55rem; }
+#live-bet-title { margin: 0; font: 750 clamp(1.2rem, 4.9vw, 1.6rem)/1.14 'Segoe UI', system-ui, sans-serif; letter-spacing: -.03em; }
+.live-bet-close {
+  width: 44px;
+  min-height: 44px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: .5rem;
+  background: transparent;
+  color: var(--live-bet-text);
+  font-size: 1.65rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.live-bet-close:hover:enabled { background: var(--live-bet-raised); }
+.live-bet-form { display: grid; gap: .65rem; }
+.live-bet-form .live-bet-choice { text-align: start; }
+.live-bet-form .live-bet-choice strong { font-size: 1.25rem; }
+:is(.live-bet-funds, .live-bet-return, .live-bet-profit) { display: flex; justify-content: space-between; align-items: baseline; gap: .3rem .65rem; }
+.live-bet-funds, .live-bet-summary {
+  padding: .58rem .68rem;
+  border: 1px solid var(--live-bet-line);
+  border-radius: .65rem;
+  background: var(--live-bet-raised);
+}
+.live-bet-funds strong, .live-bet-return output, .live-bet-profit span:last-child { text-align: end; white-space: nowrap; }
+.live-bet-amount { display: grid; gap: .5rem; }
+.live-bet-amount-label { font-weight: 700; }
+.live-bet-stepper { display: grid; grid-template-columns: 3rem minmax(0, 1fr) 3rem; gap: .52rem; }
+.live-bet-amount-value {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .27rem;
+  min-width: 0;
+  border: 1px solid var(--live-bet-line);
+  border-radius: .58rem;
+  background: #191a1c;
+  font-size: 1.05rem;
+  font-weight: 750;
+}
+#live-bet-amount {
+  width: calc(var(--live-bet-digits, 2) * 1ch + .15rem);
+  min-width: 2ch;
+  max-width: 100%;
+  appearance: textfield;
+  border: 0;
+  padding: .12rem 0;
+  min-height: 0;
+  background: transparent;
+  color: inherit;
+  text-align: end;
+  font: inherit;
+}
+#live-bet-amount::-webkit-inner-spin-button, #live-bet-amount::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.live-bet-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; }
+.live-bet-control, .live-bet-confirm {
+  min-height: 44px;
+  border: 1px solid var(--live-bet-line);
+  border-radius: .6rem;
+  background: var(--live-bet-raised);
+  color: var(--live-bet-text);
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+.live-bet-stepper .live-bet-control { font-size: 1.45rem; line-height: 1; }
+.live-bet-control:hover:enabled { border-color: var(--live-bet-coral); }
+.live-bet-control[aria-pressed="true"], .live-bet-confirm {
+  background: var(--live-bet-coral);
+  border-color: var(--live-bet-coral);
+  color: #1b1413;
+}
+.live-bet-confirm { min-height: 3.15rem; font-size: 1.08rem; }
+.live-bet-confirm:hover:enabled { background: #ff9479; }
+#live :is(.live-bet-control, .live-bet-confirm, .live-bet-choice):disabled { opacity: .48; cursor: default; }
+#live :is(.live-bet-control, .live-bet-confirm, .live-bet-choice, .live-bet-close, #live-bet-amount):focus-visible {
+  outline: 2px solid #fff0e4;
+  outline-offset: 2px;
+}
+.live-bet-return output { font-size: clamp(1.2rem, 5vw, 1.55rem); font-weight: 750; }
+.live-bet-profit { margin-top: .24rem; color: var(--live-bet-muted); font-size: .84rem; }
+.live-bet-note, .live-bet-error { margin: 0; padding: .4rem .55rem; border-radius: .35rem; font-size: .85rem; }
+.live-bet-note { color: #ffdfbe; background: #483429; }
+.live-bet-error { color: #ffbab0; background: #482b2c; }
+.live-bet-error:empty { display: none; }
+
+@media (min-width: 850px) {
+  #live :is(.live-summary, .live-detail).live-bettable {
+    width: min(100%, 42rem);
+    justify-self: center;
+  }
+}
+@media (max-width: 620px) {
+  #live:has(#live-games > .live-bettable:only-child) { padding-block-start: 1rem; }
+  #live:has(#live-games > .live-bettable:only-child) > .public-heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #live-bet-dialog {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - max(1rem, env(safe-area-inset-top)));
+    margin: 0;
+    padding: .55rem .85rem max(.9rem, env(safe-area-inset-bottom));
+    border-radius: 1.1rem 1.1rem 0 0;
+  }
+  #live-bet-dialog::before {
+    content: "";
+    display: block;
+    width: 2.1rem;
+    height: .25rem;
+    margin: 0 auto .28rem;
+    border-radius: 1rem;
+    background: #85868b;
+  }
+  #live-bet-dialog::backdrop { background: #0b0b0d9c; }
+  #live-bet-dialog[open] { animation: live-bet-sheet-in .2s ease-out; }
+  body:has(#live:not([hidden])) .results-fab-group { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #live-bet-dialog[open] { animation: none; }
+}
+@keyframes live-bet-sheet-in { from { transform: translateY(1rem); opacity: .88; } }
 @media (max-width: 760px) {
   .topbar [data-live-link] .live-nav-dot {
     position: absolute;
