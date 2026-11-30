@@ -75,6 +75,19 @@ def test_scheduled_bet_survives_live_transition_and_settles(client):
     wager = client.post("/api/player/live-bets", json=payload, headers=spectator_headers)
     assert wager.status_code == 201, wager.text
     assert client.post("/api/player/live-bets", json=payload, headers=spectator_headers).status_code == 409
+    with client.app.state.db.transaction() as conn:
+        conn.executemany("""
+            INSERT INTO mana_bets(market,match_id,p1,p2,bettor,selection,amount,multiplier,status,created_at)
+            VALUES (?,?,?,?,?,?,5,175,'refunded',1)
+        """, [(f"live:past-{i}", f"past-{i}", first, second, spectator, first) for i in range(21)])
+    tickets = client.get("/api/public/live-markets").json()["tickets"]
+    pending = next(ticket for ticket in tickets if ticket["market"] == market["id"])
+    assert pending["status"] == "pending"
+    assert pending["opponent_name"] == next(person["name"] for person in people if person["id"] == second)
+    assert pending["tournament_name"] and pending["created_at"] > 0
+    assert sum(ticket["status"] == "refunded" for ticket in tickets) == 20
+    with client.app.state.db.transaction() as conn:
+        conn.execute("DELETE FROM mana_bets WHERE bettor=? AND market LIKE 'live:past-%'", (spectator,))
     live_id = "5c2ae3b4-cc34-4a81-ac86-0dbc9e209bbd"
     match_id = market["id"].split(":")[-1]
     sign_in(first)

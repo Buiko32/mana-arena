@@ -10,7 +10,10 @@
   const upcoming = section.querySelector('#live-upcoming');
   const scheduled = section.querySelector('#live-scheduled');
   const tickets = section.querySelector('#live-tickets');
-  const receipts = section.querySelector('#live-receipts');
+  const pendingTickets = section.querySelector('#live-pending-tickets');
+  const historyTickets = section.querySelector('#live-history-tickets');
+  const pendingCount = section.querySelector('#live-pending-count');
+  const historyCount = section.querySelector('#live-history-count');
   const dialog = section.querySelector('#live-bet-dialog');
   let markets, marketLayout, betSheet, marketsUnavailable = false;
   const labels = {duel:'Duello 1v1', team:'Squadre', ffa:'Tutti contro tutti'};
@@ -174,7 +177,7 @@
       const key = JSON.stringify([market, marketsUnavailable, !!markets?.viewer, markets?.viewer?.balance >= 5]);
       if (host.dataset.market !== key) {
         host.dataset.market = key;
-        renderMarketHost(host, market);
+        renderMarketHost(host, canBet(market) ? market : null);
       }
     });
     renderMarkets(Boolean(id));
@@ -184,90 +187,135 @@
   const multiplier = cents => (cents / 100).toLocaleString('it-IT', {minimumFractionDigits:2}) + '×';
   const payout = (amount, cents) => Math.floor(amount * cents / 100);
   const playerName = id => players.get(id)?.name || 'Giocatore';
-  const statusLabels = {pending:'In attesa del risultato', won:'Vinta', lost:'Persa', refunded:'Rimborsata'};
+  const mana = amount => amount + ' Mana';
+  const statusLabels = {won:'Vinta', lost:'Persa', refunded:'Rimborsata'};
+  const ticketDate = new Intl.DateTimeFormat('it-IT', {
+    timeZone:'Europe/Rome', day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'
+  });
 
-  function receipt(bet) {
-    const row = element('div', undefined, 'live-receipt');
-    row.append(element('strong', (bet.name || playerName(bet.selection)) + ' · ' + bet.amount + ' Mana'));
+  function playerWithAvatar(id, name, className) {
+    const row = element('span', undefined, className);
+    row.innerHTML = window.renderPlayerAvatar(players.get(id) || {});
+    row.append(element('span', name));
+    return row;
+  }
+
+  function receipt(bet, stage) {
+    const row = element('article', undefined, 'live-receipt');
+    const name = bet.name || playerName(bet.selection);
+    const heading = element('header', undefined, 'live-receipt-heading');
+    const badge = element('span', statusLabels[bet.status] || stage || 'In attesa del risultato', 'live-receipt-badge');
+    badge.dataset.status = bet.status;
+    const player = playerWithAvatar(bet.selection, name, 'live-receipt-player');
+    player.lastElementChild.prepend(element('small', 'Puntata su'));
+    heading.append(player, badge);
+    row.append(heading);
+
+    const context = element('p', undefined, 'live-receipt-context');
+    const match = bet.opponent_name ? `${name} vs ${bet.opponent_name}` : '';
+    const competition = bet.tournament_name || (bet.market?.startsWith('tournament:') ? 'Torneo' : 'Amichevole');
+    context.textContent = [match, competition].filter(Boolean).join(' · ');
+    if (Number.isFinite(bet.created_at)) {
+      const date = new Date(bet.created_at * 1000);
+      const time = element('time', ticketDate.format(date));
+      time.dateTime = date.toISOString();
+      context.append(' · ', time);
+    }
+    row.append(context);
+
     const details = element('dl');
     const add = (label, value) => {
       const line = element('div');
       line.append(element('dt', label), element('dd', value));
       details.append(line);
     };
+    const possible = payout(bet.amount, bet.multiplier);
+    add('Puntata', mana(bet.amount));
     add('Quota fissata', multiplier(bet.multiplier));
-    if (bet.status === 'pending') add('Ritorno potenziale', payout(bet.amount, bet.multiplier) + ' Mana');
-    else add('Esito', statusLabels[bet.status]);
+    if (bet.status === 'pending') add('Ritorno potenziale', mana(possible));
+    else {
+      const returned = bet.status === 'won' ? possible : bet.status === 'refunded' ? bet.amount : 0;
+      const difference = returned - bet.amount;
+      const net = difference < 0 ? '−' + Math.abs(difference) : difference > 0 ? '+' + difference : '0';
+      add(bet.status === 'refunded' ? 'Rimborso' : 'Mana restituiti', mana(returned));
+      add('Saldo netto', mana(net));
+    }
     row.append(details);
     return row;
   }
 
   const marketName = (market, index) => market.names?.[index] || playerName(market.players[index]);
 
-  function betChoice(name, interactive) {
-    const node = element(interactive ? 'button' : 'div', undefined, 'live-bet-choice');
-    if (interactive) node.type = 'button';
+  function canBet(market) {
+    return !!market && !marketsUnavailable && market.betting_open !== false
+      && !market.participant && !market.own && (markets?.viewer?.balance ?? 0) >= 5;
+  }
+
+  function betChoice(id, name) {
+    const node = element('button', undefined, 'live-bet-choice');
+    node.type = 'button';
     const value = element('strong');
-    node.append(element('span', name, 'live-bet-choice-name'), value);
+    node.append(playerWithAvatar(id, name, 'live-bet-choice-name'), value);
     return {node, value};
   }
 
   function renderMarketHost(host, market) {
     const focused = host.contains(document.activeElement) ? document.activeElement.dataset.liveSelection : null;
     host.replaceChildren(...(market ? [renderMarket(market)] : []));
-    if (focused) [...host.querySelectorAll('[data-live-selection]')]
-      .find(button => button.dataset.liveSelection === focused)?.focus({preventScroll:true});
+    if (focused) {
+      const choice = [...host.querySelectorAll('[data-live-selection]')]
+        .find(button => button.dataset.liveSelection === focused);
+      (choice || host.closest('article')?.querySelector('.live-card-heading'))?.focus({preventScroll:true});
+    }
   }
 
   function renderMarket(market) {
     const panel = element('div', undefined, 'live-market');
     panel.dataset.liveMarket = market.id;
-    const suspended = market.betting_open === false || marketsUnavailable;
     const header = element('div', undefined, 'live-market-heading');
-    const status = element('span', suspended ? 'Puntate sospese' : 'Puntate aperte', 'live-market-state');
-    status.dataset.state = suspended ? 'closed' : 'open';
-    header.append(element('h4', 'Punta sul vincitore'), status);
-    panel.append(header);
-    if (!suspended && !market.own) {
-      const choices = element('div', undefined, 'live-bet-choices');
-      const interactive = !!markets.viewer && !market.participant && markets.viewer.balance >= 5;
-      market.players.forEach((id, index) => {
-        const name = marketName(market, index);
-        const quote = multiplier(market.quotes[index]);
-        const {node, value} = betChoice(name, interactive);
-        value.textContent = quote;
-        if (interactive) {
-          node.dataset.liveSelection = id;
-          node.setAttribute('aria-label', `Punta su ${name}, quota ${quote}`);
-          node.addEventListener('click', () => openBet(market, id, node));
-        }
-        choices.append(node);
-      });
-      panel.append(choices);
-    }
-    if (market.own) panel.append(element('h4', 'La tua puntata'), receipt(market.own));
-    else if (suspended && marketsUnavailable) panel.append(element('p', 'Quote in aggiornamento.', 'muted'));
-    else if (suspended) return panel;
-    else if (market.participant) panel.append(element('p', 'Stai giocando questa partita.', 'muted'));
-    else if (!markets.viewer) panel.append(element('p', 'Accedi al tuo profilo per puntare.', 'muted'));
-    else if (markets.viewer.balance < 5) panel.append(element('p', 'Servono almeno 5 Frammenti Mana.', 'muted'));
+    header.append(element('h4', 'Punta sul vincitore'), element('span', 'Puntate aperte', 'live-market-state'));
+    const choices = element('div', undefined, 'live-bet-choices');
+    market.players.forEach((id, index) => {
+      const name = marketName(market, index);
+      const quote = multiplier(market.quotes[index]);
+      const {node, value} = betChoice(id, name);
+      value.textContent = quote;
+      node.dataset.liveSelection = id;
+      node.setAttribute('aria-label', `Punta su ${name}, quota ${quote}`);
+      node.addEventListener('click', () => openBet(market, id, node));
+      choices.append(node);
+    });
+    panel.append(header, choices);
     return panel;
   }
 
   function renderMarkets(detail) {
-    scheduled.hidden = detail;
+    const available = markets?.scheduled.filter(canBet) || [];
+    scheduled.hidden = detail || !available.length;
     balance.hidden = !markets?.viewer;
     if (markets?.viewer) balance.textContent = 'Saldo · ' + markets.viewer.balance + ' Mana';
-    const key = JSON.stringify([markets?.scheduled, markets?.tickets, marketsUnavailable, !!markets?.viewer, markets?.viewer?.balance >= 5]);
+    const stages = new Map((markets?.scheduled || []).map(market => [market.id, 'In attesa dell’incontro']));
+    for (const market of Object.values(markets?.active || {})) {
+      stages.set(market.id, market.betting_open === false ? 'In attesa del risultato' : 'Incontro in corso');
+    }
+    const bets = markets?.tickets || [];
+    const key = JSON.stringify([available, bets, bets.map(bet => stages.get(bet.market)), !!markets?.viewer]);
     if (key === marketLayout) return;
     marketLayout = key;
-    upcoming.replaceChildren(...(markets?.scheduled.length ? markets.scheduled.map(market => {
+    upcoming.replaceChildren(...available.map(market => {
       const card = element('article', undefined, 'history-match live-upcoming-card');
       card.append(element('h4', market.title, 'live-card-heading'), renderMarket(market));
       return card;
-    }) : [element('p', marketsUnavailable && !markets ? 'Incontri in programma non disponibili.' : markets ? 'Nessun incontro in programma.' : 'Caricamento incontri…', 'muted')]));
-    tickets.hidden = !markets?.tickets.length;
-    receipts.replaceChildren(...(markets?.tickets || []).map(receipt));
+    }));
+    const pending = bets.filter(bet => bet.status === 'pending');
+    const history = bets.filter(bet => bet.status !== 'pending');
+    tickets.hidden = !markets?.viewer || !bets.length;
+    pendingCount.textContent = pending.length;
+    historyCount.textContent = history.length;
+    pendingTickets.replaceChildren(...(pending.length ? pending.map(bet => receipt(bet, stages.get(bet.market)))
+      : [element('p', 'Nessuna puntata in attesa.', 'muted')]));
+    historyTickets.replaceChildren(...(history.length ? history.map(bet => receipt(bet))
+      : [element('p', 'Nessuna puntata conclusa.', 'muted')]));
   }
 
   function marketById(id) {
@@ -279,7 +327,6 @@
     if (dialog.open || !markets?.viewer) return;
     const marketId = market.id;
     const viewerToken = markets.viewer.csrf;
-    const formatMana = amount => amount + ' Mana';
     const heading = element('h3', 'Punta sul vincitore');
     heading.id = 'live-bet-title';
     const close = element('button', '×', 'live-bet-close');
@@ -298,7 +345,7 @@
     choices.setAttribute('role', 'group');
     choices.setAttribute('aria-label', 'Giocatore su cui puntare');
     const options = market.players.map((id, index) => {
-      const option = betChoice(marketName(market, index), true);
+      const option = betChoice(id, marketName(market, index));
       const check = element('span', '✓', 'live-bet-check');
       check.setAttribute('aria-hidden', 'true');
       option.node.append(check);
@@ -339,7 +386,7 @@
     const presets = [5, 10, 20, 50].map(value => {
       const button = element('button', String(value), 'live-bet-control');
       button.type = 'button';
-      button.setAttribute('aria-label', formatMana(value));
+      button.setAttribute('aria-label', mana(value));
       button.onclick = () => setAmount(value);
       shortcuts.append(button);
       return {button, value};
@@ -407,7 +454,7 @@
         needsReview = true;
       }
       if (quote !== undefined) shownQuote = quote;
-      funds.textContent = viewer ? formatMana(viewer.balance) : '—';
+      funds.textContent = viewer ? mana(viewer.balance) : '—';
       for (const {node, id, value, check} of options) {
         const index = current?.players.indexOf(id) ?? -1;
         const chosen = id === selected;
@@ -426,16 +473,16 @@
         button.setAttribute('aria-pressed', String(stake === value));
       }
       const estimate = valid && quote !== undefined && !blocked ? payout(stake, quote) : null;
-      const totalText = estimate === null ? '—' : formatMana(estimate);
+      const totalText = estimate === null ? '—' : mana(estimate);
       if (total.textContent !== totalText) total.textContent = totalText;
-      profit.textContent = estimate === null ? '' : 'Utile +' + formatMana(estimate - stake);
+      profit.textContent = estimate === null ? '' : 'Utile +' + mana(estimate - stake);
       const notice = blocked || (needsReview ? 'Quota aggiornata. Controlla il nuovo ritorno.'
         : Number.isFinite(stake) && !valid ? 'Inserisci almeno 5 Mana, a passi di 5.' : '');
       if (note.textContent !== notice) note.textContent = notice;
       note.hidden = !notice;
       submit.disabled = sending || !!blocked || !valid || quote === undefined;
       submit.textContent = sending ? 'Conferma in corso…' : needsReview ? 'Accetta nuova quota'
-        : valid ? 'Conferma · ' + formatMana(stake) : 'Conferma puntata';
+        : valid ? 'Conferma · ' + mana(stake) : 'Conferma puntata';
       close.disabled = sending;
     }
 

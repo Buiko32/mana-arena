@@ -244,10 +244,23 @@ def live_markets(request: Request, response: Response):
             market["names"] = [ranking[pid]["name"] for pid in ids]
             scheduled.append(market)
         tickets = [dict(row) for row in conn.execute("""
-            SELECT b.market, b.selection, b.amount, b.multiplier, b.status, p.name
-            FROM mana_bets b LEFT JOIN players p ON p.id=b.selection
-            WHERE b.bettor=? ORDER BY b.id DESC LIMIT 20
-        """, (viewer,))]
+            WITH ticket_ids AS (
+                SELECT id FROM mana_bets WHERE bettor=? AND status='pending'
+                UNION ALL
+                SELECT id FROM (
+                    SELECT id FROM mana_bets
+                    WHERE bettor=? AND status!='pending' ORDER BY id DESC LIMIT 20
+                )
+            )
+            SELECT b.market, b.selection, b.amount, b.multiplier, b.status, b.created_at,
+                   p.name, opponent.name AS opponent_name,
+                   json_extract(t.config_json, '$.name') AS tournament_name
+            FROM ticket_ids ids JOIN mana_bets b ON b.id=ids.id
+            LEFT JOIN players p ON p.id=b.selection
+            LEFT JOIN players opponent ON opponent.id=CASE WHEN b.selection=b.p1 THEN b.p2 ELSE b.p1 END
+            LEFT JOIN tournaments t ON t.id=b.tournament_id
+            ORDER BY b.id DESC
+        """, (viewer, viewer))]
         return {"active": active, "scheduled": scheduled, "tickets": tickets,
                 "viewer": {"balance": ranking[viewer]["mana_fragments"], "csrf": session["csrf"]}
                 if viewer in ranking else None}
