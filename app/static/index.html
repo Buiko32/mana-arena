@@ -17,7 +17,10 @@
   <script src="/static/reveal.js" defer></script>
   <script src="/static/history.js" defer></script>
   <script src="/static/live.js" defer></script>
+  <link rel="stylesheet" href="/static/store-demo.css">
   <script src="/static/admin-friendlies.js" defer></script>
+  <script src="/static/store-demo-model.js" defer></script>
+  <script src="/static/store-demo.js" defer></script>
   <script src="/static/player-avatar.js" defer></script>
   <script src="/static/result-celebration.js" defer></script>
   <script src="/static/app.js" defer></script>
@@ -101,9 +104,11 @@
           <button type="button" role="tab" id="tab-players" aria-selected="false" aria-controls="admin-players" data-admin-tab="players">Giocatori</button>
           <button type="button" role="tab" id="tab-trueskill" aria-selected="false" aria-controls="admin-trueskill" data-admin-tab="trueskill">TrueSkill</button>
           <button type="button" role="tab" id="tab-friendlies" aria-selected="false" aria-controls="admin-friendlies" data-admin-tab="friendlies">Amichevoli</button>
+          <button type="button" role="tab" id="tab-store" aria-selected="false" aria-controls="admin-store" data-admin-tab="store">Store di prova</button>
           <button type="button" role="tab" id="tab-devices" aria-selected="false" aria-controls="admin-devices" data-admin-tab="devices">Dispositivi</button>
           <button type="button" role="tab" id="tab-backup" aria-selected="false" aria-controls="admin-backup" data-admin-tab="backup">Backup</button>
         </div>
+        <section id="admin-store" class="admin-section" role="tabpanel" aria-labelledby="tab-store" hidden></section>
         <section id="admin-events" class="admin-section" role="tabpanel" aria-labelledby="tab-events">
           <div class="section-heading compact"><h2>Tornei</h2><button class="button primary" id="new-tournament">＋ Nuovo torneo</button></div>
           <div id="admin-tournament-list" class="admin-tournament-list"><p class="muted">Caricamento…</p></div>
@@ -139,7 +144,7 @@
       </div>
     </section>
   </main>
-  <footer><span class="brand-mini">✦ MANA ARENA</span><span class="app-version">Versione 0.01.69</span><a href="#admin-view" data-view-link="admin">Area organizzatore</a></footer>
+  <footer><span class="brand-mini">✦ MANA ARENA</span><span class="app-version">Versione 0.01.70</span><a href="#admin-view" data-view-link="admin">Area organizzatore</a></footer>
   <dialog id="identity-welcome" class="identity-welcome" aria-labelledby="identity-welcome-title" aria-describedby="identity-welcome-description">
     <p class="identity-welcome-kicker">MANA ARENA</p>
     <h2 id="identity-welcome-title">Chi sta giocando?</h2>

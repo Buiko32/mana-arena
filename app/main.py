@@ -401,7 +401,12 @@ def create_app(*, data_dir=None, admin_username=None, admin_password=None, sessi
         index = Path(__file__).parent / "static" / "index.html"
         if index.is_file():
             html = index.read_text(encoding="utf-8")
-            for asset in ("mana-arena-mark.svg", "style.css", "taste/motion.css", "taste/motion.js", "brackets.js", "reveal.js", "player-avatar.js", "result-celebration.js", "app.js", "player-results.js", "history.js", "live.js", "admin-friendlies.js"):
+            for asset in (
+                "mana-arena-mark.svg", "style.css", "taste/motion.css", "taste/motion.js",
+                "brackets.js", "reveal.js", "player-avatar.js", "result-celebration.js",
+                "app.js", "player-results.js", "history.js", "live.js", "admin-friendlies.js",
+                "store-demo.css", "store-demo-model.js", "store-demo.js",
+            ):
                 version = hashlib.sha256((index.parent / asset).read_bytes()).hexdigest()[:12]
                 html = html.replace(f'/static/{asset}"', f'/static/{asset}?v={version}"')
             return HTMLResponse(html, headers={"Cache-Control": "no-store"})

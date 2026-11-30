@@ -184,7 +184,11 @@ def test_page_versions_script_and_stylesheet_urls_and_disables_html_cache(tmp_pa
     with TestClient(app) as client:
         response = client.get('/')
     assert 'no-cache' in response.headers['cache-control'] or 'no-store' in response.headers['cache-control']
-    for asset in ('style.css', 'taste/motion.css', 'taste/motion.js', 'brackets.js', 'reveal.js', 'app.js', 'player-results.js', 'history.js', 'admin-friendlies.js'):
+    for asset in (
+        'style.css', 'taste/motion.css', 'taste/motion.js', 'brackets.js', 'reveal.js',
+        'app.js', 'player-results.js', 'history.js', 'admin-friendlies.js',
+        'store-demo.css', 'store-demo-model.js', 'store-demo.js',
+    ):
         digest = hashlib.sha256((Path('app/static') / asset).read_bytes()).hexdigest()[:12]
         assert f'/static/{asset}?v={digest}' in response.text
     assert re.search(r'<section id="global-ranking"[^>]*\bhidden\b', response.text)
