@@ -20,7 +20,7 @@
   function settings(id, summoners, index=0) {
     const saved = summoners?.[id] || {};
     return {name: saved.name || '', archetype: Object.hasOwn(archetypes,saved.archetype) ? saved.archetype : index ? 'custode-m' : 'arcano-m',
-      theme: themes[saved.theme] ? saved.theme : index ? 'turchese' : 'viola', frame: frames[saved.frame] ? saved.frame : 'oro'};
+      theme: Object.hasOwn(themes,saved.theme) ? saved.theme : index ? 'turchese' : 'viola', frame: Object.hasOwn(frames,saved.frame) ? saved.frame : 'oro'};
   }
   function portrait(id, name, summoners, index, life) {
     const s = settings(id, summoners, index);
