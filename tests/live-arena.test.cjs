@@ -10,6 +10,7 @@ class Node {
     this.style={setProperty:(key,value)=>values.set(key,value),getPropertyValue:key=>values.get(key)};
   }
   append(...nodes){this.children.push(...nodes)}
+  prepend(...nodes){this.children.unshift(...nodes)}
   replaceChildren(...nodes){this.children=nodes}
   setAttribute(){}
   addEventListener(){}
@@ -59,4 +60,27 @@ test('pre-live, zero totals, stale updates and reduced motion are safe',()=>{
   arena.render(host,market,game,{},id=>id);
   arena.render(host,{...market,totals:[20,40]},game,{},id=>id);
   assert.equal(host.querySelectorAll('.arena-gem').length,0);
+});
+
+test('each summoner uses an independent generated raster asset',()=>{
+  const {arena}=setup();
+  for(const archetype of Object.keys(arena.archetypes)){
+    const card=arena.portrait('a','Anna',{a:{archetype,theme:'verde',frame:'oro'}},0);
+    const art=card.querySelector('.arena-hero-art');
+    assert.equal(art.children[0].src,'/static/live-art/'+archetype+'.webp');
+    assert.equal(art.children[0].width,540);
+    assert.equal(card.dataset.theme,'verde');
+  }
+});
+test('all generated artwork is shipped in the static directory as WebP',()=>{
+  const path = require('node:path');
+  for(const name of ['arena','arena-mobile','arcano','custode','ombra','elementale','fragment']){
+    const bytes=fs.readFileSync(path.join(__dirname,'../app/static/live-art/'+name+'.webp'));
+    assert.equal(bytes.subarray(0,4).toString('ascii'),'RIFF');
+    assert.equal(bytes.subarray(8,12).toString('ascii'),'WEBP');
+  }
+  const css=fs.readFileSync(path.join(__dirname,'../app/static/live-arena.css'),'utf8');
+  assert.match(css,/live-art\/arena-mobile\.webp/);
+  assert.match(css,/live-art\/fragment\.webp/);
+  assert.ok(!css.includes('live-arena-backdrop.svg'));
 });
