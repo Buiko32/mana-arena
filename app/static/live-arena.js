@@ -2,7 +2,9 @@
   'use strict';
   const themes = {viola:'#bd79ff', turchese:'#47e1e2', rosso:'#ff787d', oro:'#f5c46b', verde:'#75dba3'};
   const gemHue = {viola:0, turchese:300, rosso:95, oro:145, verde:210};
-  const archetypes = {arcano:'Mago arcano', custode:'Custode', ombra:'Signore delle ombre', elementale:'Elementalista'};
+  const archetypes = {arcano:'Mago arcano', custode:'Custode', ombra:'Signore delle ombre', elementale:'Elementalista', 'arcano-m':'Mago arcano · uomo', 'custode-m':'Mago delle maree · uomo', 'arcano-f':'Maga arcana · donna', 'elementale-f':'Elementalista · donna'};
+  const newArt = new Set(['arcano-m','custode-m','arcano-f','elementale-f']);
+  const artPath = archetype => newArt.has(archetype) ? '/static/fantasy/'+archetype+'.webp' : '/static/live-art/'+(Object.hasOwn(archetypes,archetype)?archetype:'arcano')+'.webp';
   const frames = {oro:'#d8ad67', argento:'#b9cbda', ossidiana:'#77718f'};
   const fmt = new Intl.NumberFormat('it-IT');
   const el = (tag, text, cls) => {
@@ -17,7 +19,7 @@
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   function settings(id, summoners, index=0) {
     const saved = summoners?.[id] || {};
-    return {name: saved.name || '', archetype: archetypes[saved.archetype] ? saved.archetype : index ? 'custode' : 'arcano',
+    return {name: saved.name || '', archetype: Object.hasOwn(archetypes,saved.archetype) ? saved.archetype : index ? 'custode-m' : 'arcano-m',
       theme: themes[saved.theme] ? saved.theme : index ? 'turchese' : 'viola', frame: frames[saved.frame] ? saved.frame : 'oro'};
   }
   function portrait(id, name, summoners, index, life) {
@@ -30,9 +32,8 @@
     card.style.setProperty('--gem-hue', gemHue[s.theme]+'deg');
     const art = el('div', undefined, 'arena-hero-art');
     const img = el('img');
-    img.src = '/static/live-art/' + s.archetype + '.webp';
-    img.width = 540;
-    img.height = 360;
+    img.src = artPath(s.archetype);
+    card.dataset.cutout = newArt.has(s.archetype) ? 'true' : 'false';
     img.decoding = 'async';
     img.alt = '';
     art.append(img);
@@ -91,9 +92,10 @@
       memory.set(market.id,canonical);
       if (memory.size>200) memory.delete(memory.keys().next().value);
     }
-    const panel = el('section',undefined,'arena-preview-panel');
+    const panel = el('section',undefined,'arena-preview-panel arena-overview');
     const heading=el('header',undefined,'arena-panel-heading');
-    heading.append(el('span',game?'● LIVE':'IN PROGRAMMA','arena-kicker'),el('h3',game?'Arena in diretta':'Panoramica puntate'));
+    heading.append(el('span',game?'PARTITA IN CORSO':'IN PROGRAMMA','arena-kicker'),el('h3','Panoramica puntate'));
+    heading.append(el('p',game?'Segui il sostegno della community in diretta.':'Scopri dove sta puntando la community.','arena-subtitle'));
     panel.append(heading);
     const stage = el('div',undefined,'arena-stage');
     const left=portrait(ids[0],names[0],summoners,0,game?.sides[0].life);
@@ -102,7 +104,17 @@
     const particles=el('div',undefined,'arena-particles');
     particles.setAttribute('aria-hidden','true');
     stage.append(left,versus,right,particles);
-    panel.append(stage);
+    if(game){
+      const miniature=el('div',undefined,'arena-mini-match');
+      ids.forEach((id,i)=>{
+        if(i===1)miniature.append(el('span','VS','arena-mini-versus'));
+        const s=settings(id,summoners,i), tile=el('div',undefined,'arena-mini-hero'), image=el('img');
+        tile.style.setProperty('--energy',themes[s.theme]);
+        image.src=artPath(s.archetype);image.alt='';image.decoding='async';
+        tile.append(image,el('strong',s.name||names[i]));miniature.append(tile);
+      });
+      panel.append(miniature);
+    }else panel.append(stage);
     const summary=el('div',undefined,'arena-pool');
     const poolAmount = el('strong', number(total), 'arena-pool-value');
     const crystal = el('img', undefined, 'arena-pool-crystal');
@@ -133,7 +145,7 @@
     panel.append(el('p',!total?'Nessuna puntata registrata':leader===null?'Sostegno in equilibrio':'La community sostiene '+names[leader], 'arena-community'));
     if (stale) panel.append(el('p','Dati non aggiornati · ultimo valore ricevuto','arena-stale'));
     const recent=el('details',undefined,'arena-recent');
-    recent.open = host.querySelector('.arena-recent')?.open || false;
+    recent.open = host.querySelector('.arena-recent')?.open ?? true;
     recent.append(el('summary','Ultime puntate'));
     const rows=el('ul');
     for (const bet of market.recent || []) {
@@ -145,9 +157,32 @@
     }
     if (!rows.children.length) rows.append(el('li','Nessuna puntata.'));
     recent.append(rows);
-    panel.append(recent);
-    host.replaceChildren(panel);
+    const lower=el('div',undefined,'arena-overview-lower');
+    lower.append(recent);
+    const community=el('div',undefined,'arena-community-card');
+    community.append(el('span','Sostegno della community'),el('strong',leader===null?(total?'Equilibrio':'—'):names[leader]),el('b',leader===null?(total?'50%':'0%'):percentages[leader]+'%'));
+    lower.append(community);panel.append(lower);
+    if(game){
+      const battle=el('section',undefined,'arena-battle');
+      const liveHeading=el('header',undefined,'arena-battle-heading');
+      liveHeading.append(el('span','● LIVE','arena-live-badge'),el('strong','Partita in corso'));
+      battle.append(liveHeading,stage);
+      const support=el('section',undefined,'arena-battle-support');
+      support.append(el('h4','Frammenti in gioco'));
+      const split=el('div',undefined,'arena-support-split');
+      ids.forEach((id,i)=>{
+        const s=settings(id,summoners,i), item=el('div',undefined,'arena-support-side');
+        item.style.setProperty('--energy',themes[s.theme]);
+        item.style.setProperty('--gem-hue',gemHue[s.theme]+'deg');
+        item.append(el('strong',number(totals[i])+' Frammenti'),el('span',percentages[i]+'% · '+names[i]));
+        split.append(item);
+      });
+      support.append(split,el('p',!total?'Nessuna puntata registrata':leader===null?'Sostegno in equilibrio':'La community continua a sostenere '+names[leader]+'!', 'arena-support-message'));
+      battle.append(support);
+      const layout=el('div',undefined,'arena-dual-layout');
+      layout.append(panel,battle);host.replaceChildren(layout);
+    } else host.replaceChildren(panel);
     if (game && previous && !stale) ids.forEach((id,i)=>burst(host,i,Math.max(0,totals[i]-n(previous[id]))));
   }
-  window.ManaLiveArena = {render,settings,portrait,archetypes,themes,frames,clear:()=>memory.clear()};
+  window.ManaLiveArena = {render,settings,portrait,artPath,archetypes,themes,frames,clear:()=>memory.clear()};
 })();
