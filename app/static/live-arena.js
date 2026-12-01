@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const themes = {viola:'#bd79ff', turchese:'#47e1e2', rosso:'#ff787d', oro:'#f5c46b', verde:'#75dba3'};
+  const gemHue = {viola:0, turchese:300, rosso:95, oro:145, verde:210};
   const archetypes = {arcano:'Mago arcano', custode:'Custode', ombra:'Signore delle ombre', elementale:'Elementalista'};
   const frames = {oro:'#d8ad67', argento:'#b9cbda', ossidiana:'#77718f'};
   const fmt = new Intl.NumberFormat('it-IT');
@@ -25,13 +26,22 @@
     card.style.setProperty('--energy', themes[s.theme]);
     card.style.setProperty('--frame', frames[s.frame]);
     card.dataset.archetype = s.archetype;
+    card.dataset.theme = s.theme;
+    card.style.setProperty('--gem-hue', gemHue[s.theme]+'deg');
     const art = el('div', undefined, 'arena-hero-art');
     const img = el('img');
-    img.src = '/static/live-summoner.svg#' + s.archetype;
+    img.src = '/static/live-art/' + s.archetype + '.webp';
+    img.width = 540;
+    img.height = 360;
+    img.decoding = 'async';
     img.alt = '';
     art.append(img);
     const caption = el('div', undefined, 'arena-hero-caption');
-    caption.append(el('strong', s.name || name), el('small', s.name ? name + ' · ' + archetypes[s.archetype] : archetypes[s.archetype]));
+    const emblem = el('span', undefined, 'arena-hero-emblem');
+    emblem.setAttribute('aria-hidden', 'true');
+    const identity = el('div', undefined, 'arena-hero-identity');
+    identity.append(el('strong', s.name || name), el('small', s.name ? name + ' · ' + archetypes[s.archetype] : archetypes[s.archetype]));
+    caption.append(emblem, identity);
     if (Number.isFinite(life)) caption.append(el('span', '♥ ' + life + ' PV', 'arena-life'));
     card.append(art, caption);
     return card;
@@ -55,7 +65,8 @@
       gem.style.setProperty('--mid-y', dy * .7 - 20 + 'px');
       gem.style.setProperty('--spread', (i % 5 - 2) * 11 + 'px');
       gem.style.setProperty('--delay', (i * 34) + 'ms');
-      gem.style.setProperty('--energy', host.querySelectorAll('.arena-hero')[index]?.style.getPropertyValue('--energy') || themes.viola);
+      gem.style.setProperty('--energy', target.style.getPropertyValue('--energy') || themes.viola);
+      gem.style.setProperty('--gem-hue', target.style.getPropertyValue('--gem-hue') || '0deg');
       tray.append(gem);
       gem.addEventListener('animationend', () => gem.remove(), {once:true});
     }
@@ -93,7 +104,12 @@
     stage.append(left,versus,right,particles);
     panel.append(stage);
     const summary=el('div',undefined,'arena-pool');
-    summary.append(el('span', 'Frammenti in gioco'),el('strong','✦ '+number(total)),el('small',number(counts[0]+counts[1])+' puntate totali'));
+    const poolAmount = el('strong', number(total), 'arena-pool-value');
+    const crystal = el('img', undefined, 'arena-pool-crystal');
+    crystal.src = '/static/live-art/fragment.webp';
+    crystal.alt = '';
+    poolAmount.prepend(crystal);
+    summary.append(el('span', 'Frammenti in gioco'),poolAmount,el('small',number(counts[0]+counts[1])+' puntate totali'));
     panel.append(summary);
     const stats=el('div',undefined,'arena-distribution');
     ids.forEach((id,i)=>{
