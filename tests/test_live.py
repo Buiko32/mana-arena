@@ -103,9 +103,12 @@ def test_scheduled_bet_survives_live_transition_and_settles(client):
     assert before.status_code == 200 and before.json()["events"] == []
     assert before.headers["Cache-Control"] == "private, no-store"
     from fastapi.testclient import TestClient
-    with TestClient(client.app) as other:
+    other = TestClient(client.app)
+    try:
         other.post("/api/access/login", json={"password": "Shared-access-passphrase-42"})
         assert other.get(support_path, headers=support_headers).status_code == 404
+    finally:
+        other.close()
     sign_in(spectator)
     live = client.get("/api/public/live-markets").json()
     assert live["viewer"]["balance"] == initial - 5
