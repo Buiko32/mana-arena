@@ -16,6 +16,8 @@
   <script src="/static/brackets.js" defer></script>
   <script src="/static/reveal.js" defer></script>
   <script src="/static/history.js" defer></script>
+  <link rel="stylesheet" href="/static/live-arena.css">
+  <script src="/static/live-arena.js" defer></script>
   <script src="/static/live.js" defer></script>
   <link rel="stylesheet" href="/static/store-demo.css">
   <script src="/static/admin-friendlies.js" defer></script>
@@ -67,6 +69,8 @@
 
     <section id="live" class="wrap" aria-labelledby="live-title" hidden>
       <header class="section-heading public-heading"><h2 id="live-title" tabindex="-1">Partite LIVE</h2><strong id="live-balance" hidden></strong></header>
+      <div class="arena-toggle"><label><input id="arena-preview-toggle" type="checkbox" role="switch">Prova nuova interfaccia</label><button type="button" class="button quiet small-button" id="arena-summoner-open" hidden>Personalizza evocatore</button></div>
+      <dialog id="arena-summoner-dialog" aria-labelledby="arena-summoner-title"></dialog>
       <a id="live-back" class="button quiet" href="#live" hidden>← Tutte le partite</a>
       <p id="live-status" role="status">Caricamento partite…</p>
       <div id="live-games"></div>
@@ -154,7 +158,7 @@
       </div>
     </section>
   </main>
-  <footer><span class="brand-mini">✦ MANA ARENA</span><span class="app-version">Versione 0.01.74</span><a href="#admin-view" data-view-link="admin">Area organizzatore</a></footer>
+  <footer><span class="brand-mini">✦ MANA ARENA</span><span class="app-version">Versione 0.01.75</span><a href="#admin-view" data-view-link="admin">Area organizzatore</a></footer>
   <dialog id="identity-welcome" class="identity-welcome" aria-labelledby="identity-welcome-title" aria-describedby="identity-welcome-description">
     <p class="identity-welcome-kicker">MANA ARENA</p>
     <h2 id="identity-welcome-title">Chi sta giocando?</h2>
