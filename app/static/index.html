@@ -27,6 +27,8 @@
   <script src="/static/result-celebration.js" defer></script>
   <script src="/static/app.js" defer></script>
   <script src="/static/player-results.js" defer></script>
+  <link rel="stylesheet" href="/static/fantasy-shell.css">
+  <script src="/static/fantasy-shell.js"></script>
 </head>
 <body class="arena-page">
   <a class="skip-link" href="#main-content">Salta al contenuto</a>
@@ -43,7 +45,9 @@
       <a href="#admin-view" data-view-link="admin"><svg class="mobile-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14M8 4v4m8 2v4m-6 2v4"/></svg>Organizza</a>
     </nav>
     <div class="session-area" id="session-area"><label class="visually-hidden" for="player-identity">Il tuo nome</label><select id="player-identity"><option value="">Scegli il tuo nome</option></select><a href="/profilo" id="profile-open" class="button quiet" aria-label="Apri il tuo profilo" title="Apri il tuo profilo">Profilo</a></div>
+  <div class="fantasy-account"><span id="fantasy-mana" class="fantasy-mana" hidden></span><button type="button" class="fantasy-summoner" id="arena-summoner-open" hidden><img id="fantasy-summoner-avatar" src="/static/fantasy/arcano-m.webp" alt=""><span id="fantasy-summoner-name">Evocatore</span></button><label class="fantasy-switch"><input id="arena-preview-toggle" type="checkbox" role="switch"><span>Prova nuova interfaccia</span></label></div>
   </header>
+  <dialog id="arena-summoner-dialog" aria-labelledby="arena-summoner-title"></dialog>
   <main id="main-content" class="shell">
     <div id="public-view" class="view" aria-labelledby="public-title">
       <div id="tournament-home">
@@ -69,8 +73,8 @@
 
     <section id="live" class="wrap" aria-labelledby="live-title" hidden>
       <header class="section-heading public-heading"><h2 id="live-title" tabindex="-1">Partite LIVE</h2><strong id="live-balance" hidden></strong></header>
-      <div class="arena-toggle"><label><input id="arena-preview-toggle" type="checkbox" role="switch">Prova nuova interfaccia</label><button type="button" class="button quiet small-button" id="arena-summoner-open" hidden>Personalizza evocatore</button></div>
-      <dialog id="arena-summoner-dialog" aria-labelledby="arena-summoner-title"></dialog>
+    
+
       <a id="live-back" class="button quiet" href="#live" hidden>← Tutte le partite</a>
       <p id="live-status" role="status">Caricamento partite…</p>
       <div id="live-games"></div>
@@ -158,7 +162,7 @@
       </div>
     </section>
   </main>
-  <footer><span class="brand-mini">✦ MANA ARENA</span><span class="app-version">Versione 0.01.76</span><a href="#admin-view" data-view-link="admin">Area organizzatore</a></footer>
+  <footer><span class="brand-mini">✦ MANA ARENA</span><span class="app-version">Versione 0.01.77</span><a href="#admin-view" data-view-link="admin">Area organizzatore</a></footer>
   <dialog id="identity-welcome" class="identity-welcome" aria-labelledby="identity-welcome-title" aria-describedby="identity-welcome-description">
     <p class="identity-welcome-kicker">MANA ARENA</p>
     <h2 id="identity-welcome-title">Chi sta giocando?</h2>
