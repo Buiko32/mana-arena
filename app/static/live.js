@@ -15,7 +15,23 @@
   const pendingCount = section.querySelector('#live-pending-count');
   const historyCount = section.querySelector('#live-history-count');
   const dialog = section.querySelector('#live-bet-dialog');
+  const previewToggle = section.querySelector('#arena-preview-toggle');
+  const summonerOpen = section.querySelector('#arena-summoner-open');
+  const summonerDialog = section.querySelector('#arena-summoner-dialog');
+  const arena = window.ManaLiveArena;
+  let previewEnabled = false;
+  try { previewEnabled = localStorage.getItem('mana-arena:live-preview') === '1'; } catch {}
+  previewToggle.checked = previewEnabled;
+  section.toggleAttribute('data-arena-preview', previewEnabled);
   let markets, marketLayout, betSheet, marketsUnavailable = false;
+  previewToggle.addEventListener('change', () => {
+    previewEnabled = previewToggle.checked;
+    section.toggleAttribute('data-arena-preview', previewEnabled);
+    try { localStorage.setItem('mana-arena:live-preview', previewEnabled ? '1' : '0'); } catch {}
+    layout = marketLayout = undefined;
+    arena.clear();
+    render();
+  });
   const labels = {duel:'Duello 1v1', team:'Squadre', ffa:'Tutti contro tutti'};
   let refreshing, layout, games, unavailable = false;
 
@@ -71,7 +87,7 @@
     const open = element('a', 'Apri partita →', 'live-open');
     open.href = '#live/' + encodeURIComponent(game.id);
     const heading = gameHeading(game, 'h3');
-    card.append(heading, renderSides(game, false), open, element('div', undefined, 'live-market-host'));
+    card.append(heading, renderSides(game, false), element('div', undefined, 'arena-preview-host'), open, element('div', undefined, 'live-market-host'));
     return card;
   }
 
@@ -80,7 +96,7 @@
     const heading = gameHeading(game, 'h3');
     card.append(heading, renderSides(game, true));
     const estimate = element('p', 'Stima basata su vita residua, Elo, forma e scontri diretti', 'live-estimate muted');
-    card.append(estimate, element('div', undefined, 'live-market-host'));
+    card.append(estimate, element('div', undefined, 'arena-preview-host'), element('div', undefined, 'live-market-host'));
     return card;
   }
 
@@ -172,6 +188,14 @@
       const card = list.children[index];
       updateScores(card, item);
       const market = markets?.active[item.id];
+      const previewHost = card.querySelector('.arena-preview-host');
+      if (previewEnabled && item.format === 'duel' && market) {
+        arena.render(previewHost, market, item, markets?.summoners, playerName, marketsUnavailable || unavailable);
+      } else {
+        previewHost.replaceChildren();
+        delete previewHost.dataset.key;
+      }
+      card.classList.toggle('arena-enhanced', !!previewHost.firstChild);
       card.classList.toggle('live-bettable', Boolean(market));
       const host = card.querySelector('.live-market-host');
       const key = JSON.stringify([market, marketsUnavailable, !!markets?.viewer, markets?.viewer?.balance >= 5]);
@@ -290,7 +314,8 @@
   }
 
   function renderMarkets(detail) {
-    const available = markets?.scheduled.filter(canBet) || [];
+    const available = markets?.scheduled.filter(market => previewEnabled || canBet(market)) || [];
+    summonerOpen.hidden = !previewEnabled || !markets?.viewer;
     scheduled.hidden = detail || !available.length;
     balance.hidden = !markets?.viewer;
     if (markets?.viewer) balance.textContent = 'Saldo · ' + markets.viewer.balance + ' Mana';
@@ -299,12 +324,20 @@
       stages.set(market.id, market.betting_open === false ? 'In attesa del risultato' : 'Incontro in corso');
     }
     const bets = markets?.tickets || [];
-    const key = JSON.stringify([available, bets, bets.map(bet => stages.get(bet.market)), !!markets?.viewer]);
+    const key = JSON.stringify([previewEnabled, available, bets, bets.map(bet => stages.get(bet.market)), !!markets?.viewer, previewEnabled ? markets?.summoners : null, marketsUnavailable]);
     if (key === marketLayout) return;
     marketLayout = key;
     upcoming.replaceChildren(...available.map(market => {
       const card = element('article', undefined, 'history-match live-upcoming-card');
-      card.append(element('h4', market.title, 'live-card-heading'), renderMarket(market));
+      card.append(element('h4', market.title, 'live-card-heading'));
+      if (previewEnabled) {
+        const host = element('div', undefined, 'arena-preview-host');
+        arena.render(host, market, null, markets?.summoners, playerName, marketsUnavailable);
+        card.classList.add('arena-enhanced');
+        card.append(host);
+      }
+      if (canBet(market)) card.append(renderMarket(market));
+      else if (previewEnabled && market.own) card.append(element('p', 'Hai puntato su ' + playerName(market.own.selection) + ' · ' + mana(market.own.amount), 'muted'));
       return card;
     }));
     const pending = bets.filter(bet => bet.status === 'pending');
@@ -317,6 +350,71 @@
     historyTickets.replaceChildren(...(history.length ? history.map(bet => receipt(bet))
       : [element('p', 'Nessuna puntata conclusa.', 'muted')]));
   }
+
+  summonerOpen.addEventListener('click', () => {
+    const viewer = markets?.viewer;
+    if (!viewer) return;
+    const saved = arena.settings(viewer.id, markets?.summoners);
+    const heading = element('h3', 'Personalizza evocatore');
+    heading.id = 'arena-summoner-title';
+    const form = element('form');
+    const sample = element('div');
+    const nameLabel = element('label', 'Nome evocatore');
+    const name = element('input');
+    name.maxLength = 40;
+    name.value = saved.name;
+    name.placeholder = playerName(viewer.id);
+    nameLabel.append(name);
+    form.append(sample, nameLabel);
+    function choice(label, options, value) {
+      const field = element('label', label);
+      const select = element('select');
+      for (const [id, title] of Object.entries(options)) {
+        const option = element('option', title);
+        option.value = id;
+        select.append(option);
+      }
+      select.value = value;
+      field.append(select);
+      form.append(field);
+      return select;
+    }
+    const archetype = choice('Archetipo', arena.archetypes, saved.archetype);
+    const theme = choice('Colore energia', Object.fromEntries(Object.keys(arena.themes).map(id => [id, id])), saved.theme);
+    const frame = choice('Cornice', Object.fromEntries(Object.keys(arena.frames).map(id => [id, id])), saved.frame);
+    const values = () => ({name:name.value, archetype:archetype.value, theme:theme.value, frame:frame.value});
+    const draw = () => sample.replaceChildren(arena.portrait(viewer.id, playerName(viewer.id), {[viewer.id]:values()}, 0));
+    form.addEventListener('input', draw);
+    draw();
+    const status = element('p', '', 'arena-form-status');
+    status.setAttribute('role','status');
+    const save = element('button', 'Salva evocatore', 'button primary');
+    save.type = 'submit';
+    const cancel = element('button', 'Annulla', 'button quiet');
+    cancel.type = 'button';
+    cancel.onclick = () => summonerDialog.close();
+    form.append(status, save, cancel);
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (markets?.viewer?.id !== viewer.id) { summonerDialog.close(); return; }
+      save.disabled = true;
+      status.textContent = '';
+      try {
+        const response = await fetch('/api/player/summoner', {method:'PUT', headers:{'Content-Type':'application/json','X-Player-CSRF':viewer.csrf}, body:JSON.stringify(values())});
+        if (!response.ok) throw Error('Salvataggio non riuscito.');
+        summonerDialog.close();
+        await refresh(true);
+      } catch (error) {status.textContent = error.message;}
+      finally {save.disabled = false;}
+    };
+    summonerDialog.replaceChildren(heading, form);
+    summonerDialog.showModal();
+  });
+  document.addEventListener('player-identity-changing', () => {
+    if (summonerDialog.open) summonerDialog.close();
+    arena.clear();
+  });
+  window.addEventListener('hashchange', () => {if (summonerDialog.open) summonerDialog.close();});
 
   function marketById(id) {
     return Object.values(markets?.active || {}).find(market => market.id === id)
