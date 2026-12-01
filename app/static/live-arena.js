@@ -61,7 +61,7 @@
     return {name: saved.name || '', archetype: Object.hasOwn(archetypes,saved.archetype) ? saved.archetype : index ? 'custode-m' : 'arcano-m',
       theme: Object.hasOwn(themes,saved.theme) ? saved.theme : index ? 'turchese' : 'viola', frame: Object.hasOwn(frames,saved.frame) ? saved.frame : 'oro', ...layerSettings(saved)};
   }
-  function portrait(id, name, summoners, index, life) {
+  function portrait(id, name, summoners, index, life, live=false) {
     const s = settings(id, summoners, index);
     const card = el('div', undefined, 'arena-hero');
     card.style.setProperty('--energy', themes[s.theme]);
@@ -71,12 +71,17 @@
     card.style.setProperty('--gem-hue', gemHue[s.theme]+'deg');
     const art = el('div', undefined, 'arena-hero-art');
     card.dataset.cutout = newArt.has(s.archetype) || s.archetype==='custom' ? 'true' : 'false';
-    art.append(avatarArt(s));
+    const configured=!!summoners?.[id];
+    if(live&&!configured){
+      const fallback=el('div',name.trim().split(/\s+/).slice(0,2).map(part=>part[0]||'').join('').toUpperCase(),'arena-unconfigured');
+      fallback.setAttribute('aria-label','Evocatore non personalizzato');
+      art.append(fallback);
+    }else art.append(avatarArt(s));
     const caption = el('div', undefined, 'arena-hero-caption');
     const emblem = el('span', undefined, 'arena-hero-emblem');
     emblem.setAttribute('aria-hidden', 'true');
     const identity = el('div', undefined, 'arena-hero-identity');
-    identity.append(el('strong', s.name || name), el('small', s.name ? name + ' · ' + archetypes[s.archetype] : archetypes[s.archetype]));
+    identity.append(el('strong', live ? name : s.name || name), el('small', live ? (configured ? s.name || archetypes[s.archetype] : 'Non personalizzato') : s.name ? name + ' · ' + archetypes[s.archetype] : archetypes[s.archetype]));
     caption.append(emblem, identity);
     if (Number.isFinite(life)) {
       const meter=el('div',undefined,'arena-vitality');
@@ -162,22 +167,16 @@
       el('p',game?'Segui il sostegno della community in diretta.':'Scopri dove sta puntando la community.','arena-subtitle'));
     panel.append(heading);
     const stage=el('div',undefined,'arena-stage');
-    const heroes=ids.map((id,i)=>portrait(id,names[i],summoners,i,game?.sides[i].life));
+    const heroes=ids.map((id,i)=>portrait(id,names[i],summoners,i,game?.sides[i].life,!!game));
     const particles=el('div',undefined,'arena-particles');particles.setAttribute('aria-hidden','true');
     const versus=el('span','VS','arena-versus');
     stage.append(heroes[0],versus,heroes[1],particles);
     if(game){
-      const miniature=el('div',undefined,'arena-mini-match');
-      ids.forEach((id,i)=>{
-        if(i===1)miniature.append(el('span','VS','arena-mini-versus'));
-        const s=settings(id,summoners,i),tile=el('div',undefined,'arena-mini-hero');
-        tile.style.setProperty('--energy',themes[s.theme]);
-        tile.append(avatarArt(s),el('strong',s.name||names[i]));miniature.append(tile);
+      heroes.forEach(hero=>{
         const flow=el('div',undefined,'arena-ambient');flow.setAttribute('aria-hidden','true');
         const notice=el('span',undefined,'arena-bet-delta');notice.setAttribute('aria-hidden','true');
-        heroes[i].append(flow,notice);
+        hero.append(flow,notice);
       });
-      panel.append(miniature);
     }else panel.append(stage);
     const summary=el('div',undefined,'arena-pool');
     const poolAmount=el('strong',undefined,'arena-pool-value');
@@ -197,13 +196,13 @@
     const predictionText=el('p',undefined,'arena-stale arena-prediction');
     const communityText=el('p',undefined,'arena-community'),staleText=el('p','Dati non aggiornati · ultimo valore ricevuto','arena-stale');
     panel.append(stats,bar,predictionText,communityText,staleText);
-    const recent=el('details',undefined,'arena-recent');recent.open=true;
+    const recent=el('details',undefined,'arena-recent');recent.open=!game;
     const rows=el('ul');recent.append(el('summary','Ultime puntate'),rows);
     const lower=el('div',undefined,'arena-overview-lower'),community=el('div',undefined,'arena-community-card');
     const leaderName=el('strong'),leaderPct=el('b');
     community.append(el('span','Sostegno della community'),leaderName,leaderPct);
     lower.append(recent,community);panel.append(lower);
-    let root=panel, badge, supportMessage, supportNodes=[], marketStatus, audience;
+    let root=panel, badge, marketStatus, audience;
     if(game){
       const battle=el('section',undefined,'arena-battle');
       const liveHeading=el('header',undefined,'arena-battle-heading');
@@ -211,22 +210,18 @@
       marketStatus=el('span',undefined,'arena-market-status');
       audience=el('span',undefined,'arena-audience');
       liveHeading.append(badge,el('strong','Partita in corso'),marketStatus,audience);battle.append(liveHeading,stage);
-      const support=el('section',undefined,'arena-battle-support'),split=el('div',undefined,'arena-support-split');
-      support.append(el('h4','Frammenti in gioco'));
-      supportNodes=ids.map((id,i)=>{
-        const s=settings(id,summoners,i),item=el('div',undefined,'arena-support-side');
-        item.style.setProperty('--energy',themes[s.theme]);item.style.setProperty('--gem-hue',gemHue[s.theme]+'deg');
-        const value=el('strong'),detail=el('span'),gem=el('span',undefined,'arena-support-crystal');
-        gem.setAttribute('aria-hidden','true');item.append(gem,value,detail);split.append(item);return {value,detail};
-      });
-      supportMessage=el('p',undefined,'arena-support-message');support.append(split,supportMessage);
-      support.append(el('small','Il flusso di mana rappresenta il sostegno ricevuto; i lampi indicano nuove puntate.','arena-flow-legend'));battle.append(support);
-      root=el('div',undefined,'arena-dual-layout');root.append(panel,battle);
+      battle.className+=' arena-compact-battle';
+      const support=el('section',undefined,'arena-battle-support arena-compact-support');
+      // Keep exactly one visible set of scores and community support in a live duel.
+      support.append(summary,stats,bar);
+      support.append(communityText,staleText,recent);
+      battle.append(support);
+      root=battle;
     }
-    return {root,heroes,poolValue,poolCount,bar,statNodes,predictionText,communityText,staleText,recent,rows,leaderName,leaderPct,badge,marketStatus,audience,supportMessage,supportNodes,life:[],recentKey:null,totalsKey:null};
+    return {root,heroes,poolValue,poolCount,bar,statNodes,predictionText,communityText,staleText,recent,rows,leaderName,leaderPct,badge,marketStatus,audience,life:[],recentKey:null,totalsKey:null};
   }
   function renderGroup(host, game, summoners, stale) {
-    const structure=JSON.stringify(['group',game.id,game.format,game.sides.map((side,i)=>side.members.map(member=>[member.id,member.name,settings(member.id,summoners,i%2)]))]);
+    const structure=JSON.stringify(['group',game.id,game.format,game.sides.map((side,i)=>side.members.map(member=>[member.id,member.name,!!summoners?.[member.id],settings(member.id,summoners,i%2)]))]);
     let scene=scenes.get(host);
     if(!scene||scene.structure!==structure||host.children[0]!==scene.root){
       const root=el('section',undefined,'arena-battle arena-group-battle');
@@ -248,7 +243,7 @@
         track.append(el('span',undefined,'arena-life-fill'));
         score.append(value,track,el('span',undefined,'arena-life-delta'));
         const portraits=el('div',undefined,'arena-group-members');
-        side.members.forEach(member=>portraits.append(portrait(member.id,member.name,summoners,i%2)));
+        side.members.forEach(member=>portraits.append(portrait(member.id,member.name,summoners,i%2,undefined,true)));
         card.append(title,score,portraits);grid.append(card);return card;
       });
       root.append(grid,el('p','Puntate non previste per questa modalità.','arena-support-message'));
@@ -281,10 +276,10 @@
     const counts=indexes.map(i=>hasMarket?n(market.counts?.[i]):0);
     const total=totals[0]+totals[1],pct=total?Math.round(totals[0]*100/total):0;
     const percentages=total?[pct,100-pct]:[0,0];
-    const structure=JSON.stringify([!!game,game?.id||market?.id,ids,names,ids.map((id,i)=>settings(id,summoners,i))]);
+    const structure=JSON.stringify([!!game,game?.id||market?.id,ids,names,ids.map((id,i)=>[!!summoners?.[id],settings(id,summoners,i)])]);
     let scene=scenes.get(host);
     if(!scene||scene.structure!==structure||host.children[0]!==scene.root){
-      const open=scene?.recent?.open??true;
+      const open=scene?.recent?.open??!game;
       scene=createScene(ids,names,game,summoners);scene.structure=structure;scene.recent.open=open;
       scenes.set(host,scene);host.replaceChildren(scene.root);
     }
@@ -327,20 +322,19 @@
       scene.communityText.textContent=message;
       scene.leaderName.textContent=leader===null?(total?'Equilibrio':'—'):names[leader];
       scene.leaderPct.textContent=!hasMarket?'—':leader===null?(total?'50%':'0%'):percentages[leader]+'%';
-      if(game){
-        scene.supportNodes.forEach(({value,detail},i)=>{value.textContent=hasMarket?number(totals[i])+' Frammenti':'—';detail.textContent=(hasMarket?percentages[i]+'% · ':'')+names[i];});
-        scene.supportMessage.textContent=message;
-      }
+      if(game)scene.communityText.hidden=hasMarket&&total>0;
     }
     const recentKey=JSON.stringify([hasMarket,market?.recent]);
     if(scene.recentKey!==recentKey){
       scene.recentKey=recentKey;
+      scene.recent.hidden=!!game&&!hasMarket;
       const rows=[];
       for(const bet of hasMarket?market.recent||[]:[]){
         const i=ids.indexOf(bet.selection);if(i<0)continue;
         const row=el('li');row.append(el('span',bet.name||'Spettatore'),el('strong','✦ '+number(bet.amount)),el('span','→ '+names[i]));rows.push(row);
       }
       scene.rows.replaceChildren(...(rows.length?rows:[el('li',hasMarket?'Nessuna puntata.':'Mercato non disponibile.')]));
+      if(game)scene.recent.children[0].textContent='Ultime puntate'+(rows.length?' · '+rows.length:'');
     }
     if(game&&previous&&!stale&&!marketStale)ids.forEach((id,i)=>burst(host,i,Math.max(0,totals[i]-n(previous[id]))));
   }

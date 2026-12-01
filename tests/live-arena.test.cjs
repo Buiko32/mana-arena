@@ -85,15 +85,17 @@ test('all generated artwork is shipped in the static directory as WebP',()=>{
   assert.ok(!css.includes('live-arena-backdrop.svg'));
 });
 
-test('live view has two panels and independent male and female raster options',()=>{
+test('live view has one compact panel and independent male and female raster options',()=>{
   const {arena,host}=setup();
   assert.equal(arena.artPath('arcano-m'),'/static/fantasy/arcano-m.webp');
   assert.equal(arena.artPath('custode-m'),'/static/fantasy/custode-m.webp');
   assert.equal(arena.artPath('arcano-f'),'/static/fantasy/arcano-f.webp');
   assert.equal(arena.artPath('elementale-f'),'/static/fantasy/elementale-f.webp');
   arena.render(host,market,game,{},id=>id);
-  assert.ok(host.querySelector('.arena-dual-layout'));
-  assert.ok(host.querySelector('.arena-overview'));
+  assert.equal(host.querySelector('.arena-dual-layout'),null);
+  assert.equal(host.querySelector('.arena-overview'),null);
+  assert.equal(host.querySelectorAll('.arena-hero').length,2);
+  assert.equal(host.querySelector('.arena-recent').open,false);
   assert.ok(host.querySelector('.arena-battle'));
   assert.match(host.text,/Frammenti in gioco/);
   arena.render(host,market,null,{},id=>id);
@@ -117,7 +119,7 @@ test('modular portraits stack aligned eyes, outfit, scarf and hair with safe def
   const fallback=arena.settings('a',{a:{archetype:'custom',hair:'../bad',eyes:'invalid'}});
   assert.equal(fallback.hair,'short');assert.equal(fallback.eyes,'natural');
   arena.render(host,market,game,{a:custom},id=>id);
-  assert.equal(host.querySelectorAll('.summoner-stack').length,2);
+  assert.equal(host.querySelectorAll('.summoner-stack').length,1);
   const bytes=fs.readFileSync(require('node:path').join(__dirname,'../app/static/fantasy/summoner-layers.webp'));
   assert.equal(bytes.subarray(0,4).toString('ascii'),'RIFF');
   assert.equal(bytes.subarray(8,12).toString('ascii'),'WEBP');
@@ -192,4 +194,24 @@ test('mana burst shows actual added fragments and group to duel navigation is sa
   arena.render(host,{...market,totals:[10,45]},game,{},id=>id);
   assert.match(host.querySelectorAll('.arena-hero')[0].text,/\+15 Mana/);
   assert.equal(host.querySelectorAll('.arena-hero')[1].dataset.manaBurst,undefined);
+});
+
+test('live portraits follow each saved profile, not the side or a shared backdrop',()=>{
+  const {arena,host}=setup();
+  const saved={a:{archetype:'custom',hair:'braided',eyes:'green',name:'Astra'},b:{archetype:'elementale-f',theme:'rosso',name:'Ember'}};
+  arena.render(host,market,game,saved,id=>id);
+  const heroes=host.querySelectorAll('.arena-hero');
+  assert.equal(heroes[0].dataset.archetype,'elementale-f');
+  assert.equal(heroes[0].querySelector('.arena-hero-art').children[0].src,'/static/fantasy/elementale-f.webp');
+  assert.match(heroes[0].text,/Bruno.*Ember/);
+  assert.equal(heroes[1].querySelector('.summoner-stack').children.at(-1).dataset.layer,'hair-braided');
+  assert.match(heroes[1].text,/Anna.*Astra/);
+  assert.equal(host.querySelectorAll('.arena-unconfigured').length,0);
+  arena.render(host,market,game,{a:saved.a},id=>id);
+  assert.equal(host.querySelectorAll('.arena-unconfigured').length,1);
+  assert.equal(host.querySelectorAll('.arena-pool').length,1);
+  assert.equal(host.querySelectorAll('.arena-distribution').length,1);
+  assert.equal(host.querySelector('.arena-recent').open,false);
+  arena.render(host,{...market,recent:[{name:'Carla',selection:'a',amount:5}]},game,{a:saved.a},id=>id);
+  assert.match(host.querySelector('.arena-recent').text,/Carla.*5.*Anna/);
 });

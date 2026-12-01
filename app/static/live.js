@@ -197,13 +197,13 @@
       card.classList.toggle('arena-enhanced', !!previewHost.firstChild);
       card.classList.toggle('live-bettable', Boolean(market));
       const host = card.querySelector('.live-market-host');
-      const key = JSON.stringify([market, marketsUnavailable, !!markets?.viewer, markets?.viewer?.balance >= 5]);
+      const key = JSON.stringify([previewEnabled, market, marketsUnavailable, !!markets?.viewer, markets?.viewer?.balance >= 5]);
       if (host.dataset.market !== key) {
         host.dataset.market = key;
         renderMarketHost(host, canBet(market) ? market : null);
         if(previewEnabled && market?.own)host.append(element('p','La tua puntata: '+playerName(market.own.selection)+' · '+mana(market.own.amount),'arena-own-bet'));
-        else if(previewEnabled && market && !canBet(market)){
-          const reason=marketsUnavailable?'Puntate temporaneamente non disponibili':market.betting_open===false?'Puntate chiuse':market.participant?'Non puoi puntare sulla tua partita':!markets?.viewer?'Accedi per puntare':'Saldo insufficiente';
+        else if(previewEnabled && market && !canBet(market) && market.betting_open!==false && !marketsUnavailable){
+          const reason=market.participant?'Non puoi puntare sulla tua partita':!markets?.viewer?'Accedi per puntare':'Saldo insufficiente';
           host.append(element('p',reason,'arena-own-bet'));
         }
       }
