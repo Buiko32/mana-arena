@@ -228,14 +228,35 @@ def test_offline_counter_caches_only_its_own_versioned_shell(tmp_path):
         shell = client.get("/segnavita")
         worker = client.get("/life-worker.js")
         assert shell.status_code == worker.status_code == 200
+        import json
+
         urls = re.findall(r'(?:href|src)="(/static/[^"]+)"', shell.text)
-        assert {url.split("?", 1)[0] for url in urls} == {
+        scripts_and_styles = {
             "/static/mana-arena-mark.svg", "/static/style.css", "/static/life.css",
             "/static/player-avatar.js", "/static/result-celebration.js", "/static/life.js", "/static/life-entry.js",
+            "/static/live-arena.css", "/static/live-arena.js",
+            "/static/fantasy-shell.css", "/static/fantasy-shell.js",
         }
-        for url in urls:
-            assert "?v=" in url and url in worker.text
-            assert client.get(url).status_code == 200
+        raster_assets = {f"/static/fantasy/{name}.webp" for name in (
+            "logo", "arena", "arena-mobile", "frame", "arcano-m", "custode-m",
+            "arcano-f", "elementale-f", "crystal-violet", "crystal-cyan",
+        )} | {f"/static/live-art/{name}.webp" for name in (
+            "arcano", "custode", "ombra", "elementale",
+        )}
+        assert {url.split("?", 1)[0] for url in urls} == scripts_and_styles | {
+            "/static/fantasy/arcano-m.webp",
+        }
+        cached = json.loads(re.search(r"const assets = (\[.*?\]);", worker.text).group(1))
+        assert set(cached) == {url for url in urls if "?v=" in url} | raster_assets
+        assert {url.split("?", 1)[0] for url in cached} == scripts_and_styles | raster_assets
+        for url in cached:
+            response = client.get(url)
+            assert response.status_code == 200
+            if url in raster_assets:
+                assert response.content[:4] == b"RIFF" and response.content[8:12] == b"WEBP"
+            else:
+                assert re.search(r"\?v=[0-9a-f]{12}$", url)
+        assert set(urls).issubset(cached)
         assert "player-results.js" not in shell.text and "/static/app.js" not in shell.text
         assert "__CACHE_NAME__" not in worker.text and "__ASSETS__" not in worker.text
 

@@ -451,7 +451,14 @@ def create_app(*, data_dir=None, admin_username=None, admin_password=None, sessi
     def life_worker():
         html, urls = offline_shell()
         template = (Path(__file__).parent / "static/life-worker.js").read_text(encoding="utf-8")
-        revision = hashlib.sha256((html + template).encode()).hexdigest()[:16]
+        folder = Path(__file__).parent / "static"
+        # CSS and JavaScript refer to raster files by stable URLs. Include their
+        # contents in the cache revision so an artwork-only change refreshes them.
+        digest = hashlib.sha256((html + template + json.dumps(urls)).encode())
+        for url in urls:
+            if "?" not in url:
+                digest.update((folder / url.removeprefix("/static/")).read_bytes())
+        revision = digest.hexdigest()[:16]
         script = template.replace("__CACHE_NAME__", json.dumps("mana-life-shell-" + revision))
         script = script.replace("__ASSETS__", json.dumps(urls))
         return Response(script, media_type="application/javascript", headers={"Cache-Control": "no-cache"})
