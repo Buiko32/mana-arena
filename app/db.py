@@ -93,6 +93,11 @@ class Database:
                 CREATE TABLE IF NOT EXISTS live_tournament_markets (
                     match_id TEXT PRIMARY KEY REFERENCES matches(id) ON DELETE CASCADE, session_id TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS player_summoners (
+                    player_id TEXT PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
+                    name TEXT NOT NULL DEFAULT '', archetype TEXT NOT NULL DEFAULT 'arcano',
+                    theme TEXT NOT NULL DEFAULT 'viola', frame TEXT NOT NULL DEFAULT 'oro'
+                );
                 CREATE TABLE IF NOT EXISTS life_result_links (session_id TEXT PRIMARY KEY, kind TEXT NOT NULL, result_id TEXT);
             """)
             player_columns = {row[1] for row in conn.execute("PRAGMA table_info(players)")}
