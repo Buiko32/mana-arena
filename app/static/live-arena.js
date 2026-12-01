@@ -27,7 +27,7 @@
     card.dataset.archetype = s.archetype;
     const art = el('div', undefined, 'arena-hero-art');
     const img = el('img');
-    img.src = '/static/live-summoner.svg';
+    img.src = '/static/live-summoner.svg#' + s.archetype;
     img.alt = '';
     art.append(img);
     const caption = el('div', undefined, 'arena-hero-caption');
@@ -107,6 +107,7 @@
     panel.append(el('p',!total?'Nessuna puntata registrata':leader===null?'Sostegno in equilibrio':'La community sostiene '+names[leader], 'arena-community'));
     if (stale) panel.append(el('p','Dati non aggiornati · ultimo valore ricevuto','arena-stale'));
     const recent=el('details',undefined,'arena-recent');
+    recent.open = host.querySelector('.arena-recent')?.open || false;
     recent.append(el('summary','Ultime puntate'));
     const rows=el('ul');
     for (const bet of market.recent || []) {
