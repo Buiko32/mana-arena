@@ -16,6 +16,7 @@
   const historyCount = section.querySelector('#live-history-count');
   const dialog = section.querySelector('#live-bet-dialog');
   const arena = window.ManaLiveArena;
+  const spectatorToken = window.crypto?.randomUUID?.();
   let previewEnabled = window.ManaFantasy.enabled;
   section.toggleAttribute('data-arena-preview', previewEnabled);
   let markets, marketLayout, betSheet, marketsUnavailable = false;
@@ -188,7 +189,7 @@
       const market = markets?.active[item.id];
       const previewHost = card.querySelector('.arena-preview-host');
       if (previewEnabled && item.format === 'duel') {
-        arena.render(previewHost, market, item, markets?.summoners, playerName, marketsUnavailable || unavailable);
+        arena.render(previewHost, market, item, markets?.summoners, playerName, unavailable, marketsUnavailable);
       } else {
         previewHost.replaceChildren();
         delete previewHost.dataset.key;
@@ -599,7 +600,12 @@
     const timeout = setTimeout(() => controller.abort(), 6500);
     const marketRequest = section.hidden ? null : refreshMarkets(controller.signal).catch(() => { marketsUnavailable = true; });
     try {
-      const response = await fetch('/api/public/live', {signal: controller.signal});
+      const headers = {};
+      if (!section.hidden && !document.hidden && spectatorToken) {
+        headers['X-Mana-Spectator'] = spectatorToken;
+        headers['X-Mana-Live-View'] = location.hash.startsWith('#live/') ? location.hash.slice(6) : 'all';
+      }
+      const response = await fetch('/api/public/live', {signal: controller.signal, headers, cache:'no-store'});
       if (!response.ok) throw Error();
       games = await response.json();
       unavailable = false;

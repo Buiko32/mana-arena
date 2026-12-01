@@ -195,13 +195,14 @@
     const leaderName=el('strong'),leaderPct=el('b');
     community.append(el('span','Sostegno della community'),leaderName,leaderPct);
     lower.append(recent,community);panel.append(lower);
-    let root=panel, badge, supportMessage, supportNodes=[], marketStatus;
+    let root=panel, badge, supportMessage, supportNodes=[], marketStatus, audience;
     if(game){
       const battle=el('section',undefined,'arena-battle');
       const liveHeading=el('header',undefined,'arena-battle-heading');
       badge=el('span','● LIVE','arena-live-badge');
       marketStatus=el('span',undefined,'arena-market-status');
-      liveHeading.append(badge,el('strong','Partita in corso'),marketStatus);battle.append(liveHeading,stage);
+      audience=el('span',undefined,'arena-audience');
+      liveHeading.append(badge,el('strong','Partita in corso'),marketStatus,audience);battle.append(liveHeading,stage);
       const support=el('section',undefined,'arena-battle-support'),split=el('div',undefined,'arena-support-split');
       support.append(el('h4','Frammenti in gioco'));
       supportNodes=ids.map((id,i)=>{
@@ -213,9 +214,9 @@
       supportMessage=el('p',undefined,'arena-support-message');support.append(split,supportMessage);battle.append(support);
       root=el('div',undefined,'arena-dual-layout');root.append(panel,battle);
     }
-    return {root,heroes,poolValue,poolCount,bar,statNodes,predictionText,communityText,staleText,recent,rows,leaderName,leaderPct,badge,marketStatus,supportMessage,supportNodes,life:[],recentKey:null,totalsKey:null};
+    return {root,heroes,poolValue,poolCount,bar,statNodes,predictionText,communityText,staleText,recent,rows,leaderName,leaderPct,badge,marketStatus,audience,supportMessage,supportNodes,life:[],recentKey:null,totalsKey:null};
   }
-  function render(host, market, game, summoners, nameFor, stale=false) {
+  function render(host, market, game, summoners, nameFor, stale=false, marketStale=stale) {
     // All duels have a cinematic scene, even guest games without a betting market.
     if(!game&&market?.players?.length!==2){host.replaceChildren();scenes.delete(host);delete host.dataset.key;return;}
     if(game&&game.sides?.length!==2){host.replaceChildren();scenes.delete(host);delete host.dataset.key;return;}
@@ -235,25 +236,27 @@
       scene=createScene(ids,names,game,summoners);scene.structure=structure;scene.recent.open=open;
       scenes.set(host,scene);host.replaceChildren(scene.root);
     }
-    const key=JSON.stringify([hasMarket,market?.id,totals,counts,market?.recent,market?.betting_open,game?.sides.map(s=>[s.life,s.initial]),game?.prediction,stale,motion.matches]);
+    const key=JSON.stringify([hasMarket,market?.id,totals,counts,market?.recent,market?.betting_open,game?.sides.map(s=>[s.life,s.initial]),game?.prediction,game?.spectators,stale,marketStale,motion.matches]);
     if(scene.key===key)return;
     scene.key=key;
     const previous=hasMarket?memory.get(market.id):null;
-    if(hasMarket&&!stale){
+    if(hasMarket&&!marketStale&&!stale){
       memory.set(market.id,Object.fromEntries(market.players.map((id,i)=>[id,n(market.totals?.[i])])));
       if(memory.size>200)memory.delete(memory.keys().next().value);
     }
     if(game){
       game.sides.forEach((side,i)=>{
         updateLife(scene.heroes[i],side,scene.life[i],!stale);
-        ambient(scene.heroes[i],total?totals[i]/total:0,total,stale);
+        ambient(scene.heroes[i],total?totals[i]/total:0,total,stale||marketStale);
       });
       scene.life=game.sides.map(s=>s.life);
       scene.badge.textContent=stale?'● DATI IN PAUSA':'● LIVE';
       scene.badge.dataset.stale=String(stale);
-      scene.marketStatus.textContent=!hasMarket?'Puntate non disponibili':stale?'Dati non aggiornati':market.betting_open===false?'Puntate chiuse':'Puntate aperte';
+      scene.marketStatus.textContent=marketStale?'Puntate non aggiornate':!hasMarket?'Puntate non disponibili':market.betting_open===false?'Puntate chiuse':'Puntate aperte';
+      scene.audience.hidden=!Number.isInteger(game.spectators)||stale;
+      scene.audience.textContent=Number.isInteger(game.spectators)?number(game.spectators)+(game.spectators===1?' scheda in visione':' schede in visione'):'';
     }
-    scene.staleText.hidden=!stale;
+    scene.staleText.hidden=!(stale||marketStale);
     scene.predictionText.hidden=!game?.prediction;
     scene.predictionText.textContent=game?.prediction?'Stima di vittoria: '+names.map((name,i)=>name+' '+game.prediction[i]+'%').join(' · '):'';
     const totalsKey=JSON.stringify([hasMarket,totals,counts]);
@@ -287,7 +290,7 @@
       }
       scene.rows.replaceChildren(...(rows.length?rows:[el('li',hasMarket?'Nessuna puntata.':'Mercato non disponibile.')]));
     }
-    if(game&&previous&&!stale)ids.forEach((id,i)=>burst(host,i,Math.max(0,totals[i]-n(previous[id]))));
+    if(game&&previous&&!stale&&!marketStale)ids.forEach((id,i)=>burst(host,i,Math.max(0,totals[i]-n(previous[id]))));
   }
   window.ManaLiveArena = {render,settings,portrait,artPath,avatarArt,layerOptions,archetypes,themes,frames,clear:()=>memory.clear()};
 })();

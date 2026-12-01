@@ -213,3 +213,33 @@ def test_duel_evidence_uses_pre_match_elo_and_decays():
     assert recent[2]["a", "b"] == 0.5 / 9
     assert old[2]["a", "b"] == 0.25 / 8.5
     assert duel_strength(["a", "b"], recent) == -duel_strength(["b", "a"], recent)
+
+
+def test_live_audience_counts_distinct_active_tabs_and_expires(client, monkeypatch):
+    from app import live as live_module
+
+    game_id = "34c10f2f-ee91-4bc4-a5b1-67f30e2fbec2"
+    other_id = "44c10f2f-ee91-4bc4-a5b1-67f30e2fbec2"
+    game = {"format": "duel", "kind": "friendly", "sides": [
+        {"members": [{"id": None, "name": name}], "initial": 20, "life": 20}
+        for name in ("Ospite A", "Ospite B")
+    ]}
+    for key in (game_id, other_id):
+        assert client.put(f"/api/life/live/{key}", json=game, headers={"X-Mana-Live": "1"}).status_code == 204
+    first = {"X-Mana-Spectator": "a4c10f2f-ee91-4bc4-a5b1-67f30e2fbec2", "X-Mana-Live-View": game_id}
+    second = {"X-Mana-Spectator": "b4c10f2f-ee91-4bc4-a5b1-67f30e2fbec2", "X-Mana-Live-View": "all"}
+
+    def counts(headers=None):
+        response = client.get("/api/public/live", headers=headers or {})
+        assert response.headers["Cache-Control"] == "private, no-store"
+        return {row["id"]: row["spectators"] for row in response.json()}
+
+    assert counts() == {game_id: 0, other_id: 0}
+    assert counts(first) == {game_id: 1, other_id: 0}
+    assert counts(first) == {game_id: 1, other_id: 0}
+    assert counts(second) == {game_id: 2, other_id: 1}
+    assert counts({**first, "X-Mana-Live-View": other_id}) == {game_id: 1, other_id: 2}
+    assert counts({"X-Mana-Spectator": "invalid", "X-Mana-Live-View": "all"}) == {game_id: 1, other_id: 2}
+    now = live_module.monotonic() + live_module.SPECTATOR_TIMEOUT + 1
+    monkeypatch.setattr(live_module, "monotonic", lambda: now)
+    assert counts() == {game_id: 0, other_id: 0}

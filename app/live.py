@@ -20,6 +20,8 @@ from .live_bets import public_market, settle_mana_bets, tournament_market
 
 router = APIRouter()
 LIVE_TIMEOUT = 90
+SPECTATOR_TIMEOUT = 12
+MAX_SPECTATOR_TABS = 512
 
 
 class Side(BaseModel):
@@ -69,11 +71,34 @@ class LiveGames:
     def __init__(self):
         self.lock = Lock()
         self.entries = {}
+        self.spectators = {}
 
     def prune(self):
         now = monotonic()
         for key in [key for key, entry in self.entries.items() if entry.expires <= now]:
             del self.entries[key]
+        for token in [token for token, (expires, _) in self.spectators.items() if expires <= now]:
+            del self.spectators[token]
+
+    def watch(self, request):
+        # Ephemeral per-tab identifier, never persisted or linked to an account.
+        token = request.headers.get("X-Mana-Spectator", "")
+        view = request.headers.get("X-Mana-Live-View", "")
+        if not token or len(token) != 36:
+            return
+        try:
+            token = UUID(token)
+            target = "all" if view == "all" else UUID(view)
+        except (ValueError, AttributeError):
+            return
+        if target != "all" and target not in self.entries:
+            self.spectators.pop(token, None)
+            return
+        if token in self.spectators or len(self.spectators) < MAX_SPECTATOR_TABS:
+            self.spectators[token] = (monotonic() + SPECTATOR_TIMEOUT, target)
+
+    def audience(self, key):
+        return sum(target in ("all", key) for _, target in self.spectators.values())
 
 
 def publisher(request):
@@ -83,13 +108,15 @@ def publisher(request):
 
 
 @router.get("/api/public/live")
-def live_games(request: Request):
+def live_games(request: Request, response: Response):
+    response.headers["Cache-Control"] = "private, no-store"
     live = request.app.state.live_games
     with live.lock:
         live.prune()
+        live.watch(request)
         return [
             {"id": key, **entry.snapshot.model_dump(),
-             "prediction": estimate(entry.snapshot, entry.strength)}
+             "prediction": estimate(entry.snapshot, entry.strength), "spectators": live.audience(key)}
             for key, entry in live.entries.items()
         ]
 

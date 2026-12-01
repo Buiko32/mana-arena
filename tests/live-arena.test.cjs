@@ -155,3 +155,14 @@ test('ambient support is bounded, stale and reduced motion stop the flow',()=>{
   reduced.arena.render(reduced.host,market,game,{},id=>id);
   assert.equal(reduced.host.querySelectorAll('.arena-ambient-gem').length,0);
 });
+
+test('audience is real server data and does not recreate the scene; stale markets do not pause fresh scores',()=>{
+  const {arena,host}=setup();
+  arena.render(host,market,{...game,spectators:3},{},id=>id,false,true);
+  const scene=host.children[0];
+  assert.match(host.text,/3 schede in visione/);
+  assert.match(host.text,/Puntate non aggiornate/);
+  assert.equal(host.querySelector('.arena-live-badge').textContent,'● LIVE');
+  arena.render(host,market,{...game,spectators:1},{},id=>id,false,false);
+  assert.equal(host.children[0],scene);assert.match(host.text,/1 scheda in visione/);
+});
