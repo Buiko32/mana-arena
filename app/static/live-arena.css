@@ -419,3 +419,29 @@
 @keyframes arena-confetti-fly{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--turn))}}
 @keyframes arena-confetti-clean{to{opacity:0}}
 @media(prefers-reduced-motion:reduce){#live .arena-support-confetti{display:none}}
+
+/* Direct betting from the summoner's name, shared by scheduled and live duels. */
+#live[data-arena-preview] .arena-bet-target {
+  display:grid;justify-items:inherit;gap:.12rem;width:100%;min-width:0;
+  min-height:0;padding:0;border:0;border-radius:.35rem;background:none;
+  box-shadow:none;color:inherit;font:inherit;text-align:inherit;line-height:1.15;
+  overflow-wrap:anywhere;opacity:1;
+}
+#live[data-arena-preview] .arena-bet-target[data-bet-market] {
+  min-height:44px;align-content:center;justify-items:center;
+  padding:.15rem .25rem;border:1px solid transparent;
+}
+#live[data-arena-preview] .arena-bet-target:enabled {
+  cursor:pointer;border-color:var(--frame);
+  background:color-mix(in srgb,var(--energy) 12%,#17112c);
+}
+#live[data-arena-preview] .arena-bet-target:enabled:hover,
+#live[data-arena-preview] .arena-bet-target:focus-visible {
+  border-color:var(--energy);outline:2px solid var(--energy);outline-offset:-2px;
+}
+#live[data-arena-preview] .arena-bet-target:disabled {cursor:default;opacity:1}
+#live[data-arena-preview] .arena-hero-quote {
+  display:block;color:#ffdf9a;font-size:clamp(.85rem,2.4vw,1.15rem);
+  font-weight:750;font-variant-numeric:tabular-nums;line-height:1.1;
+}
+#live[data-arena-preview] .arena-hero-quote[hidden]{display:none}

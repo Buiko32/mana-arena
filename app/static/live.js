@@ -189,7 +189,7 @@
       const market = markets?.active[item.id];
       const previewHost = card.querySelector('.arena-preview-host');
       if (previewEnabled) {
-        arena.render(previewHost, market, item, markets?.summoners, playerName, unavailable, marketsUnavailable);
+        arena.render(previewHost, market, item, markets?.summoners, playerName, unavailable, marketsUnavailable, arenaBetting(market));
       } else {
         previewHost.replaceChildren();
         delete previewHost.dataset.key;
@@ -200,7 +200,7 @@
       const key = JSON.stringify([previewEnabled, market, marketsUnavailable, !!markets?.viewer, markets?.viewer?.balance >= 5]);
       if (host.dataset.market !== key) {
         host.dataset.market = key;
-        renderMarketHost(host, canBet(market) ? market : null);
+        renderMarketHost(host, !previewEnabled && canBet(market) ? market : null);
         if(previewEnabled && market?.own)host.append(element('p','La tua puntata: '+playerName(market.own.selection)+' · '+mana(market.own.amount),'arena-own-bet'));
         else if(previewEnabled && market && !canBet(market) && market.betting_open!==false && !marketsUnavailable){
           const reason=market.participant?'Non puoi puntare sulla tua partita':!markets?.viewer?'Accedi per puntare':'Saldo insufficiente';
@@ -279,6 +279,13 @@
       && !market.participant && !market.own && (markets?.viewer?.balance ?? 0) >= 5;
   }
 
+  function arenaBetting(market) {
+    return {enabled:canBet(market),select(marketId,selection,trigger){
+      const current=marketById(marketId);
+      if(canBet(current)&&current.players.includes(selection))openBet(current,selection,trigger);
+    }};
+  }
+
   function betChoice(id, name) {
     const node = element('button', undefined, 'live-bet-choice');
     node.type = 'button';
@@ -335,12 +342,16 @@
       card.append(element('h4', market.title, 'live-card-heading'));
       if (previewEnabled) {
         const host = element('div', undefined, 'arena-preview-host');
-        arena.render(host, market, null, markets?.summoners, playerName, marketsUnavailable);
+        arena.render(host, market, null, markets?.summoners, playerName, marketsUnavailable, marketsUnavailable, arenaBetting(market));
         card.classList.add('arena-enhanced');
         card.append(host);
       }
-      if (canBet(market)) card.append(renderMarket(market));
-      else if (previewEnabled && market.own) card.append(element('p', 'Hai puntato su ' + playerName(market.own.selection) + ' · ' + mana(market.own.amount), 'muted'));
+      if (!previewEnabled && canBet(market)) card.append(renderMarket(market));
+      else if (previewEnabled && market.own) card.append(element('p', 'Hai puntato su ' + playerName(market.own.selection) + ' · ' + mana(market.own.amount), 'arena-own-bet'));
+      else if (previewEnabled && !canBet(market) && market.betting_open!==false && !marketsUnavailable) {
+        const reason=market.participant?'Non puoi puntare sulla tua partita':!markets?.viewer?'Accedi per puntare':'Saldo insufficiente';
+        card.append(element('p',reason,'arena-own-bet'));
+      }
       return card;
     }));
     const pending = bets.filter(bet => bet.status === 'pending');

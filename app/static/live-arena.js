@@ -186,6 +186,19 @@
     panel.append(heading);
     const stage=el('div',undefined,'arena-stage');
     const heroes=ids.map((id,i)=>portrait(id,names[i],summoners,i,game?.sides[i].life,!!game));
+    const choices=heroes.map((hero,i)=>{
+      const identity=hero.querySelector('.arena-hero-identity');
+      const name=identity.querySelector('strong');
+      const button=el('button',undefined,'arena-bet-target');
+      button.type='button';
+      button.disabled=true;
+      button.dataset.liveSelection=ids[i];
+      const quote=el('span',undefined,'arena-hero-quote');
+      quote.hidden=true;
+      name.replaceWith(button);
+      button.append(name,quote);
+      return {button,quote};
+    });
     const particles=el('div',undefined,'arena-particles');particles.setAttribute('aria-hidden','true');
     const versus=el('span','VS','arena-versus');
     stage.append(heroes[0],versus,heroes[1],particles);
@@ -233,7 +246,7 @@
       battle.append(support);
       root=battle;
     }
-    return {root,heroes,poolValue,poolCount,bar,statNodes,predictionText,communityText,staleText,recent,rows,badge,marketStatus,audience,life:[],recentKey:null,totalsKey:null};
+    return {root,heroes,choices,poolValue,poolCount,bar,statNodes,predictionText,communityText,staleText,recent,rows,badge,marketStatus,audience,life:[],recentKey:null,totalsKey:null};
   }
   function renderGroup(host, game, summoners, stale) {
     const structure=JSON.stringify(['group',game.id,game.format,game.sides.map((side,i)=>side.members.map(member=>[member.id,member.name,!!summoners?.[member.id],settings(member.id,summoners,i%2)]))]);
@@ -281,7 +294,7 @@
     scene.audience.hidden=!Number.isInteger(game.spectators)||stale;
     scene.audience.textContent=Number.isInteger(game.spectators)?number(game.spectators)+(game.spectators===1?' scheda in visione':' schede in visione'):'';
   }
-  function render(host, market, game, summoners, nameFor, stale=false, marketStale=stale) {
+  function render(host, market, game, summoners, nameFor, stale=false, marketStale=stale, betting=null) {
     if(game&&(game.format==='team'||game.format==='ffa')){
       renderGroup(host,game,summoners,stale);return;
     }
@@ -304,6 +317,19 @@
       scene=createScene(ids,names,game,summoners);scene.structure=structure;scene.recent.open=open;
       scenes.set(host,scene);host.replaceChildren(scene.root);
     }
+    if(hasMarket)scene.root.dataset.liveMarket=market.id;
+    else delete scene.root.dataset.liveMarket;
+    scene.choices.forEach(({button,quote},i)=>{
+      const value=hasMarket&&!marketStale?market.quotes?.[indexes[i]]:undefined;
+      const formatted=Number.isFinite(value)?(value/100).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})+'×':'—';
+      const enabled=hasMarket&&!stale&&!marketStale&&market.betting_open!==false&&Number.isFinite(value)&&!!betting?.enabled;
+      quote.hidden=!hasMarket;
+      quote.textContent=hasMarket?'Quota '+formatted:'';
+      button.disabled=!enabled;
+      button.toggleAttribute('data-bet-market',hasMarket);
+      button.setAttribute('aria-label',enabled?'Punta su '+names[i]+', quota '+formatted:names[i]+(hasMarket?', quota '+formatted+', puntata non disponibile':''));
+      button.onclick=enabled?()=>betting.select(market.id,ids[i],button):null;
+    });
     const key=JSON.stringify([hasMarket,market?.id,totals,counts,market?.recent,market?.betting_open,game?.sides.map(s=>[s.life,s.initial]),game?.prediction,game?.spectators,stale,marketStale,motion.matches]);
     if(scene.key===key)return;
     scene.key=key;
