@@ -243,6 +243,7 @@ def test_offline_counter_caches_only_its_own_versioned_shell(tmp_path):
         )} | {f"/static/live-art/{name}.webp" for name in (
             "arcano", "custode", "ombra", "elementale",
         )}
+        raster_assets.add("/static/fantasy/summoner-layers.webp")
         assert {url.split("?", 1)[0] for url in urls} == scripts_and_styles | {
             "/static/fantasy/arcano-m.webp",
         }

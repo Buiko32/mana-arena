@@ -100,6 +100,10 @@ class Database:
                 );
                 CREATE TABLE IF NOT EXISTS life_result_links (session_id TEXT PRIMARY KEY, kind TEXT NOT NULL, result_id TEXT);
             """)
+            summoner_columns = {row[1] for row in conn.execute("PRAGMA table_info(player_summoners)")}
+            for column, default in (("hair", "short"), ("eyes", "natural"), ("robe", "arcane"), ("scarf", "none")):
+                if column not in summoner_columns:
+                    conn.execute(f"ALTER TABLE player_summoners ADD COLUMN {column} TEXT NOT NULL DEFAULT '{default}'")
             player_columns = {row[1] for row in conn.execute("PRAGMA table_info(players)")}
             if "avatar_hue" not in player_columns:
                 conn.execute("ALTER TABLE players ADD COLUMN avatar_hue INTEGER NOT NULL DEFAULT 215")

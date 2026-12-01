@@ -262,7 +262,7 @@ def live_markets(request: Request, response: Response):
             ORDER BY b.id DESC
         """, (viewer, viewer))]
         summoners = {row["player_id"]: dict(row) for row in conn.execute("""
-            SELECT s.player_id, s.name, s.archetype, s.theme, s.frame
+            SELECT s.player_id, s.name, s.archetype, s.theme, s.frame, s.hair, s.eyes, s.robe, s.scarf
             FROM player_summoners s JOIN players p ON p.id=s.player_id WHERE p.active=1
         """)}
         return {"active": active, "scheduled": scheduled, "tickets": tickets, "summoners": summoners,
@@ -272,9 +272,13 @@ def live_markets(request: Request, response: Response):
 
 class SummonerSettings(BaseModel):
     name: str = Field(default="", max_length=40)
-    archetype: Literal["arcano", "custode", "ombra", "elementale", "arcano-m", "custode-m", "arcano-f", "elementale-f"] = "arcano"
+    archetype: Literal["arcano", "custode", "ombra", "elementale", "arcano-m", "custode-m", "arcano-f", "elementale-f", "custom"] = "arcano"
     theme: Literal["viola", "turchese", "rosso", "oro", "verde"] = "viola"
     frame: Literal["oro", "argento", "ossidiana"] = "oro"
+    hair: Literal["none", "short", "long", "ponytail", "wild", "waves", "high", "crown", "curly", "braided"] = "short"
+    eyes: Literal["natural", "violet", "cyan", "green", "gold", "red"] = "natural"
+    robe: Literal["none", "arcane", "crimson"] = "arcane"
+    scarf: Literal["none", "violet", "cyan"] = "none"
 
 
 @router.get("/api/player/summoner")
@@ -286,7 +290,7 @@ def current_summoner(request: Request, response: Response):
             return {"viewer": None}
         pid = session["player_id"]
         player = conn.execute("SELECT name FROM players WHERE id=?", (pid,)).fetchone()
-        saved = conn.execute("SELECT name,archetype,theme,frame FROM player_summoners WHERE player_id=?", (pid,)).fetchone()
+        saved = conn.execute("SELECT name,archetype,theme,frame,hair,eyes,robe,scarf FROM player_summoners WHERE player_id=?", (pid,)).fetchone()
         ranking = {row["id"]: row for row in global_elo_from_db(conn, include_movement=True)}
         return {"viewer": {"id": pid, "name": player["name"], "csrf": session["csrf"],
                            "balance": ranking.get(pid, {}).get("mana_fragments", 0)},
@@ -302,10 +306,11 @@ def save_summoner(settings: SummonerSettings, request: Request):
         values = settings.model_dump()
         values["name"] = values["name"].strip()
         conn.execute("""
-            INSERT INTO player_summoners(player_id,name,archetype,theme,frame)
-            VALUES (?,?,?,?,?) ON CONFLICT(player_id) DO UPDATE SET
-            name=excluded.name,archetype=excluded.archetype,theme=excluded.theme,frame=excluded.frame
-        """, (session["player_id"], values["name"], values["archetype"], values["theme"], values["frame"]))
+            INSERT INTO player_summoners(player_id,name,archetype,theme,frame,hair,eyes,robe,scarf)
+            VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(player_id) DO UPDATE SET
+            name=excluded.name,archetype=excluded.archetype,theme=excluded.theme,frame=excluded.frame,
+            hair=excluded.hair,eyes=excluded.eyes,robe=excluded.robe,scarf=excluded.scarf
+        """, (session["player_id"], *(values[key] for key in ("name", "archetype", "theme", "frame", "hair", "eyes", "robe", "scarf"))))
         return values
 
 
