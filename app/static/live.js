@@ -188,7 +188,7 @@
       updateScores(card, item);
       const market = markets?.active[item.id];
       const previewHost = card.querySelector('.arena-preview-host');
-      if (previewEnabled && item.format === 'duel') {
+      if (previewEnabled) {
         arena.render(previewHost, market, item, markets?.summoners, playerName, unavailable, marketsUnavailable);
       } else {
         previewHost.replaceChildren();

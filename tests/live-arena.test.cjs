@@ -166,3 +166,20 @@ test('audience is real server data and does not recreate the scene; stale market
   arena.render(host,market,{...game,spectators:1},{},id=>id,false,false);
   assert.equal(host.children[0],scene);assert.match(host.text,/1 scheda in visione/);
 });
+
+test('team and free-for-all show every player, shared life and no fabricated bets',()=>{
+  const {arena,host}=setup();
+  const teams={id:'teams',format:'team',sides:[{members:[{id:'a',name:'Anna'},{id:'c',name:'Carla'}],initial:30,life:30},{members:[{id:'b',name:'Bruno'}],initial:30,life:24}]};
+  arena.render(host,null,teams,{a:{archetype:'custom'}},id=>id);
+  assert.equal(host.querySelectorAll('.arena-hero').length,3);
+  assert.equal(host.querySelectorAll('.arena-group-side').length,2);
+  assert.match(host.text,/♥ 24 PV/);assert.match(host.text,/Puntate non previste/);
+  const scene=host.children[0];
+  arena.render(host,null,{...teams,sides:[teams.sides[0],{...teams.sides[1],life:19}]},{a:{archetype:'custom'}},id=>id);
+  assert.equal(host.children[0],scene);assert.match(host.text,/♥ 19 PV/);
+  const ffa={id:'ffa',format:'ffa',sides:[{members:[{id:'a',name:'Anna'}],initial:20,life:20},{members:[{id:'b',name:'Bruno'}],initial:20,life:15},{members:[{id:null,name:'Ospite'}],initial:20,life:0}]};
+  arena.render(host,null,ffa,{},id=>id);
+  assert.equal(host.querySelectorAll('.arena-group-side').length,3);
+  assert.equal(host.querySelectorAll('.arena-group-side')[2].dataset.defeated,'true');
+  assert.match(host.text,/Ospite/);
+});

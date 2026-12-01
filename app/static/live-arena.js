@@ -216,7 +216,50 @@
     }
     return {root,heroes,poolValue,poolCount,bar,statNodes,predictionText,communityText,staleText,recent,rows,leaderName,leaderPct,badge,marketStatus,audience,supportMessage,supportNodes,life:[],recentKey:null,totalsKey:null};
   }
+  function renderGroup(host, game, summoners, stale) {
+    const structure=JSON.stringify(['group',game.id,game.format,game.sides.map((side,i)=>side.members.map(member=>[member.id,member.name,settings(member.id,summoners,i%2)]))]);
+    let scene=scenes.get(host);
+    if(!scene||scene.structure!==structure||host.children[0]!==scene.root){
+      const root=el('section',undefined,'arena-battle arena-group-battle');
+      const heading=el('header',undefined,'arena-battle-heading');
+      const badge=el('span','● LIVE','arena-live-badge');
+      const audience=el('span',undefined,'arena-audience');
+      heading.append(badge,el('strong',game.format==='team'?'Battaglia a squadre':'Tutti contro tutti'),audience);
+      root.append(heading);
+      const grid=el('div',undefined,'arena-group-grid');
+      grid.dataset.sides=String(game.sides.length);
+      const teams=game.sides.map((side,i)=>{
+        const card=el('section',undefined,'arena-group-side');
+        const energy=themes[settings(side.members[0].id,summoners,i%2).theme];
+        card.style.setProperty('--energy',energy);
+        const title=el('h4',game.format==='team'?'Squadra '+(i+1):side.members[0].name,'arena-group-title');
+        const score=el('div',undefined,'arena-vitality');
+        const value=el('span',undefined,'arena-life');
+        const track=el('span',undefined,'arena-life-track');
+        track.append(el('span',undefined,'arena-life-fill'));
+        score.append(value,track,el('span',undefined,'arena-life-delta'));
+        const portraits=el('div',undefined,'arena-group-members');
+        side.members.forEach(member=>portraits.append(portrait(member.id,member.name,summoners,i%2)));
+        card.append(title,score,portraits);grid.append(card);return card;
+      });
+      root.append(grid,el('p','Puntate non previste per questa modalità.','arena-support-message'));
+      scene={root,structure,teams,badge,audience,life:[]};
+      scenes.set(host,scene);host.replaceChildren(root);
+    }
+    const key=JSON.stringify([game.sides.map(s=>[s.life,s.initial]),game.spectators,stale,motion.matches]);
+    if(scene.key===key)return;
+    scene.key=key;
+    game.sides.forEach((side,i)=>updateLife(scene.teams[i],side,scene.life[i],!stale));
+    scene.life=game.sides.map(s=>s.life);
+    scene.badge.textContent=stale?'● DATI IN PAUSA':'● LIVE';
+    scene.badge.dataset.stale=String(stale);
+    scene.audience.hidden=!Number.isInteger(game.spectators)||stale;
+    scene.audience.textContent=Number.isInteger(game.spectators)?number(game.spectators)+(game.spectators===1?' scheda in visione':' schede in visione'):'';
+  }
   function render(host, market, game, summoners, nameFor, stale=false, marketStale=stale) {
+    if(game&&(game.format==='team'||game.format==='ffa')){
+      renderGroup(host,game,summoners,stale);return;
+    }
     // All duels have a cinematic scene, even guest games without a betting market.
     if(!game&&market?.players?.length!==2){host.replaceChildren();scenes.delete(host);delete host.dataset.key;return;}
     if(game&&game.sides?.length!==2){host.replaceChildren();scenes.delete(host);delete host.dataset.key;return;}
