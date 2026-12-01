@@ -405,7 +405,7 @@ def create_app(*, data_dir=None, admin_username=None, admin_password=None, sessi
                 "mana-arena-mark.svg", "style.css", "taste/motion.css", "taste/motion.js",
                 "brackets.js", "reveal.js", "player-avatar.js", "result-celebration.js",
                 "app.js", "player-results.js", "history.js", "live.js", "admin-friendlies.js",
-                "store-demo.css", "store-demo-model.js", "store-demo.js",
+                "store-demo.css", "store-demo-model.js", "store-demo.js", "live-arena.css", "live-arena.js", "fantasy-shell.css", "fantasy-shell.js",
             ):
                 version = hashlib.sha256((index.parent / asset).read_bytes()).hexdigest()[:12]
                 html = html.replace(f'/static/{asset}"', f'/static/{asset}?v={version}"')
@@ -417,12 +417,12 @@ def create_app(*, data_dir=None, admin_username=None, admin_password=None, sessi
     def profile_page(player_id: str = ""):
         folder = Path(__file__).parent / "static"
         html = (folder / "profile.html").read_text(encoding="utf-8")
-        for asset in ("mana-arena-mark.svg", "style.css", "player-avatar.js", "player-profile.js"):
+        for asset in ("mana-arena-mark.svg", "style.css", "player-avatar.js", "player-profile.js", "live-arena.css", "live-arena.js", "fantasy-shell.css", "fantasy-shell.js"):
             version = hashlib.sha256((folder / asset).read_bytes()).hexdigest()[:12]
             html = html.replace(f'/static/{asset}"', f'/static/{asset}?v={version}"')
         return HTMLResponse(html, headers={"Cache-Control": "no-store"})
 
-    life_assets = ("mana-arena-mark.svg", "style.css", "life.css", "player-avatar.js", "result-celebration.js", "life.js", "life-entry.js")
+    life_assets = ("mana-arena-mark.svg", "style.css", "life.css", "player-avatar.js", "result-celebration.js", "life.js", "life-entry.js", "live-arena.css", "live-arena.js", "fantasy-shell.css", "fantasy-shell.js")
 
     def offline_shell():
         folder = Path(__file__).parent / "static"
