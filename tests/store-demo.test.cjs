@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { createDemo, buy, openPack, finishPack, offerCard, acceptOffer, simulate, tearProgress } =
+const { createDemo, buy, openPack, finishPack, offerCard, acceptOffer, simulate, tearProgress, rotatePack } =
   require('../app/static/store-demo-model.js');
 
 test('admin mounts the demo inside its authenticated workspace', () => {
@@ -78,4 +78,26 @@ test('D20 modes differ and the Elo boost applies to the simulated result only', 
   assert.equal(state.players.volpe.inventory.elo, 0);
   assert.equal(state.players.volpe.inventory.reroll, 0);
   assert.equal(state.players.volpe.inventory.extra, 0);
+});
+
+test('pack rotation wraps through the rear and clamps pitch without resetting orientation', () => {
+  assert.deepEqual(rotatePack(0, 0, 100, 100), { yaw: 65, pitch: -65 });
+  assert.deepEqual(rotatePack(170, 0, 40, 0), { yaw: -164, pitch: 0 });
+  assert.deepEqual(rotatePack(-170, 0, -40, 0), { yaw: 164, pitch: 0 });
+  assert.deepEqual(rotatePack(65, -65, 0, -300), { yaw: 65, pitch: 65 });
+  assert.deepEqual(rotatePack(-164, 20, 0, 0), { yaw: -164, pitch: 20 });
+});
+
+test('pack preview provides six faces, native touch suppression and a gesture-free opening', () => {
+  const js = fs.readFileSync(path.join(__dirname, '../app/static/store-demo.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '../app/static/store-demo.css'), 'utf8');
+  for (const face of ['front', 'back', 'left', 'right', 'top', 'bottom']) {
+    assert.match(js, new RegExp('store-pack-face store-pack-' + face));
+  }
+  assert.match(css, /transform-style: preserve-3d/);
+  assert.match(css, /-webkit-touch-callout: none/);
+  assert.match(css, /-webkit-user-select: none/);
+  assert.match(js, /'contextmenu', 'selectstart', 'dragstart'/);
+  assert.match(js, /'Apri senza strappo', 'tear'/);
+  assert.match(js, /if \(rotate\) return;/);
 });
