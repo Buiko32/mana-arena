@@ -331,11 +331,14 @@
 [data-fantasy-ui] #live .arena-group-grid{
   margin:.4rem 0;gap:.45rem;grid-template-columns:repeat(2,minmax(0,1fr));
 }
-[data-fantasy-ui] #live .arena-group-grid[data-format=ffa][data-sides="3"],
-[data-fantasy-ui] #live .arena-group-grid[data-format=ffa][data-sides="5"]{grid-template-columns:repeat(6,minmax(0,1fr))}
-[data-fantasy-ui] #live .arena-group-grid[data-format=ffa][data-sides="3"]>.arena-group-side,
-[data-fantasy-ui] #live .arena-group-grid[data-format=ffa][data-sides="5"]>.arena-group-side{grid-column:span 2}
-[data-fantasy-ui] #live .arena-group-grid[data-format=ffa][data-sides="5"]>.arena-group-side:nth-child(4){grid-column:2/span 2}
+/* Free-for-all: every participant shares a single equal-width row, without VS. */
+[data-fantasy-ui] #live .arena-group-grid[data-format=ffa]{
+  grid-template-columns:repeat(var(--side-columns,3),minmax(0,1fr));gap:clamp(.15rem,1vw,.45rem);
+}
+[data-fantasy-ui] #live .arena-group-grid[data-format=ffa]>.arena-group-side{
+  grid-column:auto;min-width:0;padding:0;border:0;background:transparent;box-shadow:none;
+  grid-template-columns:minmax(0,1fr);align-content:start;gap:.2rem;
+}
 [data-fantasy-ui] #live .arena-group-side{padding:.35rem;gap:.3rem;align-content:start}
 [data-fantasy-ui] #live .arena-group-title{font-size:clamp(.85rem,2vw,1.25rem);line-height:1.1}
 [data-fantasy-ui] #live .arena-group-side>.arena-vitality{gap:.12rem;min-width:3rem}
@@ -385,4 +388,26 @@
     height:clamp(65px,24vw,125px);
   }
   [data-fantasy-ui] #live .arena-group-members .arena-hero-caption small{font-size:.58rem}
+}
+
+/* Compact independent life HUD, with no second row even at five participants. */
+[data-fantasy-ui] #live .arena-group-grid[data-format=ffa] .arena-group-side>.arena-vitality{
+  min-width:0;width:100%;padding:.3rem .1rem;border:1px solid var(--energy);border-radius:.35rem;background:#1a1428;
+}
+[data-fantasy-ui] #live .arena-group-grid[data-format=ffa] .arena-group-members{min-width:0;gap:0}
+[data-fantasy-ui] #live .arena-group-grid[data-format=ffa] .arena-group-members .arena-hero{max-width:none}
+[data-fantasy-ui] #live .arena-group-grid[data-format=ffa] .arena-group-members .arena-hero-caption{min-width:0}
+[data-fantasy-ui] #live .arena-group-grid[data-format=ffa] .arena-group-members .arena-hero-caption strong{
+  overflow-wrap:anywhere;white-space:normal;
+}
+@media(max-width:760px){
+  [data-fantasy-ui] #live .arena-group-grid[data-format=ffa] .arena-group-side>.arena-vitality .arena-life{
+    font-size:clamp(.68rem,2.4vw,1.05rem);white-space:normal;text-align:center;
+  }
+  [data-fantasy-ui] #live .arena-group-grid[data-format=ffa] .arena-group-members .arena-hero-art{
+    height:clamp(54px,calc(85vw / var(--side-columns,3) * 1.15),130px);
+  }
+  [data-fantasy-ui] #live .arena-group-grid[data-format=ffa] .arena-group-members .arena-hero{--portrait-frame-width:4px}
+  [data-fantasy-ui] #live .arena-group-grid[data-format=ffa] .arena-group-members .arena-hero-caption strong{font-size:clamp(.62rem,2.1vw,.85rem)}
+  [data-fantasy-ui] #live .arena-group-grid[data-format=ffa] .arena-group-members .arena-hero-caption small{display:none}
 }

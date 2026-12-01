@@ -235,6 +235,7 @@
       const grid=el('div',undefined,'arena-group-grid');
       grid.dataset.sides=String(game.sides.length);
       grid.dataset.format=game.format;
+      if(game.format==='ffa')grid.style.setProperty('--side-columns',String(game.sides.length));
       const teams=game.sides.map((side,i)=>{
         const card=el('section',undefined,'arena-group-side');
         card.dataset.members=String(side.members.length);

@@ -254,8 +254,17 @@ test('free for all keeps three, four or five individual framed profiles and life
     arena.render(host,null,{id:'ffa',format:'ffa',sides},saved,id=>id);
     assert.equal(host.querySelector('.arena-group-grid').dataset.format,'ffa');
     assert.equal(host.querySelector('.arena-group-grid').dataset.sides,String(count));
+    assert.equal(host.querySelector('.arena-group-grid').style.getPropertyValue('--side-columns'),String(count));
+    assert.equal(host.querySelectorAll('.arena-versus').length,0);
+    assert.equal(host.querySelectorAll('.arena-group-side').length,count);
     assert.equal(host.querySelectorAll('.arena-hero').length,count);
     assert.equal(host.querySelectorAll('.arena-life').length,count);
     for(const hero of host.querySelectorAll('.arena-hero'))assert.equal(hero.dataset.frame,'argento');
   }
+});
+
+test('free for all uses one equal-width row and has no grid-span exceptions',()=>{
+  const css=fs.readFileSync(require('node:path').join(__dirname,'../app/static/live-arena.css'),'utf8');
+  assert.match(css,/\.arena-group-grid\[data-format=ffa\]\s*\{\s*grid-template-columns:repeat\(var\(--side-columns,3\),minmax\(0,1fr\)\)/);
+  assert.ok(!css.includes('.arena-group-grid[data-format=ffa][data-sides="5"]>.arena-group-side:nth-child(4)'));
 });
