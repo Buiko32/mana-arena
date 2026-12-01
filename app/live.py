@@ -272,9 +272,25 @@ def live_markets(request: Request, response: Response):
 
 class SummonerSettings(BaseModel):
     name: str = Field(default="", max_length=40)
-    archetype: Literal["arcano", "custode", "ombra", "elementale"] = "arcano"
+    archetype: Literal["arcano", "custode", "ombra", "elementale", "arcano-m", "custode-m", "arcano-f", "elementale-f"] = "arcano"
     theme: Literal["viola", "turchese", "rosso", "oro", "verde"] = "viola"
     frame: Literal["oro", "argento", "ossidiana"] = "oro"
+
+
+@router.get("/api/player/summoner")
+def current_summoner(request: Request, response: Response):
+    response.headers["Cache-Control"] = "private, no-store"
+    with request.app.state.db.transaction() as conn:
+        session = viewer_session(conn, request)
+        if not session:
+            return {"viewer": None}
+        pid = session["player_id"]
+        player = conn.execute("SELECT name FROM players WHERE id=?", (pid,)).fetchone()
+        saved = conn.execute("SELECT name,archetype,theme,frame FROM player_summoners WHERE player_id=?", (pid,)).fetchone()
+        ranking = {row["id"]: row for row in global_elo_from_db(conn, include_movement=True)}
+        return {"viewer": {"id": pid, "name": player["name"], "csrf": session["csrf"],
+                           "balance": ranking.get(pid, {}).get("mana_fragments", 0)},
+                "summoner": dict(saved) if saved else None}
 
 
 @router.put("/api/player/summoner")
