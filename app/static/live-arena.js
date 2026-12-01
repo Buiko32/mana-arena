@@ -61,7 +61,7 @@
     return {name: saved.name || '', archetype: Object.hasOwn(archetypes,saved.archetype) ? saved.archetype : index ? 'custode-m' : 'arcano-m',
       theme: Object.hasOwn(themes,saved.theme) ? saved.theme : index ? 'turchese' : 'viola', frame: Object.hasOwn(frames,saved.frame) ? saved.frame : 'oro', ...layerSettings(saved)};
   }
-  function portrait(id, name, summoners, index, life, live=false) {
+  function portrait(id, name, summoners, index, life, live=false, betTarget=false) {
     const s = settings(id, summoners, index);
     const card = el('div', undefined, 'arena-hero');
     card.style.setProperty('--energy', themes[s.theme]);
@@ -82,7 +82,18 @@
     const emblem = el('span', undefined, 'arena-hero-emblem');
     emblem.setAttribute('aria-hidden', 'true');
     const identity = el('div', undefined, 'arena-hero-identity');
-    identity.append(el('strong', live ? name : s.name || name), el('small', live ? (configured ? s.name || archetypes[s.archetype] : 'Non personalizzato') : s.name ? name + ' · ' + archetypes[s.archetype] : archetypes[s.archetype]));
+    const displayName=el('strong',live ? name : s.name || name);
+    if(betTarget){
+      const button=el('button',undefined,'arena-bet-target');
+      button.type='button';
+      button.disabled=true;
+      button.dataset.liveSelection=id;
+      const quote=el('span',undefined,'arena-hero-quote');
+      quote.hidden=true;
+      button.append(displayName,quote);
+      identity.append(button);
+    }else identity.append(displayName);
+    identity.append(el('small', live ? (configured ? s.name || archetypes[s.archetype] : 'Non personalizzato') : s.name ? name + ' · ' + archetypes[s.archetype] : archetypes[s.archetype]));
     caption.append(emblem, identity);
     if (Number.isFinite(life)) {
       const meter=el('div',undefined,'arena-vitality');
@@ -184,20 +195,11 @@
     heading.append(kicker);
     panel.append(heading);
     const stage=el('div',undefined,'arena-stage');
-    const heroes=ids.map((id,i)=>portrait(id,names[i],summoners,i,game?.sides[i].life,!!game));
-    const choices=heroes.map((hero,i)=>{
-      const identity=hero.querySelector('.arena-hero-identity');
-      const name=identity.querySelector('strong');
-      const button=el('button',undefined,'arena-bet-target');
-      button.type='button';
-      button.disabled=true;
-      button.dataset.liveSelection=ids[i];
-      const quote=el('span',undefined,'arena-hero-quote');
-      quote.hidden=true;
-      name.replaceWith(button);
-      button.append(name,quote);
-      return {button,quote};
-    });
+    const heroes=ids.map((id,i)=>portrait(id,names[i],summoners,i,game?.sides[i].life,!!game,true));
+    const choices=heroes.map(hero=>({
+      button:hero.querySelector('.arena-bet-target'),
+      quote:hero.querySelector('.arena-hero-quote')
+    }));
     const particles=el('div',undefined,'arena-particles');particles.setAttribute('aria-hidden','true');
     const versus=el('span','VS','arena-versus');
     stage.append(heroes[0],versus,heroes[1],particles);
@@ -325,7 +327,8 @@
       quote.hidden=!hasMarket;
       quote.textContent=hasMarket?'Quota '+formatted:'';
       button.disabled=!enabled;
-      button.toggleAttribute('data-bet-market',hasMarket);
+      if(hasMarket)button.dataset.betMarket='';
+      else delete button.dataset.betMarket;
       button.setAttribute('aria-label',enabled?'Punta su '+names[i]+', quota '+formatted:names[i]+(hasMarket?', quota '+formatted+', puntata non disponibile':''));
       button.onclick=enabled?()=>betting.select(market.id,ids[i],button):null;
     });

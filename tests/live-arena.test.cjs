@@ -278,3 +278,40 @@ test('scheduled and live support display STS without a duplicate percentage pane
     assert.equal(host.querySelector('.arena-community').hidden,false);
   }
 });
+
+test('direct betting quotes follow player IDs and update without replacing live portraits',()=>{
+  const {arena,host}=setup();
+  const calls=[];
+  const betting={enabled:true,select:(...args)=>calls.push(args)};
+  const quoted={...market,quotes:[180,220],betting_open:true};
+  arena.render(host,quoted,null,{},id=>id,false,false,betting);
+  assert.doesNotMatch(host.text,/Panoramica puntate|Scopri dove punta STS/);
+  assert.match(host.text,/IN PROGRAMMA/);
+  let choices=host.querySelectorAll('.arena-bet-target');
+  assert.match(choices[0].text,/Anna.*1,80×/);
+  assert.equal(choices[0].disabled,false);
+  choices[0].onclick();
+  assert.equal(calls[0][0],market.id);
+  assert.equal(calls[0][1],'a');
+  assert.equal(calls[0][2],choices[0]);
+  arena.render(host,quoted,game,{},id=>id,false,false,betting);
+  choices=host.querySelectorAll('.arena-bet-target');
+  assert.match(choices[0].text,/Bruno.*2,20×/);
+  assert.match(choices[1].text,/Anna.*1,80×/);
+  choices[0].onclick();
+  assert.equal(calls[1][1],'b');
+  arena.render(host,{...quoted,quotes:[195,205]},game,{},id=>id,false,false,betting);
+  assert.equal(host.querySelectorAll('.arena-bet-target')[0],choices[0]);
+  assert.match(choices[0].text,/2,05×/);
+  arena.render(host,quoted,game,{},id=>id,false,true,betting);
+  assert.equal(choices[0].disabled,true);
+  assert.equal(choices[0].onclick,null);
+  assert.match(choices[0].text,/Quota —/);
+  arena.render(host,{...quoted,betting_open:false},game,{},id=>id,false,false,betting);
+  assert.equal(choices[0].disabled,true);
+  arena.render(host,quoted,game,{},id=>id,false,false,{...betting,enabled:false});
+  assert.equal(choices[0].disabled,true);
+  arena.render(host,null,game,{},id=>id,false,false,betting);
+  assert.equal(host.querySelector('.arena-hero-quote').hidden,true);
+  assert.equal(host.querySelector('.arena-bet-target').disabled,true);
+});
