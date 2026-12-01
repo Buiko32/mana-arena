@@ -261,9 +261,36 @@ def live_markets(request: Request, response: Response):
             LEFT JOIN tournaments t ON t.id=b.tournament_id
             ORDER BY b.id DESC
         """, (viewer, viewer))]
-        return {"active": active, "scheduled": scheduled, "tickets": tickets,
-                "viewer": {"balance": ranking[viewer]["mana_fragments"], "csrf": session["csrf"]}
+        summoners = {row["player_id"]: dict(row) for row in conn.execute("""
+            SELECT s.player_id, s.name, s.archetype, s.theme, s.frame
+            FROM player_summoners s JOIN players p ON p.id=s.player_id WHERE p.active=1
+        """)}
+        return {"active": active, "scheduled": scheduled, "tickets": tickets, "summoners": summoners,
+                "viewer": {"id": viewer, "balance": ranking[viewer]["mana_fragments"], "csrf": session["csrf"]}
                 if viewer in ranking else None}
+
+
+class SummonerSettings(BaseModel):
+    name: str = Field(default="", max_length=40)
+    archetype: Literal["arcano", "custode", "ombra", "elementale"] = "arcano"
+    theme: Literal["viola", "turchese", "rosso", "oro", "verde"] = "viola"
+    frame: Literal["oro", "argento", "ossidiana"] = "oro"
+
+
+@router.put("/api/player/summoner")
+def save_summoner(settings: SummonerSettings, request: Request):
+    with request.app.state.db.transaction() as conn:
+        session = viewer_session(conn, request)
+        if not session or not secrets.compare_digest(request.headers.get("X-Player-CSRF", ""), session["csrf"]):
+            raise HTTPException(403, "Accedi per personalizzare il tuo evocatore.")
+        values = settings.model_dump()
+        values["name"] = values["name"].strip()
+        conn.execute("""
+            INSERT INTO player_summoners(player_id,name,archetype,theme,frame)
+            VALUES (?,?,?,?,?) ON CONFLICT(player_id) DO UPDATE SET
+            name=excluded.name,archetype=excluded.archetype,theme=excluded.theme,frame=excluded.frame
+        """, (session["player_id"], values["name"], values["archetype"], values["theme"], values["frame"]))
+        return values
 
 
 class BetRequest(BaseModel):
