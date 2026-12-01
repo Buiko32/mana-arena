@@ -192,3 +192,9 @@
 #live .arena-group-side[data-life-change=gain] .arena-life-delta{color:#9df6b3;animation:arena-life-pop 1.25s ease-out}
 #live .arena-group-side[data-defeated=true] .arena-group-members{opacity:.55;filter:saturate(.6)}
 @media(max-width:540px){#live .arena-group-grid,#live .arena-group-grid[data-sides="2"]{grid-template-columns:1fr}#live .arena-group-members{grid-template-columns:repeat(auto-fit,minmax(min(100%,88px),1fr))}}
+
+#live .arena-bet-delta{position:absolute;z-index:5;pointer-events:none;left:50%;top:48%;max-width:95%;white-space:nowrap;transform:translate(-50%,0);color:#fff4d8;text-shadow:0 2px 6px #000,0 0 13px var(--energy);font:800 clamp(.85rem,2vw,1.3rem) Georgia,serif;opacity:0}
+#live .arena-hero[data-mana-burst=true] .arena-bet-delta{animation:arena-mana-pop 1.65s ease-out}
+@keyframes arena-mana-pop{0%{opacity:0;transform:translate(-50%,20px) scale(.8)}15%,55%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-30px) scale(.95)}}
+#live .arena-flow-legend{display:block;color:#d9cce9;font-size:.67rem;line-height:1.35;margin-top:.4rem}
+@media(prefers-reduced-motion:reduce){#live .arena-bet-delta,#live .arena-group-side .arena-life-delta{animation:none!important}}

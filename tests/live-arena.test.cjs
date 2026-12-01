@@ -183,3 +183,13 @@ test('team and free-for-all show every player, shared life and no fabricated bet
   assert.equal(host.querySelectorAll('.arena-group-side')[2].dataset.defeated,'true');
   assert.match(host.text,/Ospite/);
 });
+
+test('mana burst shows actual added fragments and group to duel navigation is safe',()=>{
+  const {arena,host}=setup();
+  const group={...game,id:'group',format:'team'};
+  arena.render(host,null,group,{},id=>id);
+  arena.render(host,market,game,{},id=>id);
+  arena.render(host,{...market,totals:[10,45]},game,{},id=>id);
+  assert.match(host.querySelectorAll('.arena-hero')[0].text,/\+15 Mana/);
+  assert.equal(host.querySelectorAll('.arena-hero')[1].dataset.manaBurst,undefined);
+});

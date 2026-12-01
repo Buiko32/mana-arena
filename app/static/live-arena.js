@@ -96,6 +96,13 @@
     if (!tray) return;
     const target = host.querySelectorAll('.arena-hero')[index];
     if (!target) return;
+    const notice=target.querySelector('.arena-bet-delta');
+    if(notice){
+      notice.textContent='+'+number(delta)+' Mana';
+      delete target.dataset.manaBurst;
+      void target.offsetWidth;
+      target.dataset.manaBurst='true';
+    }
     const stage = tray.getBoundingClientRect();
     const hero = target.getBoundingClientRect();
     const dx = hero.left + hero.width / 2 - (stage.left + stage.width / 2);
@@ -167,7 +174,8 @@
         tile.style.setProperty('--energy',themes[s.theme]);
         tile.append(avatarArt(s),el('strong',s.name||names[i]));miniature.append(tile);
         const flow=el('div',undefined,'arena-ambient');flow.setAttribute('aria-hidden','true');
-        heroes[i].append(flow);
+        const notice=el('span',undefined,'arena-bet-delta');notice.setAttribute('aria-hidden','true');
+        heroes[i].append(flow,notice);
       });
       panel.append(miniature);
     }else panel.append(stage);
@@ -211,7 +219,8 @@
         const value=el('strong'),detail=el('span'),gem=el('span',undefined,'arena-support-crystal');
         gem.setAttribute('aria-hidden','true');item.append(gem,value,detail);split.append(item);return {value,detail};
       });
-      supportMessage=el('p',undefined,'arena-support-message');support.append(split,supportMessage);battle.append(support);
+      supportMessage=el('p',undefined,'arena-support-message');support.append(split,supportMessage);
+      support.append(el('small','Il flusso di mana rappresenta il sostegno ricevuto; i lampi indicano nuove puntate.','arena-flow-legend'));battle.append(support);
       root=el('div',undefined,'arena-dual-layout');root.append(panel,battle);
     }
     return {root,heroes,poolValue,poolCount,bar,statNodes,predictionText,communityText,staleText,recent,rows,leaderName,leaderPct,badge,marketStatus,audience,supportMessage,supportNodes,life:[],recentKey:null,totalsKey:null};
@@ -275,7 +284,7 @@
     const structure=JSON.stringify([!!game,game?.id||market?.id,ids,names,ids.map((id,i)=>settings(id,summoners,i))]);
     let scene=scenes.get(host);
     if(!scene||scene.structure!==structure||host.children[0]!==scene.root){
-      const open=scene?.recent.open??true;
+      const open=scene?.recent?.open??true;
       scene=createScene(ids,names,game,summoners);scene.structure=structure;scene.recent.open=open;
       scenes.set(host,scene);host.replaceChildren(scene.root);
     }
