@@ -1,0 +1,70 @@
+
+/* Shared opt-in theme. No classic component is restyled without the root flag. */
+.fantasy-account{display:flex;align-items:center;gap:.45rem;min-width:0;margin-inline-start:auto}
+.fantasy-switch{display:inline-flex;align-items:center;gap:.4rem;font-size:.72rem;line-height:1.15;cursor:pointer;color:var(--text);max-width:145px}
+.fantasy-switch input{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:38px;height:23px;min-height:0;padding:0;border:1px solid #756683;border-radius:20px;background:#28213b;cursor:pointer}
+.fantasy-switch input::after{content:"";position:absolute;left:3px;top:3px;width:15px;height:15px;border-radius:50%;background:#c9c1d8;transition:transform .18s}
+.fantasy-switch input:checked{background:#8650bf;border-color:#c49aff}
+.fantasy-switch input:checked::after{transform:translateX(15px);background:white}
+.fantasy-summoner{min-width:0;display:flex;align-items:center;gap:.35rem;background:none;color:var(--text);border:0;cursor:pointer;font:inherit;padding:.25rem;text-align:left}
+.fantasy-summoner img{width:37px;height:37px;object-fit:cover;object-position:50% 12%;border-radius:50%;border:1px solid #c9a46e;background:#2c2046;flex:none}
+.fantasy-summoner span{max-width:10ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.78rem}
+.fantasy-mana{display:inline-flex;align-items:center;gap:.25rem;white-space:nowrap;font-size:.76rem;padding:.3rem .5rem;background:#231830;border:1px solid #9a6eb9;border-radius:.5rem;color:#f9e9ff}
+.fantasy-mana::before{content:"";width:20px;height:25px;background:url('/static/fantasy/crystal-violet.webp') center/contain no-repeat}
+.topbar:has(.fantasy-account){height:auto;min-height:64px;gap:.65rem;flex-wrap:wrap}
+.life-site-header:has(.fantasy-account){display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.life-page:has(#life.life-playing) .life-site-header .fantasy-account{display:none}
+#arena-summoner-dialog form{display:grid;gap:.65rem}
+#arena-summoner-dialog label{display:grid;gap:.3rem;font-size:.85rem}
+#arena-summoner-dialog .arena-hero{position:relative;width:min(100%,190px);margin:auto;border:1px solid var(--frame);border-radius:.65rem;overflow:hidden;background:radial-gradient(ellipse,var(--energy),#17112c 75%)}
+#arena-summoner-dialog .arena-hero-art{height:170px}
+#arena-summoner-dialog .arena-hero-art img{width:100%;height:100%;object-fit:contain;object-position:center top}
+#arena-summoner-dialog .arena-hero-caption{padding:.5rem;background:#161126;color:#fff4d8;text-align:center;border-top:1px solid var(--frame)}
+#arena-summoner-dialog .arena-hero-identity{display:grid;gap:.2rem}
+#arena-summoner-dialog .arena-form-status{min-height:1em;font-size:.8rem;color:#ffcd9c}
+:root[data-fantasy-ui]{--bg:#100d1c;--panel:#1a1529;--panel-2:#211a32;--line:#665276;--text:#f0e9fa;--muted:#c0b3cf;--amber:#cfa96c;--amber-bright:#f3d9a1;--radius:12px;--shadow:0 12px 40px #08051088;color-scheme:dark}
+[data-fantasy-ui] body{color:var(--text);background:radial-gradient(ellipse at 30% 0%,#3b255b55,transparent 58%),linear-gradient(180deg,#100d1bee,#100d1cf7),url('/static/fantasy/arena.webp') center top/cover fixed no-repeat}
+[data-fantasy-ui] :is(.topbar,.life-site-header){background:linear-gradient(110deg,#110e20,#251835 55%,#130e21);border-color:#9c7951;box-shadow:0 5px 25px #0a051eaa;gap:.65rem;padding-inline:clamp(.65rem,2vw,2rem)}
+[data-fantasy-ui] .brand{min-width:0;position:relative;width:clamp(125px,18vw,235px);height:clamp(44px,5vw,70px);flex:none;background:url('/static/fantasy/logo.webp') center/contain no-repeat}
+[data-fantasy-ui] .brand :is(.brand-logo,.brand-name){visibility:hidden}
+[data-fantasy-ui] .main-nav{gap:.35rem;justify-content:center;flex:1 1 auto}
+[data-fantasy-ui] .main-nav a{color:#e2d6ef;font-size:.82rem;padding:.55rem .65rem;border:1px solid transparent;border-radius:8px;letter-spacing:0;font-family:Georgia,serif;min-height:40px}
+[data-fantasy-ui] .main-nav a[aria-current=page]{color:#fff3dd;border-color:#a17ad4;background:linear-gradient(135deg,#673c92,#33214d);box-shadow:inset 0 0 12px #a670ed55,0 0 14px #9b64db33}
+[data-fantasy-ui] .main-nav a[aria-current=page]::after{display:none}
+[data-fantasy-ui] .main-nav a:hover{color:#fff3d4;border-color:#c6a16c}
+[data-fantasy-ui] .mobile-nav-icon{display:inline-block;width:1.1rem;height:1.1rem;fill:none;stroke:currentColor;stroke-width:1.7;vertical-align:middle;margin-inline-end:.25rem}
+[data-fantasy-ui] .session-area select{max-width:140px;background:#191327;border-color:#6e527e;color:var(--text)}
+[data-fantasy-ui] .shell{max-width:1700px;padding-inline:clamp(.65rem,2vw,2rem)}
+[data-fantasy-ui] :is(h1,h2,.hero-copy h1,.section-heading h2,.tournament-card h3,.manager-top h2,.profile-header h1){font-family:Georgia,'Times New Roman',serif;color:#f3dfb9;letter-spacing:-.025em;text-shadow:0 2px 6px #0b0716}
+[data-fantasy-ui] :is(.hero-kicker,.section-kicker){color:#cba8f1;font-family:inherit;letter-spacing:.13em}
+[data-fantasy-ui] #tournament-home>.hero{margin:1rem 0 1.4rem;padding:clamp(1.5rem,5vw,4rem) 1rem;min-height:clamp(210px,30vw,420px);border:1px solid #b69162;border-radius:14px;background:linear-gradient(90deg,#0e0a1cde 0%,#170f2c99 45%,#1a102a18),url('/static/fantasy/arena.webp') center/cover no-repeat;box-shadow:0 0 0 1px #6d4d7b,0 12px 40px #06041599;overflow:hidden}
+[data-fantasy-ui] #tournament-home .hero-wrap{width:100%;display:flex;align-items:center}
+[data-fantasy-ui] #tournament-home .hero-copy{max-width:70%;flex:1 1 60%}
+[data-fantasy-ui] #tournament-home .hero h1{font-size:clamp(2.4rem,5.5vw,5.2rem);line-height:1.05;letter-spacing:-.035em}
+[data-fantasy-ui] #tournament-home .hero-mascots{display:none}
+[data-fantasy-ui] .hero-link,[data-fantasy-ui] .button.primary{background:linear-gradient(135deg,#e6bd77,#ac7c40);border:1px solid #ffe2aa;color:#201329;border-radius:7px;box-shadow:inset 0 1px 5px #fff3,0 2px 10px #e6a95922}
+[data-fantasy-ui] .hero-link:hover,[data-fantasy-ui] .button.primary:hover{background:#f4d296;color:#201329}
+[data-fantasy-ui] :is(.button.secondary,.button.quiet,.preset-button,.admin-tabs button,.detail-tabs button,.manager-subnav button,.live-bet-choice,.live-bet-control,.live-open){background:linear-gradient(145deg,#322245,#1a1428);border-color:#8e70a0;color:#f0e2ff}
+[data-fantasy-ui] :is(.button.quiet,.button.secondary,.live-bet-choice):hover{border-color:#efcf93;box-shadow:0 0 10px #c289fd44}
+[data-fantasy-ui] :is(.tournament-card,.personal-match,.detail-panel,.loading-card,.empty-card,.login-card,.form-card,.manager-panel,.backup-card,.admin-toolbar,.admin-event,.admin-event-row,.player-list-row,.manager-box,.round-card,.history-match,.history-month-panel,.history-filters,.profile-chart,.profile-metrics div,.profile-best-win,.live-receipt,.live-ticket-group,.live-market,.live-bet-summary,.live-bet-choice){border-color:#846987;background:linear-gradient(145deg,#261b3b,#171326 72%);box-shadow:inset 0 0 0 1px #ad87cc12,0 4px 16px #0a061b38;border-radius:var(--radius)}
+[data-fantasy-ui] :is(.tournament-card,.personal-match,.profile-chart,.manager-panel,.history-month-panel){border-color:#9e805b}
+[data-fantasy-ui] .tournament-card.is-active-tournament{background:linear-gradient(145deg,#3b2255,#20152d);border-color:#d6a5ff}
+[data-fantasy-ui] :is(input,textarea,select){background-color:#171126;border-color:#705b86;color:var(--text)}
+[data-fantasy-ui] :is(th,.table-wrap,.graph-player-row,.match-row,.entrant-option,.seed-row,.audit-item,.admin-section,.manager-content){border-color:#63506f}
+[data-fantasy-ui] :is(th,.graph-player-row,.entrant-option,.audit-item){background:#21182f}
+[data-fantasy-ui] .global-table .ranking-own-row td{background:#513463}
+[data-fantasy-ui] :is(.mana-fragment-icon){background:url('/static/fantasy/crystal-violet.webp') center/contain no-repeat;clip-path:none}
+[data-fantasy-ui] :is(dialog,.identity-welcome,.profile-panel){background:#1d162e;border-color:#a88b65;color:var(--text)}
+[data-fantasy-ui] dialog::backdrop{background:#090614bb}
+[data-fantasy-ui] .results-fab-group .results-fab{background:radial-gradient(circle at 30% 20%,#c895ff,#7040ac 65%);color:#fff5e0;border-color:#d7ac73;box-shadow:0 0 14px #ac6dee66}
+[data-fantasy-ui] footer{background:#110d1f;border-color:#816449;color:#bbaccb}
+[data-fantasy-ui] #admin-store{--store-bg:#140f22;--store-panel:#231831;--store-line:#745888;--store-muted:#c4b5d5}
+[data-fantasy-ui] #admin-store :is(.store-dialog,.store-card-face,.store-card-back){border-color:#9e805b}
+[data-fantasy-ui] .life-page:has(#life.life-playing){background:#100c1b}
+[data-fantasy-ui] .life-page:has(#life.life-playing) .life-site-header .brand{width:44px;background-image:url('/static/fantasy/crystal-violet.webp')}
+[data-fantasy-ui] .life-page :is(.life-setup,.life-panel,.life-card,.life-config,.life-controls){background-color:#21182f;border-color:#8a7195}
+@media(min-width:1051px){[data-fantasy-ui] .topbar{flex-wrap:nowrap}[data-fantasy-ui] .topbar .main-nav{flex-wrap:wrap;min-width:0}[data-fantasy-ui] .fantasy-account{flex:none}[data-fantasy-ui] .session-area{flex:none}}
+@media(max-width:1050px){.topbar:has(.fantasy-account){flex-wrap:wrap}.fantasy-account{margin-left:auto}[data-fantasy-ui] .main-nav{order:3;flex:1 0 100%}}
+@media(max-width:800px){[data-fantasy-ui] body{background-image:linear-gradient(#100d1bdc,#100d1cef),url('/static/fantasy/arena-mobile.webp');background-attachment:scroll;background-size:cover}[data-fantasy-ui] .arena-page .topbar .main-nav{background:#180f2a;border-top-color:#a37a53}[data-fantasy-ui] .arena-page .topbar .main-nav a{font-size:.65rem;min-height:42px;padding:.3rem .15rem}[data-fantasy-ui] .mobile-nav-icon{margin:0}.fantasy-account{gap:.3rem}.fantasy-mana{font-size:.65rem;padding:.2rem}.fantasy-switch{font-size:.65rem;max-width:110px}.fantasy-summoner img{width:30px;height:30px}}
+@media(max-width:540px){.topbar:has(.fantasy-account){row-gap:.3rem}.fantasy-account{flex:1 1 100%;justify-content:flex-end}.fantasy-summoner span{max-width:15ch}[data-fantasy-ui] #tournament-home>.hero{background-image:linear-gradient(90deg,#100b21b8,#100b2155),url('/static/fantasy/arena-mobile.webp')}[data-fantasy-ui] #tournament-home .hero-copy{max-width:100%}}
+@media(prefers-reduced-motion:reduce){.fantasy-switch input::after{transition:none}}
