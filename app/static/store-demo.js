@@ -259,18 +259,48 @@
     return ['body', 'cap'].map(part => `<span class="store-pack-${part}">${icon('pack')}</span>`).join('');
   }
 
+  function setPackRotation(surface, { yaw, pitch }) {
+    surface.dataset.yaw = String(yaw);
+    surface.dataset.pitch = String(pitch);
+    surface.style.setProperty('--pack-yaw', `${yaw}deg`);
+    surface.style.setProperty('--pack-pitch', `${pitch}deg`);
+    surface.toggleAttribute('data-front', Math.abs(yaw) < 55 && Math.abs(pitch) < 35);
+  }
+
+  function packRotation(surface) {
+    return { yaw: Number(surface.dataset.yaw || 0), pitch: Number(surface.dataset.pitch || 0) };
+  }
+
   function showOpening(action) {
     const opening = openingData();
     const { cards: drawn, shown } = opening;
     const complete = shown === drawn.length;
     let content;
     if (!opening.torn) {
-      content = `<div class="store-pack-stage"><div class="store-pack-model">
-        ${packPieces()}
-        <button type="button" class="store-tear-seam" data-store-action="tear"
-          aria-label="Apri la bustina lungo la linea di strappo" aria-describedby="store-tear-hint"></button>
-        </div></div>
-        <p id="store-tear-hint" class="store-opening-hint">Scorri lungo la linea tratteggiata per aprire.</p>`;
+      content = `<div class="store-pack-stage" tabindex="0" role="group"
+          aria-label="Bustina 3D, ruota con le frecce" aria-describedby="store-tear-hint">
+          <div class="store-pack-model store-pack-interactive" data-front data-yaw="0" data-pitch="0">
+            <div class="store-pack-face store-pack-front">
+              ${packPieces()}
+              <button type="button" class="store-tear-seam" data-store-action="tear"
+                aria-label="Apri la bustina lungo la linea di strappo" aria-describedby="store-tear-hint"></button>
+            </div>
+            <div class="store-pack-face store-pack-back" aria-hidden="true">
+              ${icon('crystal')}<strong>MANA ARENA</strong><small>COLLEZIONE DIGITALE</small>
+              <span class="store-pack-back-rule"></span><small>3 CARTE · EDIZIONE DI PROVA</small>
+              <span class="store-pack-barcode"></span>
+            </div>
+            <span class="store-pack-face store-pack-left" aria-hidden="true"></span>
+            <span class="store-pack-face store-pack-right" aria-hidden="true"></span>
+            <span class="store-pack-face store-pack-top" aria-hidden="true"></span>
+            <span class="store-pack-face store-pack-bottom" aria-hidden="true"></span>
+          </div>
+        </div>
+        <p id="store-tear-hint" class="store-opening-hint">Trascina la bustina per ruotarla. Sul fronte, scorri lungo la linea tratteggiata per aprire.</p>
+        <div class="store-dialog-actions store-pack-actions">
+          ${button('Riporta di fronte', 'pack-reset')}
+          ${button('Apri senza strappo', 'tear', { primary: true })}
+        </div>`;
     } else {
       const card = drawn[shown - 1];
       const back = `<div class="store-card-face store-card-back" aria-hidden="true">${icon('crystal')}</div>`;
@@ -302,7 +332,7 @@
         </div>`;
     }
     const modal = dialog(preview ? 'Anteprima apertura' : 'Apertura bustina', `<div class="store-opening">${content}</div>`);
-    modal.querySelector('.store-tear-seam, .store-deck-touch, .store-opening .store-primary')?.focus({ preventScroll: true });
+    modal.querySelector('.store-pack-stage, .store-deck-touch, .store-opening .store-primary')?.focus({ preventScroll: true });
   }
 
   function advanceOpening(action) {
@@ -340,6 +370,14 @@
           { id: 'crown', duplicate: false }], torn: false, shown: 0 };
         showOpening();
         break;
+      case 'pack-reset': {
+        const surface = host.querySelector('.store-pack-interactive');
+        if (surface) {
+          clearGesture();
+          setPackRotation(surface, { yaw: 0, pitch: 0 });
+        }
+        break;
+      }
       case 'tear':
       case 'reveal':
       case 'reveal-all': advanceOpening(action); break;
@@ -455,41 +493,79 @@
     gesture = null;
   }
 
+  // Suppress iOS's long-press selection/callout only on the interactive surfaces.
+  for (const type of ['contextmenu', 'selectstart', 'dragstart']) {
+    host.addEventListener(type, event => {
+      if (event.target.closest('.store-pack-stage, .store-deck-touch')) event.preventDefault();
+    });
+  }
+
+  host.addEventListener('keydown', event => {
+    if (!event.target.matches('.store-pack-stage')) return;
+    const steps = { ArrowLeft: [-45, 0], ArrowRight: [45, 0],
+      ArrowUp: [0, -45], ArrowDown: [0, 45] };
+    const delta = steps[event.key];
+    if (!Array.isArray(delta)) return;
+    const surface = event.target.querySelector('.store-pack-interactive');
+    if (!surface) return;
+    event.preventDefault();
+    const { yaw, pitch } = packRotation(surface);
+    setPackRotation(surface, model.rotatePack(yaw, pitch, ...delta));
+  });
+
   host.addEventListener('pointerdown', event => {
-    const target = event.target.closest('.store-tear-seam, .store-deck-touch');
+    const target = event.target.closest('.store-tear-seam, .store-deck-touch, .store-pack-stage');
     if (!target || !event.isPrimary || event.button !== 0 || gesture) return;
     const tear = target.classList.contains('store-tear-seam');
-    const surface = target.parentElement;
+    const rotate = target.classList.contains('store-pack-stage');
+    const surface = rotate ? target.querySelector('.store-pack-interactive')
+      : tear ? target.closest('.store-pack-interactive') : target.parentElement;
+    if (!surface) return;
+    event.preventDefault();
     const { left, right } = target.getBoundingClientRect();
-    gesture = { id: event.pointerId, tear, surface, left, right, x: event.clientX, y: event.clientY };
+    gesture = { id: event.pointerId, tear, rotate, surface, left, right,
+      x: event.clientX, y: event.clientY, rotation: rotate ? packRotation(surface) : null };
     surface.dataset.dragging = '';
     if (tear) surface.dataset.direction = event.clientX <= (left + right) / 2 ? 'right' : 'left';
     target.setPointerCapture(event.pointerId);
   });
   host.addEventListener('pointermove', event => {
     if (gesture?.id !== event.pointerId) return;
-    if (gesture.tear) {
+    event.preventDefault();
+    const dx = event.clientX - gesture.x;
+    const dy = event.clientY - gesture.y;
+    if (gesture.rotate) {
+      const { yaw, pitch } = gesture.rotation;
+      setPackRotation(gesture.surface, model.rotatePack(yaw, pitch, dx, dy));
+    } else if (gesture.tear) {
       const progress = model.tearProgress(gesture.x, event.clientX, gesture.left, gesture.right);
       gesture.surface.style.setProperty('--tear-progress', `${progress * 100}%`);
       gesture.surface.style.setProperty('--cap-lift', `${progress * -7}px`);
     } else {
-      gesture.surface.style.setProperty('--card-drag', `${Math.max(-65, Math.min(0, event.clientY - gesture.y))}px`);
+      gesture.surface.style.setProperty('--card-drag', `${Math.max(-65, Math.min(0, dy))}px`);
     }
   });
   host.addEventListener('pointerup', event => {
     if (gesture?.id !== event.pointerId) return;
-    const { tear, left, right, x, y } = gesture;
-    clearGesture();
-    const vertical = event.clientY - y;
-    if (tear && Math.abs(vertical) <= 48 && model.tearProgress(x, event.clientX, left, right) >= .85) {
-      advanceOpening('tear');
+    const { tear, rotate, surface, rotation, left, right, x, y } = gesture;
+    const dx = event.clientX - x;
+    const dy = event.clientY - y;
+    if (rotate) {
+      setPackRotation(surface, model.rotatePack(rotation.yaw, rotation.pitch, dx, dy));
     }
-    if (!tear && (vertical <= -45 || Math.hypot(event.clientX - x, vertical) <= 12)) {
+    clearGesture();
+    if (rotate) return;
+    if (tear && Math.abs(dy) <= 48 && model.tearProgress(x, event.clientX, left, right) >= .85) {
+      advanceOpening('tear');
+    } else if (!tear && (dy <= -45 || Math.hypot(dx, dy) <= 12)) {
       advanceOpening('reveal');
     }
   });
-  host.addEventListener('pointercancel', clearGesture);
-  host.addEventListener('lostpointercapture', clearGesture);
+  for (const type of ['pointercancel', 'lostpointercapture']) {
+    host.addEventListener(type, event => {
+      if (gesture?.id === event.pointerId) clearGesture();
+    });
+  }
   host.addEventListener('cancel', () => { preview = null; clearGesture(); }, true);
 
   const workspace = host.closest('#admin-workspace');
