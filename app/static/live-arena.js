@@ -4,7 +4,7 @@
   const gemHue = {viola:0, turchese:300, rosso:95, oro:145, verde:210};
   const archetypes = {arcano:'Mago arcano', custode:'Custode', ombra:'Signore delle ombre', elementale:'Elementalista', 'arcano-m':'Mago arcano · uomo', 'custode-m':'Mago delle maree · uomo', 'arcano-f':'Maga arcana · donna', 'elementale-f':'Elementalista · donna', custom:'Evocatore personalizzato'};
   const newArt = new Set(['arcano-m','custode-m','arcano-f','elementale-f']);
-  const artPath = archetype => newArt.has(archetype) ? '/static/fantasy/'+archetype+'.webp' : '/static/live-art/'+(Object.hasOwn(archetypes,archetype)?archetype:'arcano')+'.webp';
+  const artPath = archetype => newArt.has(archetype) ? '/static/fantasy/'+archetype+'.webp' : '/static/live-art/'+(Object.hasOwn(archetypes,archetype)&&archetype!=='custom'?archetype:'arcano')+'.webp';
   const layerOptions = {
     hair:{none:'Rasato',short:'Corti spettinati',long:'Lunghi mossi',ponytail:'Coda argentata',wild:'Ribelli',waves:'Onde lunghe',high:'Coda alta',crown:'Corona ramata',curly:'Ricci neri',braided:'Treccia platino'},
     eyes:{natural:'Naturali',violet:'Viola',cyan:'Ciano',green:'Verdi',gold:'Dorati',red:'Rossi'},

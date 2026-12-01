@@ -55,7 +55,7 @@
   function editor() {
     const viewer=profile?.viewer, dialog=get('arena-summoner-dialog');
     if(!viewer||!dialog||dialog.open)return;
-    const saved=arena().settings(viewer.id,{[viewer.id]:profile.summoner});
+    const saved=arena().settings(viewer.id,{[viewer.id]:profile.summoner || {archetype:'custom'}});
     const heading=el('h3','Personalizza evocatore');heading.id='arena-summoner-title';
     const form=el('form'), sample=el('div',undefined,'fantasy-editor-preview');
     const fields=el('div',undefined,'summoner-editor-fields');

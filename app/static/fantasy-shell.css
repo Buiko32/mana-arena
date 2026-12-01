@@ -82,10 +82,10 @@
 .fantasy-summoner .fantasy-avatar-art{width:37px;height:37px;aspect-ratio:1;flex:none;border-radius:50%;border:1px solid #c9a46e;background-color:#2c2046;overflow:hidden}
 .fantasy-summoner .fantasy-avatar-art.summoner-stack .summoner-layer{transform:scale(1.7);transform-origin:50% 24%}
 #live .arena-hero-art:has(.summoner-stack){display:grid;place-items:center}
-#live .arena-hero-art .summoner-stack{width:min(100%,310px);max-height:100%}
+#live .arena-hero-art .summoner-stack{width:min(100%,310px);height:auto;max-height:none;align-self:start}
 #live .arena-battle .arena-hero-art:has(.summoner-stack){display:flex;align-items:flex-end;justify-content:center}
-#live .arena-battle .arena-hero-art .summoner-stack{width:100%;max-width:540px;max-height:none;mask-image:linear-gradient(#000 84%,transparent)}
-#live .arena-mini-hero .summoner-stack{height:100%;width:auto;max-width:100%;margin:auto}
+#live .arena-battle .arena-hero-art .summoner-stack{width:100%;max-width:540px;max-height:none;align-self:end;mask-image:linear-gradient(#000 84%,transparent)}
+#live .arena-mini-hero .summoner-stack{position:absolute;width:100%;height:auto;top:0;left:0}
 #arena-summoner-dialog{width:min(94vw,850px);max-width:850px;max-height:88dvh;overflow:auto;padding:clamp(.65rem,2vw,1.35rem)}
 #arena-summoner-dialog form{grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);align-items:start;gap:1rem}
 #arena-summoner-dialog .fantasy-editor-preview{position:sticky;top:0;min-width:0}
