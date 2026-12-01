@@ -187,7 +187,7 @@
       updateScores(card, item);
       const market = markets?.active[item.id];
       const previewHost = card.querySelector('.arena-preview-host');
-      if (previewEnabled && item.format === 'duel' && market) {
+      if (previewEnabled && item.format === 'duel') {
         arena.render(previewHost, market, item, markets?.summoners, playerName, marketsUnavailable || unavailable);
       } else {
         previewHost.replaceChildren();
@@ -200,6 +200,11 @@
       if (host.dataset.market !== key) {
         host.dataset.market = key;
         renderMarketHost(host, canBet(market) ? market : null);
+        if(previewEnabled && market?.own)host.append(element('p','La tua puntata: '+playerName(market.own.selection)+' · '+mana(market.own.amount),'arena-own-bet'));
+        else if(previewEnabled && market && !canBet(market)){
+          const reason=marketsUnavailable?'Puntate temporaneamente non disponibili':market.betting_open===false?'Puntate chiuse':market.participant?'Non puoi puntare sulla tua partita':!markets?.viewer?'Accedi per puntare':'Saldo insufficiente';
+          host.append(element('p',reason,'arena-own-bet'));
+        }
       }
     });
     renderMarkets(Boolean(id));
@@ -314,14 +319,14 @@
   function renderMarkets(detail) {
     const available = markets?.scheduled.filter(market => previewEnabled || canBet(market)) || [];
     scheduled.hidden = detail || !available.length;
-    balance.hidden = !markets?.viewer;
+    balance.hidden = !markets?.viewer || previewEnabled;
     if (markets?.viewer) balance.textContent = 'Saldo · ' + markets.viewer.balance + ' Mana';
     const stages = new Map((markets?.scheduled || []).map(market => [market.id, 'In attesa dell’incontro']));
     for (const market of Object.values(markets?.active || {})) {
       stages.set(market.id, market.betting_open === false ? 'In attesa del risultato' : 'Incontro in corso');
     }
     const bets = markets?.tickets || [];
-    const key = JSON.stringify([previewEnabled, available, bets, bets.map(bet => stages.get(bet.market)), !!markets?.viewer, previewEnabled ? markets?.summoners : null, marketsUnavailable]);
+    const key = JSON.stringify([previewEnabled, available, bets, bets.map(bet => stages.get(bet.market)), !!markets?.viewer, markets?.viewer?.balance >= 5, previewEnabled ? markets?.summoners : null, marketsUnavailable]);
     if (key === marketLayout) return;
     marketLayout = key;
     upcoming.replaceChildren(...available.map(market => {

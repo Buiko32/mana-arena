@@ -122,3 +122,36 @@ test('modular portraits stack aligned eyes, outfit, scarf and hair with safe def
   assert.equal(bytes.subarray(0,4).toString('ascii'),'RIFF');
   assert.equal(bytes.subarray(8,12).toString('ascii'),'WEBP');
 });
+
+test('live scene and artwork persist when life, odds or support changes',()=>{
+  const {arena,host}=setup();
+  const custom={a:{archetype:'custom',hair:'long',eyes:'cyan'}};
+  arena.render(host,market,game,custom,id=>id);
+  const scene=host.children[0],hero=host.querySelectorAll('.arena-hero')[0],art=host.querySelectorAll('.summoner-stack')[0];
+  const next={...game,sides:game.sides.map((s,i)=>({...s,initial:20,life:i===0?12:25}))};
+  arena.render(host,market,next,custom,id=>id);
+  assert.equal(host.children[0],scene);assert.equal(host.querySelectorAll('.arena-hero')[0],hero);
+  assert.equal(host.querySelectorAll('.summoner-stack')[0],art);
+  assert.equal(hero.dataset.lifeChange,'loss');
+  assert.match(hero.text,/♥ 12 PV/);
+  arena.render(host,{...market,totals:[10,40]},next,custom,id=>id);
+  assert.equal(host.children[0],scene);assert.ok(host.querySelectorAll('.arena-gem').length>0);
+});
+test('duel without a market stays cinematic without fabricated support',()=>{
+  const {arena,host}=setup();
+  arena.render(host,null,game,{},id=>id);
+  assert.ok(host.querySelector('.arena-battle'));
+  assert.match(host.text,/Puntate non disponibili/);
+  assert.equal(host.querySelectorAll('.arena-ambient-gem').length,0);
+  assert.equal(host.querySelectorAll('.arena-gem').length,0);
+});
+test('ambient support is bounded, stale and reduced motion stop the flow',()=>{
+  const {arena,host}=setup();
+  arena.render(host,market,game,{},id=>id);
+  assert.equal(host.querySelectorAll('.arena-ambient-gem').length,8);
+  arena.render(host,market,game,{},id=>id,true);
+  assert.equal(host.querySelectorAll('.arena-ambient-gem').length,0);
+  const reduced=setup(true);
+  reduced.arena.render(reduced.host,market,game,{},id=>id);
+  assert.equal(reduced.host.querySelectorAll('.arena-ambient-gem').length,0);
+});
