@@ -65,6 +65,8 @@ class Entry:
     strength: float | None
     expires: float
     bettor_eligible: bool = False
+    support_market: str | None = None
+    support_after: int = 0
 
 
 class LiveGames:
@@ -143,6 +145,8 @@ def update_live(game_id: UUID, snapshot: Snapshot, request: Request):
         else:
             strength = None
         eligible = False
+        support_market = None
+        support_after = 0
         if snapshot.format == "duel" and strength is not None:
             ids = [side.members[0].id for side in snapshot.sides]
             with request.app.state.db.transaction() as conn:
@@ -157,8 +161,49 @@ def update_live(game_id: UUID, snapshot: Snapshot, request: Request):
                     if match and market_open(match) and set(ids) == {match.get("p1"), match.get("p2")}:
                         conn.execute("INSERT OR IGNORE INTO live_tournament_markets VALUES (?,?)",
                                      (snapshot.match_id, str(game_id)))
-        live.entries[game_id] = Entry(owner, snapshot, strength, monotonic() + LIVE_TIMEOUT, eligible)
+                        binding = conn.execute("SELECT session_id FROM live_tournament_markets WHERE match_id=?",
+                                               (snapshot.match_id,)).fetchone()
+                        if binding and binding["session_id"] == str(game_id):
+                            support_market = tournament_market_id(snapshot.tournament_id, snapshot.match_id)
+                elif eligible and snapshot.kind == "friendly":
+                    support_market = f"live:{game_id}"
+                if support_market:
+                    if entry and entry.support_market == support_market:
+                        support_after = entry.support_after
+                    else:
+                        support_after = conn.execute("SELECT COALESCE(MAX(id),0) FROM mana_bets WHERE market=?",
+                                                     (support_market,)).fetchone()[0]
+        live.entries[game_id] = Entry(owner, snapshot, strength, monotonic() + LIVE_TIMEOUT, eligible,
+                                     support_market, support_after)
     return Response(status_code=204)
+
+
+@router.get("/api/life/live/{game_id}/support")
+def live_support(game_id: UUID, request: Request, response: Response, after: int | None = None):
+    """Only the scorekeeper reads new bets for its own active game."""
+    response.headers["Cache-Control"] = "private, no-store"
+    owner = publisher(request)
+    live = request.app.state.live_games
+    with live.lock:
+        live.prune()
+        entry = live.entries.get(game_id)
+        if not entry or entry.owner != owner:
+            raise HTTPException(404)
+        market = entry.support_market
+        baseline = entry.support_after
+        ids = [side.members[0].id for side in entry.snapshot.sides]
+    if not market:
+        return {"cursor": None, "events": []}
+    cursor = max(baseline, after or 0)
+    with request.app.state.db.transaction() as conn:
+        rows = conn.execute("""
+            SELECT selection, SUM(amount) AS amount, COUNT(*) AS count, MAX(id) AS last_id
+            FROM mana_bets WHERE market=? AND id>? AND status!='refunded'
+            GROUP BY selection
+        """, (market, cursor)).fetchall()
+    return {"cursor": max([cursor, *(row["last_id"] for row in rows)]),
+            "events": [{"player": row["selection"], "amount": row["amount"], "count": row["count"]}
+                       for row in rows if row["selection"] in ids]}
 
 
 @router.delete("/api/life/live/{game_id}", status_code=204)

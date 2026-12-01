@@ -96,6 +96,16 @@ def test_scheduled_bet_survives_live_transition_and_settles(client):
     game = {"format": "duel", "kind": "tournament", "tournament_id": tid, "match_id": match_id, "sides": sides}
     live_path = f"/api/life/live/{live_id}"
     assert client.put(live_path, json=game, headers={"X-Mana-Live": "1"}).status_code == 204
+    support_path = live_path + "/support"
+    support_headers = {"X-Mana-Live": "1"}
+    assert client.get(support_path).status_code == 403
+    before = client.get(support_path, headers=support_headers)
+    assert before.status_code == 200 and before.json()["events"] == []
+    assert before.headers["Cache-Control"] == "private, no-store"
+    from fastapi.testclient import TestClient
+    with TestClient(client.app) as other:
+        other.post("/api/access/login", json={"password": "Shared-access-passphrase-42"})
+        assert other.get(support_path, headers=support_headers).status_code == 404
     sign_in(spectator)
     live = client.get("/api/public/live-markets").json()
     assert live["viewer"]["balance"] == initial - 5
@@ -150,6 +160,10 @@ def test_scheduled_bet_survives_live_transition_and_settles(client):
     assert client.put(friendly_path, json=friendly, headers={"X-Mana-Live": "1"}).status_code == 204
     spectator_headers = sign_in(spectator)
     assert client.post("/api/player/live-bets", json=bet, headers=spectator_headers).status_code == 201
+    feedback = client.get(friendly_path + "/support", headers={"X-Mana-Live": "1"}).json()
+    assert feedback["events"] == [{"player": second, "amount": 5, "count": 1}]
+    cursor = feedback["cursor"]
+    assert client.get(friendly_path + f"/support?after={cursor}", headers={"X-Mana-Live": "1"}).json()["events"] == []
     assert client.post("/api/player/live-bets", json=bet, headers=sign_in(second)).status_code == 403
     assert client.delete(friendly_path + "?cancel=true", headers={"X-Mana-Live": "1"}).status_code == 204
     sign_in(spectator)

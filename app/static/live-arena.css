@@ -411,3 +411,11 @@
   [data-fantasy-ui] #live .arena-group-grid[data-format=ffa] .arena-group-members .arena-hero-caption strong{font-size:clamp(.62rem,2.1vw,.85rem)}
   [data-fantasy-ui] #live .arena-group-grid[data-format=ffa] .arena-group-members .arena-hero-caption small{display:none}
 }
+
+/* Latest bets remain optional; the percentage bar is the only community summary. */
+[data-fantasy-ui] #live .arena-overview .arena-recent{margin-top:.45rem}
+#live .arena-support-confetti{position:absolute;inset:0;pointer-events:none;z-index:9;animation:arena-confetti-clean 1.2s linear both}
+#live .arena-support-confetti i{position:absolute;left:50%;top:50%;width:4px;height:7px;background:var(--confetti);border-radius:1px;opacity:0;animation:arena-confetti-fly .9s var(--delay) ease-out both}
+@keyframes arena-confetti-fly{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--turn))}}
+@keyframes arena-confetti-clean{to{opacity:0}}
+@media(prefers-reduced-motion:reduce){#live .arena-support-confetti{display:none}}

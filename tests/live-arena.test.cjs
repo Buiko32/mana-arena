@@ -268,3 +268,13 @@ test('free for all uses one equal-width row and has no grid-span exceptions',()=
   assert.match(css,/\.arena-group-grid\[data-format=ffa\]\s*\{\s*grid-template-columns:repeat\(var\(--side-columns,3\),minmax\(0,1fr\)\)/);
   assert.ok(!css.includes('.arena-group-grid[data-format=ffa][data-sides="5"]>.arena-group-side:nth-child(4)'));
 });
+
+test('scheduled and live support display STS without a duplicate percentage panel',()=>{
+  const {arena,host}=setup();
+  for(const current of [null,game]){
+    arena.render(host,market,current,{},id=>id);
+    assert.equal(host.querySelectorAll('.arena-community-card').length,0);
+    assert.match(host.text,/STS sostiene Bruno!/);
+    assert.equal(host.querySelector('.arena-community').hidden,false);
+  }
+});

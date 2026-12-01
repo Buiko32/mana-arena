@@ -575,6 +575,92 @@
   }
 
   let liveTimer, liveRequest;
+  let supportTimer, supportState;
+  function stopSupport(){
+    clearTimeout(supportTimer);
+    supportTimer=undefined;
+    supportState=undefined;
+  }
+  function supportEvents(sides, events){
+    const hits=new Map();
+    for(const event of Array.isArray(events)?events:[]){
+      if(!event?.player||!Number.isSafeInteger(event.amount)||event.amount<=0)continue;
+      const index=sides.findIndex(side=>side.members.some(member=>member.id===event.player));
+      if(index<0)continue;
+      hits.set(index,(hits.get(index)||0)+event.amount);
+    }
+    return [...hits].map(([index,amount])=>({index,amount}));
+  }
+  function celebrateSupport(index,amount){
+    const target=root.querySelector(`[data-life="${index}"]`)?.parentElement;
+    if(!target)return;
+    target.querySelector('.life-support-burst')?.remove();
+    const layer=document.createElement('span');
+    layer.className='life-support-burst';
+    const message=document.createElement('span');
+    message.className='life-support-message';
+    message.setAttribute('role','status');
+    message.textContent='STS sostiene! +'+amount+' Mana';
+    layer.append(message);
+    if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+      for(let i=0;i<24;i++){
+        const piece=document.createElement('i');
+        const angle=i*Math.PI/12;
+        const distance=45+(i%4)*19;
+        piece.style.setProperty('--dx',Math.round(Math.cos(angle)*distance)+'px');
+        piece.style.setProperty('--dy',Math.round(Math.sin(angle)*distance)+'px');
+        piece.style.setProperty('--turn',(i%2?1:-1)*(150+i*9)+'deg');
+        piece.style.setProperty('--delay',(i%5)*24+'ms');
+        piece.style.setProperty('--confetti',['#f7d57a','#bd79ff','#47e1e2','#ff787d','#75dba3'][i%5]);
+        piece.setAttribute('aria-hidden','true');
+        layer.append(piece);
+      }
+    }
+    target.append(layer);
+    setTimeout(()=>layer.remove(),2400);
+  }
+  function supportCursor(id){
+    try{
+      const value=sessionStorage.getItem('mana-life-support:'+id);
+      return value!==null&&Number.isSafeInteger(Number(value))&&Number(value)>=0?Number(value):null;
+    }catch(_){return null;}
+  }
+  function pollSupport(){
+    if(!game?.session_id||game.format!=='duel'||!root.querySelector('.life-table')){
+      stopSupport();return;
+    }
+    const id=game.session_id;
+    if(supportState?.id===id)return;
+    stopSupport();
+    const state={id,cursor:supportCursor(id)};
+    supportState=state;
+    async function tick(){
+      if(supportState!==state)return;
+      if(tableVisible()&&navigator.onLine!==false){
+        try{
+          const query=state.cursor===null?'':'?after='+state.cursor;
+          const response=await fetch('/api/life/live/'+encodeURIComponent(id)+'/support'+query,{
+            headers:{'X-Mana-Live':'1'},cache:'no-store',signal:globalThis.AbortSignal?.timeout?.(5000)
+          });
+          if(response.ok){
+            const data=await response.json();
+            if(supportState!==state||game?.session_id!==id||!tableVisible())return;
+            if(Number.isSafeInteger(data.cursor)&&data.cursor>=0&&(state.cursor===null||data.cursor>=state.cursor)){
+              state.cursor=data.cursor;
+              try{sessionStorage.setItem('mana-life-support:'+id,String(state.cursor));}catch(_){}
+              const hits=supportEvents(game.sides,data.events);
+              for(const hit of hits)celebrateSupport(hit.index,hit.amount);
+              if(hits.length){
+                try{navigator.vibrate?.([35,45,35]);}catch(_){}
+              }
+            }
+          }
+        }catch(_){/* Betting feedback must never interrupt the scorekeeper. */}
+        finally{if(supportState===state)supportTimer=setTimeout(tick,2000);}
+      }else if(supportState===state)supportTimer=setTimeout(tick,2000);
+    }
+    supportTimer=setTimeout(tick,0);
+  }
   const pendingLive = new Map();
   function flushLive() {
     if (liveRequest || !pendingLive.size || navigator.onLine === false) return;
@@ -631,6 +717,7 @@
     root.classList.add('life-playing');
     root.innerHTML = `<div class="life-table-shell ${layout ? 'life-ffa-shell' : ''}"><div class="life-table life-seating life-seating-${game.sides.length} ${layout ? 'life-ffa-table' : ''}">${game.sides.map((side,i)=>`<article class="life-side" ${tableSeat(i)}><div class="life-side-inner" ${editSeats ? 'inert' : ''}><div class="life-side-heading">${memberNames(side)}</div><div class="life-counter"><button type="button" data-delta="${i},-1" aria-label="Togli una vita a ${esc(side.name)}">−</button><div class="life-total"><strong data-life="${i}">${side.life}</strong><span class="life-change" data-feedback="${i}" aria-hidden="true"></span></div><button type="button" data-delta="${i},1" aria-label="Aggiungi una vita a ${esc(side.name)}">+</button></div><button class="life-undo" type="button" data-undo="${i}">Annulla</button></div>${editSeats ? `<button type="button" class="life-seat-pick" data-seat-pick="${i}" aria-label="Sposta ${esc(side.name)}" aria-pressed="${picked === i}"></button>` : ''}</article>`).join('')}</div><div class="life-floating-controls">${layout ? `<button type="button" data-seats aria-pressed="${editSeats}">${editSeats ? 'Fatto' : 'Posti'}</button>` : ''}<button type="button" data-end>Termina partita</button><button type="button" data-cancel-game>Annulla partita</button><button type="button" data-dice-open aria-label="Apri dadi">${layout ? 'D20' : '⚄'}</button></div>${editSeats ? '<p class="life-seat-help" role="status">Tocca due giocatori per scambiare i posti.</p>' : ''}<p class="life-error" role="alert"></p><div class="life-dice-overlay" data-dice-overlay hidden><div class="life-dice-dialog" role="dialog" aria-modal="true" aria-labelledby="life-dice-title"><div class="life-dice-header"><h2 id="life-dice-title">Tira il D20</h2><button type="button" data-dice-close aria-label="Chiudi dadi">×</button></div><p class="life-roll-result" aria-live="polite"></p><div class="life-dice-grid life-seating life-seating-${game.sides.length} ${layout ? 'life-ffa-dice-grid' : ''}">${game.sides.map((side,i)=>`<div class="life-dice-player" ${tableSeat(i)}><div class="life-dice-inner"><div class="life-dice-name">${memberNames(side)}</div><div class="life-die-wrap"><canvas width="150" height="150" data-die="${i}" aria-label="Dado a venti facce"></canvas><span data-roll-value="${i}">—</span></div><button type="button" data-roll="${i}">Tira D20</button></div></div>`).join('')}</div></div></div></div>`;
     syncScreenLock();
+    pollSupport();
     game.sides.forEach((_,i)=>{drawDie(root.querySelector(`[data-die="${i}"]`),0,0,0,game.rolls.values[i]);root.querySelector(`[data-roll-value="${i}"]`).textContent=game.rolls.values[i]||'—';}); updateRollStatus();
     root.onclick = e => { const b=e.target.closest('button'); if (!b || busy) return;
       if (b.hasAttribute('data-seats')) {
@@ -693,6 +780,7 @@
       return;
     }
     clearTimeout(liveTimer);
+    stopSupport();
     queueLive(false, true);
     for (const {timer} of tapFeedback.values()) clearTimeout(timer);
     tapFeedback.clear();
@@ -706,6 +794,7 @@
 
   function end(){
     clearTimeout(liveTimer);
+    stopSupport();
     queueLive(false);
     root.classList.remove('life-playing');root.onkeydown=null;
     if (rankedTable()) {
