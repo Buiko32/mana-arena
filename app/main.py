@@ -433,6 +433,13 @@ def create_app(*, data_dir=None, admin_username=None, admin_password=None, sessi
             url = f"/static/{name}?v={version}"
             html = html.replace(f'/static/{name}"', f'{url}"')
             urls.append(url)
+        urls.extend(f"/static/fantasy/{name}.webp" for name in (
+            "logo", "arena", "arena-mobile", "frame", "arcano-m", "custode-m",
+            "arcano-f", "elementale-f", "crystal-violet", "crystal-cyan",
+        ))
+        urls.extend(f"/static/live-art/{name}.webp" for name in (
+            "arcano", "custode", "ombra", "elementale",
+        ))
         return html, urls
 
     @application.get("/segnavita", response_class=HTMLResponse)
