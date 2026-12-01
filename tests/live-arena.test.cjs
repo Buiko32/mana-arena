@@ -64,7 +64,7 @@ test('pre-live, zero totals, stale updates and reduced motion are safe',()=>{
 
 test('each summoner uses an independent generated raster asset',()=>{
   const {arena}=setup();
-  for(const archetype of Object.keys(arena.archetypes)){
+  for(const archetype of Object.keys(arena.archetypes).filter(id=>id!=='custom')){
     const card=arena.portrait('a','Anna',{a:{archetype,theme:'verde',frame:'oro'}},0);
     const art=card.querySelector('.arena-hero-art');
     assert.equal(art.children[0].src,arena.artPath(archetype));
@@ -106,4 +106,19 @@ test('all generated fantasy art is available as valid WebP files',()=>{
     assert.equal(bytes.subarray(0,4).toString('ascii'),'RIFF');
     assert.equal(bytes.subarray(8,12).toString('ascii'),'WEBP');
   }
+});
+
+test('modular portraits stack aligned eyes, outfit, scarf and hair with safe defaults',()=>{
+  const {arena,host}=setup();
+  const custom={archetype:'custom',hair:'braided',eyes:'cyan',robe:'crimson',scarf:'violet'};
+  const stack=arena.avatarArt(arena.settings('a',{a:custom}));
+  assert.deepEqual(Array.from(stack.children,n=>n.dataset.layer),['base','eyes-cyan','robe-crimson','scarf-violet','hair-braided']);
+  assert.equal(Object.keys(arena.layerOptions.hair).length,10);
+  const fallback=arena.settings('a',{a:{archetype:'custom',hair:'../bad',eyes:'invalid'}});
+  assert.equal(fallback.hair,'short');assert.equal(fallback.eyes,'natural');
+  arena.render(host,market,game,{a:custom},id=>id);
+  assert.equal(host.querySelectorAll('.summoner-stack').length,2);
+  const bytes=fs.readFileSync(require('node:path').join(__dirname,'../app/static/fantasy/summoner-layers.webp'));
+  assert.equal(bytes.subarray(0,4).toString('ascii'),'RIFF');
+  assert.equal(bytes.subarray(8,12).toString('ascii'),'WEBP');
 });

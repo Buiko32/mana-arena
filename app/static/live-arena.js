@@ -2,9 +2,47 @@
   'use strict';
   const themes = {viola:'#bd79ff', turchese:'#47e1e2', rosso:'#ff787d', oro:'#f5c46b', verde:'#75dba3'};
   const gemHue = {viola:0, turchese:300, rosso:95, oro:145, verde:210};
-  const archetypes = {arcano:'Mago arcano', custode:'Custode', ombra:'Signore delle ombre', elementale:'Elementalista', 'arcano-m':'Mago arcano · uomo', 'custode-m':'Mago delle maree · uomo', 'arcano-f':'Maga arcana · donna', 'elementale-f':'Elementalista · donna'};
+  const archetypes = {arcano:'Mago arcano', custode:'Custode', ombra:'Signore delle ombre', elementale:'Elementalista', 'arcano-m':'Mago arcano · uomo', 'custode-m':'Mago delle maree · uomo', 'arcano-f':'Maga arcana · donna', 'elementale-f':'Elementalista · donna', custom:'Evocatore personalizzato'};
   const newArt = new Set(['arcano-m','custode-m','arcano-f','elementale-f']);
   const artPath = archetype => newArt.has(archetype) ? '/static/fantasy/'+archetype+'.webp' : '/static/live-art/'+(Object.hasOwn(archetypes,archetype)?archetype:'arcano')+'.webp';
+  const layerOptions = {
+    hair:{none:'Rasato',short:'Corti spettinati',long:'Lunghi mossi',ponytail:'Coda argentata',wild:'Ribelli',waves:'Onde lunghe',high:'Coda alta',crown:'Corona ramata',curly:'Ricci neri',braided:'Treccia platino'},
+    eyes:{natural:'Naturali',violet:'Viola',cyan:'Ciano',green:'Verdi',gold:'Dorati',red:'Rossi'},
+    robe:{none:'Tunica semplice',arcane:'Abito arcano',crimson:'Mantello cremisi'},
+    scarf:{none:'Nessuna',violet:'Sciarpa viola',cyan:'Sciarpa ciano'}
+  };
+  const tiles = ['base','hair-short','hair-long','hair-ponytail','hair-wild','hair-waves','hair-high','hair-crown','hair-curly','hair-braided','robe-arcane','robe-crimson','scarf-violet','scarf-cyan','eyes-violet','eyes-cyan'];
+  const layerDefaults = {hair:'short',eyes:'natural',robe:'arcane',scarf:'none'};
+  function layerSettings(saved={}) {
+    return Object.fromEntries(Object.keys(layerOptions).map(key=>[key,Object.hasOwn(layerOptions[key],saved[key])?saved[key]:layerDefaults[key]]));
+  }
+  function layerImage(key, hue=0) {
+    const index=tiles.indexOf(key);
+    const image=el('span',undefined,'summoner-layer');
+    image.dataset.layer=key;
+    image.style.setProperty('--tile-x',(index%4*100/3)+'%');
+    image.style.setProperty('--tile-y',(Math.floor(index/4)*100/3)+'%');
+    if(hue)image.style.setProperty('--layer-hue',hue+'deg');
+    return image;
+  }
+  function avatarArt(s) {
+    if(s.archetype!=='custom'){
+      const image=el('img');
+      image.src=artPath(s.archetype);image.alt='';image.decoding='async';return image;
+    }
+    const art=el('div',undefined,'summoner-stack');
+    art.setAttribute('aria-hidden','true');
+    const config=layerSettings(s);
+    art.append(layerImage('base'));
+    if(config.eyes!=='natural'){
+      const hue={green:-55,gold:-135,red:175}[config.eyes]||0;
+      art.append(layerImage(config.eyes==='violet'?'eyes-violet':'eyes-cyan',hue));
+    }
+    if(config.robe!=='none')art.append(layerImage('robe-'+config.robe));
+    if(config.scarf!=='none')art.append(layerImage('scarf-'+config.scarf));
+    if(config.hair!=='none')art.append(layerImage('hair-'+config.hair));
+    return art;
+  }
   const frames = {oro:'#d8ad67', argento:'#b9cbda', ossidiana:'#77718f'};
   const fmt = new Intl.NumberFormat('it-IT');
   const el = (tag, text, cls) => {
@@ -20,7 +58,7 @@
   function settings(id, summoners, index=0) {
     const saved = summoners?.[id] || {};
     return {name: saved.name || '', archetype: Object.hasOwn(archetypes,saved.archetype) ? saved.archetype : index ? 'custode-m' : 'arcano-m',
-      theme: Object.hasOwn(themes,saved.theme) ? saved.theme : index ? 'turchese' : 'viola', frame: Object.hasOwn(frames,saved.frame) ? saved.frame : 'oro'};
+      theme: Object.hasOwn(themes,saved.theme) ? saved.theme : index ? 'turchese' : 'viola', frame: Object.hasOwn(frames,saved.frame) ? saved.frame : 'oro', ...layerSettings(saved)};
   }
   function portrait(id, name, summoners, index, life) {
     const s = settings(id, summoners, index);
@@ -31,12 +69,8 @@
     card.dataset.theme = s.theme;
     card.style.setProperty('--gem-hue', gemHue[s.theme]+'deg');
     const art = el('div', undefined, 'arena-hero-art');
-    const img = el('img');
-    img.src = artPath(s.archetype);
-    card.dataset.cutout = newArt.has(s.archetype) ? 'true' : 'false';
-    img.decoding = 'async';
-    img.alt = '';
-    art.append(img);
+    card.dataset.cutout = newArt.has(s.archetype) || s.archetype==='custom' ? 'true' : 'false';
+    art.append(avatarArt(s));
     const caption = el('div', undefined, 'arena-hero-caption');
     const emblem = el('span', undefined, 'arena-hero-emblem');
     emblem.setAttribute('aria-hidden', 'true');
@@ -108,10 +142,9 @@
       const miniature=el('div',undefined,'arena-mini-match');
       ids.forEach((id,i)=>{
         if(i===1)miniature.append(el('span','VS','arena-mini-versus'));
-        const s=settings(id,summoners,i), tile=el('div',undefined,'arena-mini-hero'), image=el('img');
+        const s=settings(id,summoners,i), tile=el('div',undefined,'arena-mini-hero');
         tile.style.setProperty('--energy',themes[s.theme]);
-        image.src=artPath(s.archetype);image.alt='';image.decoding='async';
-        tile.append(image,el('strong',s.name||names[i]));miniature.append(tile);
+        tile.append(avatarArt(s),el('strong',s.name||names[i]));miniature.append(tile);
       });
       panel.append(miniature);
     }else panel.append(stage);
@@ -184,5 +217,5 @@
     } else host.replaceChildren(panel);
     if (game && previous && !stale) ids.forEach((id,i)=>burst(host,i,Math.max(0,totals[i]-n(previous[id]))));
   }
-  window.ManaLiveArena = {render,settings,portrait,artPath,archetypes,themes,frames,clear:()=>memory.clear()};
+  window.ManaLiveArena = {render,settings,portrait,artPath,avatarArt,layerOptions,archetypes,themes,frames,clear:()=>memory.clear()};
 })();
