@@ -125,6 +125,15 @@
     return Math.min(1, Math.max(0, (current - start) / (destination - start)));
   }
 
+  // Pixel deltas, not elapsed time: a finger and a mouse rotate the same solid.
+  function rotatePack(yaw, pitch, dx, dy) {
+    const nextYaw = yaw + dx * .65;
+    return {
+      yaw: ((nextYaw + 180) % 360 + 360) % 360 - 180,
+      pitch: Math.max(-65, Math.min(65, pitch - dy * .65)),
+    };
+  }
+
   function simulate(state, id, { dice, first, second, useBoost, elo }, random = Math.random) {
     const player = state.players[id];
     if (dice !== 'none' && !player.inventory[dice]) throw new Error('Il bonus D20 non è in inventario.');
@@ -148,7 +157,7 @@
   }
 
   const api = { products, cards, profiles, createDemo, buy, openPack, finishPack, spareCopies,
-    offerCard, cancelOffer, acceptOffer, rollD20, simulate, tearProgress };
+    offerCard, cancelOffer, acceptOffer, rollD20, simulate, tearProgress, rotatePack };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.ManaStoreDemo = api;
 })();
