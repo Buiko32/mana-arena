@@ -101,6 +101,21 @@ def test_scheduled_bet_survives_live_transition_and_settles(client):
     assert live["viewer"]["balance"] == initial - 5
     assert live["active"][live_id]["id"] == market["id"]
     assert live["active"][live_id]["totals"] == [5, 0]
+    community = live["active"][live_id]
+    assert community["counts"] == [1, 0]
+    assert community["recent"][0]["selection"] == first
+    assert community["recent"][0]["amount"] == 5
+    assert community["recent"][0]["name"] == next(p["name"] for p in people if p["id"] == spectator)
+    assert live["viewer"]["id"] == spectator
+    custom = {"name": "Arcanis", "archetype": "ombra", "theme": "verde", "frame": "argento"}
+    assert client.put("/api/player/summoner", json=custom).status_code == 403
+    assert client.put("/api/player/summoner", json={**custom, "theme": "invalid"}, headers=sign_in(spectator)).status_code == 422
+    assert client.put("/api/player/summoner", json=custom, headers=sign_in(spectator)).status_code == 200
+    sign_in(first)
+    summoners = client.get("/api/public/live-markets").json()["summoners"]
+    assert summoners[spectator] == {"player_id": spectator, **custom}
+    assert first not in summoners
+    sign_in(spectator)
     assert live["active"][live_id]["own"]["multiplier"] == payload["multiplier"]
     assert all(row["id"] != market["id"] for row in live["scheduled"])
     with client.app.state.db.transaction() as conn:
