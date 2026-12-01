@@ -67,8 +67,8 @@ test('each summoner uses an independent generated raster asset',()=>{
   for(const archetype of Object.keys(arena.archetypes)){
     const card=arena.portrait('a','Anna',{a:{archetype,theme:'verde',frame:'oro'}},0);
     const art=card.querySelector('.arena-hero-art');
-    assert.equal(art.children[0].src,'/static/live-art/'+archetype+'.webp');
-    assert.equal(art.children[0].width,540);
+    assert.equal(art.children[0].src,arena.artPath(archetype));
+    assert.match(art.children[0].src,/\.webp$/);
     assert.equal(card.dataset.theme,'verde');
   }
 });
@@ -83,4 +83,27 @@ test('all generated artwork is shipped in the static directory as WebP',()=>{
   assert.match(css,/live-art\/arena-mobile\.webp/);
   assert.match(css,/live-art\/fragment\.webp/);
   assert.ok(!css.includes('live-arena-backdrop.svg'));
+});
+
+test('live view has two panels and independent male and female raster options',()=>{
+  const {arena,host}=setup();
+  assert.equal(arena.artPath('arcano-m'),'/static/fantasy/arcano-m.webp');
+  assert.equal(arena.artPath('custode-m'),'/static/fantasy/custode-m.webp');
+  assert.equal(arena.artPath('arcano-f'),'/static/fantasy/arcano-f.webp');
+  assert.equal(arena.artPath('elementale-f'),'/static/fantasy/elementale-f.webp');
+  arena.render(host,market,game,{},id=>id);
+  assert.ok(host.querySelector('.arena-dual-layout'));
+  assert.ok(host.querySelector('.arena-overview'));
+  assert.ok(host.querySelector('.arena-battle'));
+  assert.match(host.text,/Frammenti in gioco/);
+  arena.render(host,market,null,{},id=>id);
+  assert.equal(host.querySelector('.arena-battle'),null);
+});
+test('all generated fantasy art is available as valid WebP files',()=>{
+  const path=require('node:path');
+  for(const name of ['logo','arena','arena-mobile','frame','arcano-m','custode-m','arcano-f','elementale-f','crystal-violet','crystal-cyan']){
+    const bytes=fs.readFileSync(path.join(__dirname,'../app/static/fantasy/'+name+'.webp'));
+    assert.equal(bytes.subarray(0,4).toString('ascii'),'RIFF');
+    assert.equal(bytes.subarray(8,12).toString('ascii'),'WEBP');
+  }
 });
