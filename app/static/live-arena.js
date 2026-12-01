@@ -68,6 +68,7 @@
     card.style.setProperty('--frame', frames[s.frame]);
     card.dataset.archetype = s.archetype;
     card.dataset.theme = s.theme;
+    card.dataset.frame = s.frame;
     card.style.setProperty('--gem-hue', gemHue[s.theme]+'deg');
     const art = el('div', undefined, 'arena-hero-art');
     card.dataset.cutout = newArt.has(s.archetype) || s.archetype==='custom' ? 'true' : 'false';
@@ -228,12 +229,15 @@
       const heading=el('header',undefined,'arena-battle-heading');
       const badge=el('span','● LIVE','arena-live-badge');
       const audience=el('span',undefined,'arena-audience');
-      heading.append(badge,el('strong',game.format==='team'?'Battaglia a squadre':'Tutti contro tutti'),audience);
+      const formatLabel=game.format==='team'?game.sides.map(side=>side.members.length).join('v'):'Tutti contro tutti · '+game.sides.length;
+      heading.append(badge,el('strong',formatLabel),audience);
       root.append(heading);
       const grid=el('div',undefined,'arena-group-grid');
       grid.dataset.sides=String(game.sides.length);
+      grid.dataset.format=game.format;
       const teams=game.sides.map((side,i)=>{
         const card=el('section',undefined,'arena-group-side');
+        card.dataset.members=String(side.members.length);
         const energy=themes[settings(side.members[0].id,summoners,i%2).theme];
         card.style.setProperty('--energy',energy);
         const title=el('h4',game.format==='team'?'Squadra '+(i+1):side.members[0].name,'arena-group-title');
@@ -243,10 +247,12 @@
         track.append(el('span',undefined,'arena-life-fill'));
         score.append(value,track,el('span',undefined,'arena-life-delta'));
         const portraits=el('div',undefined,'arena-group-members');
+        portraits.dataset.members=String(side.members.length);
+        portraits.style.setProperty('--member-columns',String(Math.min(3,side.members.length)));
         side.members.forEach(member=>portraits.append(portrait(member.id,member.name,summoners,i%2,undefined,true)));
         card.append(title,score,portraits);grid.append(card);return card;
       });
-      root.append(grid,el('p','Puntate non previste per questa modalità.','arena-support-message'));
+      root.append(grid,el('p','Puntate non previste per questa modalità.','arena-group-note'));
       scene={root,structure,teams,badge,audience,life:[]};
       scenes.set(host,scene);host.replaceChildren(root);
     }

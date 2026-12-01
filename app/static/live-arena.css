@@ -299,3 +299,90 @@
 @media(max-width:360px){
   [data-fantasy-ui] #live .arena-compact-battle .arena-battle-heading>strong{display:none}
 }
+
+
+/* Framed summoners and responsive multiplayer lineup. */
+[data-fantasy-ui] #live .arena-battle .arena-hero{
+  --portrait-frame-width:9px;
+  position:relative;border:1px solid var(--frame);border-radius:.6rem;
+  background:radial-gradient(ellipse at 50% 70%,color-mix(in srgb,var(--energy) 24%,transparent),#120e20a8 75%);
+  box-shadow:0 0 10px color-mix(in srgb,var(--energy) 30%,transparent);
+  isolation:isolate;overflow:hidden;
+}
+[data-fantasy-ui] #live .arena-battle .arena-hero::after{
+  content:"";position:absolute;inset:0;z-index:6;pointer-events:none;
+  border:var(--portrait-frame-width) solid transparent;
+  border-image:url('/static/fantasy/frame.webp') 23% stretch;
+}
+[data-fantasy-ui] #live .arena-battle .arena-hero[data-frame=argento]::after{filter:grayscale(1) brightness(1.25)}
+[data-fantasy-ui] #live .arena-battle .arena-hero[data-frame=ossidiana]::after{filter:grayscale(.85) hue-rotate(210deg) brightness(.62)}
+[data-fantasy-ui] #live .arena-battle .arena-hero-caption::before{display:none}
+[data-fantasy-ui] #live .arena-compact-battle .arena-hero-caption{
+  border:0;border-bottom:1px solid var(--frame);border-radius:0;box-shadow:none;padding:.35rem .25rem;
+}
+[data-fantasy-ui] #live .arena-compact-battle .arena-stage{gap:.15rem}
+[data-fantasy-ui] #live .arena-group-battle{
+  min-height:0;padding:clamp(.4rem,1.3vw,.9rem);
+  background:radial-gradient(ellipse at 15% 50%,#6239a64a,transparent 58%),
+    radial-gradient(ellipse at 85% 50%,#176a7855,transparent 58%),linear-gradient(180deg,#21172e,#111021 70%,#1e142c);
+}
+[data-fantasy-ui] #live .arena-group-battle .arena-battle-heading{gap:.35rem .6rem;padding:.1rem .2rem}
+[data-fantasy-ui] #live .arena-group-battle .arena-live-badge{font-size:.77rem;padding:.22rem .45rem}
+[data-fantasy-ui] #live .arena-group-grid{
+  margin:.4rem 0;gap:.45rem;grid-template-columns:repeat(2,minmax(0,1fr));
+}
+[data-fantasy-ui] #live .arena-group-grid[data-format=ffa][data-sides="3"],
+[data-fantasy-ui] #live .arena-group-grid[data-format=ffa][data-sides="5"]{grid-template-columns:repeat(6,minmax(0,1fr))}
+[data-fantasy-ui] #live .arena-group-grid[data-format=ffa][data-sides="3"]>.arena-group-side,
+[data-fantasy-ui] #live .arena-group-grid[data-format=ffa][data-sides="5"]>.arena-group-side{grid-column:span 2}
+[data-fantasy-ui] #live .arena-group-grid[data-format=ffa][data-sides="5"]>.arena-group-side:nth-child(4){grid-column:2/span 2}
+[data-fantasy-ui] #live .arena-group-side{padding:.35rem;gap:.3rem;align-content:start}
+[data-fantasy-ui] #live .arena-group-title{font-size:clamp(.85rem,2vw,1.25rem);line-height:1.1}
+[data-fantasy-ui] #live .arena-group-side>.arena-vitality{gap:.12rem;min-width:3rem}
+[data-fantasy-ui] #live .arena-group-side>.arena-vitality .arena-life{font-size:clamp(1rem,3vw,1.55rem);line-height:1.1}
+[data-fantasy-ui] #live .arena-group-grid[data-format=ffa] .arena-group-title{display:none}
+[data-fantasy-ui] #live .arena-group-grid[data-format=ffa] .arena-group-side>.arena-vitality{grid-column:1/-1;justify-items:center}
+[data-fantasy-ui] #live .arena-group-members{
+  display:grid;grid-template-columns:repeat(var(--member-columns,1),minmax(0,1fr));gap:.3rem;align-items:stretch;
+}
+[data-fantasy-ui] #live .arena-group-members[data-members="1"]{justify-items:center}
+[data-fantasy-ui] #live .arena-group-members .arena-hero{
+  --portrait-frame-width:6px;width:100%;border:1px solid var(--frame);border-radius:.4rem;
+  background:radial-gradient(ellipse at 50% 70%,color-mix(in srgb,var(--energy) 28%,transparent),#120e20c0 80%);
+}
+[data-fantasy-ui] #live .arena-group-members[data-members="1"] .arena-hero{max-width:180px}
+[data-fantasy-ui] #live .arena-group-members .arena-hero-art{
+  height:clamp(80px,15vw,160px);aspect-ratio:auto;min-height:0;flex:none;display:flex;align-items:flex-end;justify-content:center;
+}
+[data-fantasy-ui] #live .arena-group-members .arena-hero-art img{
+  width:100%;height:100%;max-height:100%;object-fit:contain;object-position:center bottom;mask-image:none;
+}
+[data-fantasy-ui] #live .arena-group-members .arena-hero-art .summoner-stack{
+  width:auto;height:100%;max-width:100%;max-height:100%;aspect-ratio:1;align-self:end;mask-image:none;
+}
+[data-fantasy-ui] #live .arena-group-members .arena-hero-caption{
+  min-height:0;padding:.28rem .18rem;gap:0;border:0;border-top:1px solid var(--frame);border-radius:0;
+}
+[data-fantasy-ui] #live .arena-group-members .arena-hero-caption strong{
+  font-size:clamp(.72rem,1.65vw,1rem);line-height:1.1;overflow-wrap:anywhere;
+}
+[data-fantasy-ui] #live .arena-group-members .arena-hero-caption small{
+  display:block;font-size:.62rem;line-height:1.1;color:#d4c5df;overflow-wrap:anywhere;
+}
+[data-fantasy-ui] #live .arena-group-members .arena-unconfigured{width:min(65%,70px);font-size:1.2rem}
+[data-fantasy-ui] #live .arena-group-note{margin:0;text-align:center;color:#cbbbdc;font-size:.7rem;line-height:1.2}
+@media(max-width:760px){
+  [data-fantasy-ui] #live .arena-group-grid[data-format=team]{grid-template-columns:1fr}
+  [data-fantasy-ui] #live .arena-group-grid[data-format=team] .arena-group-members .arena-hero-art{
+    height:clamp(75px,calc((100dvh - 360px)/2),135px);
+  }
+  [data-fantasy-ui] #live .arena-group-grid[data-format=team] .arena-group-members[data-members="4"] .arena-hero-art,
+  [data-fantasy-ui] #live .arena-group-grid[data-format=team] .arena-group-members[data-members="5"] .arena-hero-art,
+  [data-fantasy-ui] #live .arena-group-grid[data-format=team] .arena-group-members[data-members="6"] .arena-hero-art{
+    height:clamp(55px,calc((100dvh - 370px)/4),90px);
+  }
+  [data-fantasy-ui] #live .arena-group-grid[data-format=ffa] .arena-group-members .arena-hero-art{
+    height:clamp(65px,24vw,125px);
+  }
+  [data-fantasy-ui] #live .arena-group-members .arena-hero-caption small{font-size:.58rem}
+}

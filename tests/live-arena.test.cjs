@@ -215,3 +215,47 @@ test('live portraits follow each saved profile, not the side or a shared backdro
   arena.render(host,{...market,recent:[{name:'Carla',selection:'a',amount:5}]},game,{a:saved.a},id=>id);
   assert.match(host.querySelector('.arena-recent').text,/Carla.*5.*Anna/);
 });
+
+
+test('live teams adapt to one, two or three profiles per side, including unequal teams',()=>{
+  const {arena,host}=setup();
+  const members=(side,count)=>Array.from({length:count},(_,i)=>({id:side+i,name:side+' player '+i}));
+  const saved=Object.fromEntries([...members('a',6),...members('b',6)].map((m,i)=>[m.id,{name:'Evocatore '+m.id,archetype:i%2?'custom':'arcano-f',frame:['oro','argento','ossidiana'][i%3]}]));
+  for(const [a,b] of [[1,1],[2,2],[3,3],[1,3],[2,3],[4,6]]){
+    const game={id:'teams',format:'team',sides:[{members:members('a',a),initial:30,life:27},{members:members('b',b),initial:30,life:24}]};
+    arena.render(host,null,game,saved,id=>id);
+    assert.equal(host.querySelectorAll('.arena-hero').length,a+b);
+    const groups=host.querySelectorAll('.arena-group-members');
+    assert.equal(groups[0].dataset.members,String(a));
+    assert.equal(groups[1].dataset.members,String(b));
+    assert.equal(groups[0].style.getPropertyValue('--member-columns'),String(Math.min(3,a)));
+    assert.equal(groups[1].style.getPropertyValue('--member-columns'),String(Math.min(3,b)));
+    assert.match(host.text,new RegExp(a+'v'+b));
+    assert.equal(host.querySelectorAll('.arena-life').length,2);
+    const heroes=host.querySelectorAll('.arena-hero');
+    assert.equal(heroes[0].dataset.frame,'oro');
+    assert.equal(heroes[0].style.getPropertyValue('--frame'),'#d8ad67');
+    assert.equal(heroes[a].dataset.frame,'oro');
+    if(a>=2)assert.equal(heroes[1].dataset.frame,'argento');
+    if(a>=3)assert.equal(heroes[2].dataset.frame,'ossidiana');
+    assert.equal(host.querySelectorAll('.arena-unconfigured').length,0);
+    const root=host.children[0];
+    arena.render(host,null,{...game,sides:[game.sides[0],{...game.sides[1],life:10}]},saved,id=>id);
+    assert.equal(host.children[0],root);
+    assert.match(host.text,/♥ 10 PV/);
+  }
+});
+
+test('free for all keeps three, four or five individual framed profiles and life totals',()=>{
+  const {arena,host}=setup();
+  for(const count of [3,4,5]){
+    const sides=Array.from({length:count},(_,i)=>({members:[{id:'p'+i,name:'Player '+i}],initial:20,life:20-i}));
+    const saved=Object.fromEntries(sides.map(s=>[s.members[0].id,{archetype:'custom',frame:'argento'}]));
+    arena.render(host,null,{id:'ffa',format:'ffa',sides},saved,id=>id);
+    assert.equal(host.querySelector('.arena-group-grid').dataset.format,'ffa');
+    assert.equal(host.querySelector('.arena-group-grid').dataset.sides,String(count));
+    assert.equal(host.querySelectorAll('.arena-hero').length,count);
+    assert.equal(host.querySelectorAll('.arena-life').length,count);
+    for(const hero of host.querySelectorAll('.arena-hero'))assert.equal(hero.dataset.frame,'argento');
+  }
+});
