@@ -181,8 +181,7 @@
     const panel=el('section',undefined,'arena-preview-panel arena-overview');
     const heading=el('header',undefined,'arena-panel-heading');
     const kicker=el('span',game?'PARTITA IN CORSO':'IN PROGRAMMA','arena-kicker');
-    heading.append(kicker,el('h3','Panoramica puntate'),
-      el('p',game?'Segui il sostegno di STS in diretta.':'Scopri dove punta STS.','arena-subtitle'));
+    heading.append(kicker);
     panel.append(heading);
     const stage=el('div',undefined,'arena-stage');
     const heroes=ids.map((id,i)=>portrait(id,names[i],summoners,i,game?.sides[i].life,!!game));
