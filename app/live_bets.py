@@ -75,5 +75,17 @@ def public_market(conn, market, ids, prediction, viewer):
     """, (market,)))
     own = conn.execute("SELECT selection, amount, multiplier, status FROM mana_bets WHERE market=? AND bettor=? AND status!='refunded' ORDER BY id DESC LIMIT 1",
                        (market, viewer)).fetchone()
+    counts = dict(conn.execute("""
+        SELECT selection, COUNT(*) FROM mana_bets WHERE market=? AND status!='refunded'
+        GROUP BY selection
+    """, (market,)))
+    recent = [dict(row) for row in conn.execute("""
+        SELECT b.id, b.selection, b.amount, b.created_at,
+               CASE WHEN ? IS NOT NULL THEN p.name ELSE NULL END AS name
+        FROM mana_bets b LEFT JOIN players p ON p.id=b.bettor
+        WHERE b.market=? AND b.status!='refunded'
+        ORDER BY b.id DESC LIMIT 10
+    """, (viewer, market))]
     return {"id": market, "players": ids, "quotes": quotes, "totals": [totals.get(pid, 0) for pid in ids],
+            "counts": [counts.get(pid, 0) for pid in ids], "recent": recent,
             "own": dict(own) if own else None, "participant": viewer in ids}
