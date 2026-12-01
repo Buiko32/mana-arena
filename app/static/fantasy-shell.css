@@ -68,3 +68,10 @@
 @media(max-width:800px){[data-fantasy-ui] body{background-image:linear-gradient(#100d1bdc,#100d1cef),url('/static/fantasy/arena-mobile.webp');background-attachment:scroll;background-size:cover}[data-fantasy-ui] .arena-page .topbar .main-nav{background:#180f2a;border-top-color:#a37a53}[data-fantasy-ui] .arena-page .topbar .main-nav a{font-size:.65rem;min-height:42px;padding:.3rem .15rem}[data-fantasy-ui] .mobile-nav-icon{margin:0}.fantasy-account{gap:.3rem}.fantasy-mana{font-size:.65rem;padding:.2rem}.fantasy-switch{font-size:.65rem;max-width:110px}.fantasy-summoner img{width:30px;height:30px}}
 @media(max-width:540px){.topbar:has(.fantasy-account){row-gap:.3rem}.fantasy-account{flex:1 1 100%;justify-content:flex-end}.fantasy-summoner span{max-width:15ch}[data-fantasy-ui] #tournament-home>.hero{background-image:linear-gradient(90deg,#100b21b8,#100b2155),url('/static/fantasy/arena-mobile.webp')}[data-fantasy-ui] #tournament-home .hero-copy{max-width:100%}}
 @media(prefers-reduced-motion:reduce){.fantasy-switch input::after{transition:none}}
+
+/* The shared account cluster remains reachable even with no authenticated player. */
+@media(max-width:650px){.topbar:has(.fantasy-account){min-height:64px}.fantasy-account{min-height:32px}.fantasy-switch{max-width:unset}.fantasy-summoner{flex:0 1 auto}}
+[data-fantasy-ui] .life-page:not(:has(#life.life-playing)) .life-side{background:linear-gradient(145deg,#322045,#1a1328);border-color:#9e805b}
+[data-fantasy-ui] .life-page:not(:has(#life.life-playing)) .life-side:nth-child(2n){background:linear-gradient(145deg,#234052,#151d2b);border-color:#71a9ad}
+[data-fantasy-ui] .life-page #life-setup fieldset{border-color:#8b719d}
+[data-fantasy-ui] .topbar .main-nav a[data-live-link]{white-space:nowrap}
