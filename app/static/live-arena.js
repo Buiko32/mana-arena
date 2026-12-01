@@ -41,9 +41,18 @@
     const count = Math.min(20, 3 + Math.ceil(Math.sqrt(delta)));
     const tray = host.querySelector('.arena-particles');
     if (!tray) return;
+    const target = host.querySelectorAll('.arena-hero')[index];
+    if (!target) return;
+    const stage = tray.getBoundingClientRect();
+    const hero = target.getBoundingClientRect();
+    const dx = hero.left + hero.width / 2 - (stage.left + stage.width / 2);
+    const dy = hero.top + hero.height * .45 - (stage.bottom - stage.height * .03);
     for (let i=0;i<count;i++) {
       const gem = el('span', undefined, 'arena-gem');
-      gem.style.setProperty('--target', index === 0 ? '-1' : '1');
+      gem.style.setProperty('--end-x', dx + 'px');
+      gem.style.setProperty('--end-y', dy + 'px');
+      gem.style.setProperty('--mid-x', dx * .45 + 'px');
+      gem.style.setProperty('--mid-y', dy * .7 - 20 + 'px');
       gem.style.setProperty('--spread', (i % 5 - 2) * 11 + 'px');
       gem.style.setProperty('--delay', (i * 34) + 'ms');
       gem.style.setProperty('--energy', host.querySelectorAll('.arena-hero')[index]?.style.getPropertyValue('--energy') || themes.viola);
@@ -62,7 +71,7 @@
     const total = totals[0]+totals[1];
     const pct = total ? Math.round(totals[0]*100/total) : 0;
     const percentages = total ? [pct,100-pct] : [0,0];
-    const key = JSON.stringify([market.id,ids,totals,counts,market.recent,ids.map(id=>summoners?.[id]),game?.sides.map(s=>s.life),stale,names]);
+    const key = JSON.stringify([market.id,ids,totals,counts,market.recent,ids.map(id=>summoners?.[id]),game?.sides.map(s=>s.life),game?.prediction,stale,names]);
     if (host.dataset.key === key) return;
     host.dataset.key = key;
     const previous = memory.get(market.id);
@@ -103,6 +112,7 @@
       bar.append(part);
     });
     panel.append(stats,bar);
+    if (game?.prediction) panel.append(el('p', 'Stima di vittoria (distinta dalle puntate): ' + names.map((name,i)=>name+' '+game.prediction[i]+'%').join(' · '), 'arena-stale'));
     const leader=totals[0]===totals[1]?null:totals[0]>totals[1]?0:1;
     panel.append(el('p',!total?'Nessuna puntata registrata':leader===null?'Sostegno in equilibrio':'La community sostiene '+names[leader], 'arena-community'));
     if (stale) panel.append(el('p','Dati non aggiornati · ultimo valore ricevuto','arena-stale'));
