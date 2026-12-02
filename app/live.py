@@ -345,7 +345,7 @@ def live_markets(request: Request, response: Response):
             ORDER BY b.id DESC
         """, (viewer, viewer))]
         summoners = {row["player_id"]: dict(row) for row in conn.execute("""
-            SELECT s.player_id, s.name, s.archetype, s.theme, s.frame, s.hair, s.eyes, s.robe, s.scarf
+            SELECT s.player_id, p.name, s.archetype, s.theme, s.frame, s.hair, s.eyes, s.robe, s.scarf
             FROM player_summoners s JOIN players p ON p.id=s.player_id WHERE p.active=1
         """)}
         return {"active": active, "scheduled": scheduled, "tickets": tickets, "summoners": summoners,
@@ -354,7 +354,6 @@ def live_markets(request: Request, response: Response):
 
 
 class SummonerSettings(BaseModel):
-    name: str = Field(default="", max_length=40)
     archetype: Literal["arcano", "custode", "ombra", "elementale", "arcano-m", "custode-m", "arcano-f", "elementale-f", "custom"] = "arcano"
     theme: Literal["viola", "turchese", "rosso", "oro", "verde"] = "viola"
     frame: Literal["oro", "argento", "ossidiana"] = "oro"
@@ -373,11 +372,11 @@ def current_summoner(request: Request, response: Response):
             return {"viewer": None}
         pid = session["player_id"]
         player = conn.execute("SELECT name FROM players WHERE id=?", (pid,)).fetchone()
-        saved = conn.execute("SELECT name,archetype,theme,frame,hair,eyes,robe,scarf FROM player_summoners WHERE player_id=?", (pid,)).fetchone()
+        saved = conn.execute("SELECT archetype,theme,frame,hair,eyes,robe,scarf FROM player_summoners WHERE player_id=?", (pid,)).fetchone()
         ranking = {row["id"]: row for row in global_elo_from_db(conn, include_movement=True)}
         return {"viewer": {"id": pid, "name": player["name"], "csrf": session["csrf"],
                            "balance": ranking.get(pid, {}).get("mana_fragments", 0)},
-                "summoner": dict(saved) if saved else None}
+                "summoner": {"name": player["name"], **dict(saved)} if saved else None}
 
 
 @router.put("/api/player/summoner")
@@ -387,7 +386,7 @@ def save_summoner(settings: SummonerSettings, request: Request):
         if not session or not secrets.compare_digest(request.headers.get("X-Player-CSRF", ""), session["csrf"]):
             raise HTTPException(403, "Accedi per personalizzare il tuo evocatore.")
         values = settings.model_dump()
-        values["name"] = values["name"].strip()
+        values["name"] = conn.execute("SELECT name FROM players WHERE id=?", (session["player_id"],)).fetchone()["name"]
         conn.execute("""
             INSERT INTO player_summoners(player_id,name,archetype,theme,frame,hair,eyes,robe,scarf)
             VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(player_id) DO UPDATE SET

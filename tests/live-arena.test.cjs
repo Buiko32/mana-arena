@@ -55,7 +55,7 @@ test('pre-live, zero totals, stale updates and reduced motion are safe',()=>{
   assert.match(host.text,/Nessuna puntata registrata/);
   assert.equal(host.querySelector('.arena-recent').open,false);
   arena.render(host,market,game,{b:{name:'Arcanis',archetype:'ombra',theme:'verde',frame:'argento'}},id=>id,true);
-  assert.match(host.text,/Arcanis/);
+  assert.doesNotMatch(host.text,/Arcanis|Signore delle ombre/);
   assert.match(host.text,/Dati non aggiornati/);
   assert.equal(host.querySelectorAll('.arena-gem').length,0);
   arena.render(host,market,game,{},id=>id);
@@ -205,9 +205,11 @@ test('live portraits follow each saved profile, not the side or a shared backdro
   const heroes=host.querySelectorAll('.arena-hero');
   assert.equal(heroes[0].dataset.archetype,'elementale-f');
   assert.equal(heroes[0].querySelector('.arena-hero-art').children[0].src,'/static/fantasy/elementale-f.webp');
-  assert.match(heroes[0].text,/Bruno.*Ember/);
+  assert.match(heroes[0].text,/Bruno/);
+  assert.doesNotMatch(heroes[0].text,/Ember|Elementalista/);
   assert.equal(heroes[1].querySelector('.summoner-stack').children.at(-1).dataset.layer,'hair-braided');
-  assert.match(heroes[1].text,/Anna.*Astra/);
+  assert.match(heroes[1].text,/Anna/);
+  assert.doesNotMatch(heroes[1].text,/Astra|Evocatore personalizzato/);
   assert.equal(host.querySelectorAll('.arena-unconfigured').length,0);
   arena.render(host,market,game,{a:saved.a},id=>id);
   assert.equal(host.querySelectorAll('.arena-unconfigured').length,1);

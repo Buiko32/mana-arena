@@ -58,7 +58,7 @@
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   function settings(id, summoners, index=0) {
     const saved = summoners?.[id] || {};
-    return {name: saved.name || '', archetype: Object.hasOwn(archetypes,saved.archetype) ? saved.archetype : index ? 'custode-m' : 'arcano-m',
+    return {archetype: Object.hasOwn(archetypes,saved.archetype) ? saved.archetype : index ? 'custode-m' : 'arcano-m',
       theme: Object.hasOwn(themes,saved.theme) ? saved.theme : index ? 'turchese' : 'viola', frame: Object.hasOwn(frames,saved.frame) ? saved.frame : 'oro', ...layerSettings(saved)};
   }
   function portrait(id, name, summoners, index, life, live=false, betTarget=false) {
@@ -82,7 +82,7 @@
     const emblem = el('span', undefined, 'arena-hero-emblem');
     emblem.setAttribute('aria-hidden', 'true');
     const identity = el('div', undefined, 'arena-hero-identity');
-    const displayName=el('strong',live ? name : s.name || name);
+    const displayName=el('strong',name);
     if(betTarget){
       const button=el('button',undefined,'arena-bet-target');
       button.type='button';
@@ -93,7 +93,7 @@
       button.append(displayName,quote);
       identity.append(button);
     }else identity.append(displayName);
-    identity.append(el('small', live ? (configured ? s.name || archetypes[s.archetype] : 'Non personalizzato') : s.name ? name + ' · ' + archetypes[s.archetype] : archetypes[s.archetype]));
+    if(!live&&!betTarget)identity.append(el('small',archetypes[s.archetype]));
     caption.append(emblem, identity);
     if (Number.isFinite(life)) {
       const meter=el('div',undefined,'arena-vitality');

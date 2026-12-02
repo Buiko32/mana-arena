@@ -133,11 +133,15 @@ def test_scheduled_bet_survives_live_transition_and_settles(client):
     own_profile = client.get("/api/player/summoner")
     assert own_profile.status_code == 200
     assert own_profile.json()["viewer"]["id"] == spectator
-    assert own_profile.json()["summoner"] == custom
+    canonical = {**custom, "name": own_profile.json()["viewer"]["name"]}
+    assert own_profile.json()["summoner"] == canonical
+    with client.app.state.db.transaction() as conn:
+        conn.execute("UPDATE player_summoners SET name='Vecchio evocatore' WHERE player_id=?", (spectator,))
+    assert client.get("/api/player/summoner").json()["summoner"] == canonical
     assert own_profile.headers["Cache-Control"] == "private, no-store"
     sign_in(first)
     summoners = client.get("/api/public/live-markets").json()["summoners"]
-    assert summoners[spectator] == {"player_id": spectator, **custom}
+    assert summoners[spectator] == {"player_id": spectator, **canonical}
     assert first not in summoners
     sign_in(spectator)
     assert live["active"][live_id]["own"]["multiplier"] == payload["multiplier"]

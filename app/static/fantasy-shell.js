@@ -67,9 +67,7 @@
     const heading=el('h3','Personalizza evocatore');heading.id='arena-summoner-title';
     const form=el('form'), sample=el('div',undefined,'fantasy-editor-preview');
     const fields=el('div',undefined,'summoner-editor-fields');
-    const label=el('label','Nome evocatore'), name=el('input');
-    name.maxLength=40;name.value=saved.name;name.placeholder=viewer.name;
-    label.append(name);fields.append(label);form.append(sample,fields);
+    form.append(sample,fields);
     function choice(label,options,value) {
       const field=el('label',label), select=el('select');
       for(const [id,title] of Object.entries(options)){const option=el('option',title);option.value=id;select.append(option);}
@@ -105,7 +103,7 @@
     fields.append(modular);
     const theme=choice('Colore energia',Object.fromEntries(Object.keys(arena().themes).map(v=>[v,v])),saved.theme);
     const frame=choice('Cornice',Object.fromEntries(Object.keys(arena().frames).map(v=>[v,v])),saved.frame);
-    const values=()=>({name:name.value,archetype:archetype.value,theme:theme.value,frame:frame.value,
+    const values=()=>({archetype:archetype.value,theme:theme.value,frame:frame.value,
       ...Object.fromEntries(Object.entries(layerInputs).map(([key,inputs])=>[key,inputs.find(input=>input.checked)?.value||saved[key]]))});
     const draw=()=>{
       modular.hidden=archetype.value!=='custom';
