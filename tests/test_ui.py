@@ -73,7 +73,7 @@ def test_public_and_admin_entry_points_are_labeled_and_keyboard_friendly(tmp_pat
     assert 'id="tournament-list"' in page
     assert 'Esplora i tornei' not in page
     assert 'id="arena-mascot"' not in page
-    assert 'id="fantasy-mana" class="fantasy-mana" hidden><span class="visually-hidden"></span>' in page
+    assert 'id="fantasy-mana-amount" aria-hidden="true"></span>' in page.split('</header>', 1)[0]
     assert "Il tavolo è" not in page
     assert "La strategia incontra" not in page
     assert "prefers-reduced-motion" in client.get("/static/style.css").text
@@ -237,6 +237,7 @@ def test_offline_counter_caches_only_its_own_versioned_shell(tmp_path):
         raster_assets.add("/static/fantasy/summoner-layers.webp")
         assert {url.split("?", 1)[0] for url in urls} == scripts_and_styles
         assert 'id="arena-summoner-open"' not in shell.text
+        assert 'id="fantasy-mana-amount" aria-hidden="true"></span>' in shell.text.split('</header>', 1)[0]
         cached = json.loads(re.search(r"const assets = (\[.*?\]);", worker.text).group(1))
         assert set(cached) == {url for url in urls if "?v=" in url} | raster_assets
         assert {url.split("?", 1)[0] for url in cached} == scripts_and_styles | raster_assets

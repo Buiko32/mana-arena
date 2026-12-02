@@ -21,11 +21,7 @@
         const label=amount+' frammenti';
         mana.firstElementChild.textContent=label;
         mana.title=label;
-        const visibleAmount=get('fantasy-mana-amount');
-        if(visibleAmount){
-          visibleAmount.hidden=!ownProfile;
-          visibleAmount.textContent=amount;
-        }
+        get('fantasy-mana-amount').textContent=amount;
       }
     }
     if(!ownProfile || !enabled)return;
