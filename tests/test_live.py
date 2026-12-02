@@ -47,6 +47,7 @@ def test_scheduled_bet_survives_live_transition_and_settles(client):
     assert start(client, tid, headers).status_code == 200
     assert client.post(f"/api/admin/tournaments/{tid}/rounds/next", json={}, headers=headers).status_code == 200
     market = client.get("/api/public/live-markets").json()["scheduled"][0]
+    assert market["tournament_name"] and market["round"] == 1
     first, second = market["players"]
     spectator = next(person["id"] for person in people if person["id"] not in market["players"])
     with client.app.state.db.transaction() as conn:
@@ -96,6 +97,9 @@ def test_scheduled_bet_survives_live_transition_and_settles(client):
     game = {"format": "duel", "kind": "tournament", "tournament_id": tid, "match_id": match_id, "sides": sides}
     live_path = f"/api/life/live/{live_id}"
     assert client.put(live_path, json=game, headers={"X-Mana-Live": "1"}).status_code == 204
+    live_game = client.get("/api/public/live").json()[0]
+    assert live_game["tournament_name"] == market["tournament_name"]
+    assert live_game["round"] == market["round"]
     support_path = live_path + "/support"
     support_headers = {"X-Mana-Live": "1"}
     assert client.get(support_path).status_code == 403

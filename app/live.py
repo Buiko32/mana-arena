@@ -116,11 +116,20 @@ def live_games(request: Request, response: Response):
     with live.lock:
         live.prune()
         live.watch(request)
-        return [
+        games = [
             {"id": key, **entry.snapshot.model_dump(),
              "prediction": estimate(entry.snapshot, entry.strength), "spectators": live.audience(key)}
             for key, entry in live.entries.items()
         ]
+    tournament_games = [game for game in games if game["kind"] == "tournament"
+                        and game["tournament_id"] and game["match_id"]]
+    if tournament_games:
+        with request.app.state.db.transaction() as conn:
+            for game in tournament_games:
+                match = tournament_market(conn, game["tournament_id"], game["match_id"])
+                if match:
+                    game.update(tournament_name=match["tournament_name"], round=match["round"])
+    return games
 
 
 @router.put("/api/life/live/{game_id}", status_code=204)
@@ -312,7 +321,9 @@ def live_markets(request: Request, response: Response):
             if row["id"] in started:
                 continue
             market = public_market(conn, market_id, ids, prediction(duel_strength(ids, evidence)), viewer)
-            market["title"] = f'{json.loads(row["config_json"])["name"]} · Turno {row["round_no"]}'
+            market["tournament_name"] = json.loads(row["config_json"])["name"]
+            market["round"] = row["round_no"]
+            market["title"] = f'{market["tournament_name"]} · Turno {market["round"]}'
             market["names"] = [ranking[pid]["name"] for pid in ids]
             scheduled.append(market)
         tickets = [dict(row) for row in conn.execute("""

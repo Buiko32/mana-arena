@@ -208,10 +208,10 @@
 [data-fantasy-ui] #live #live-games > .arena-enhanced {
   display:flex;flex-direction:column;gap:.3rem;width:min(100%,760px);justify-self:center;min-width:0;
 }
-[data-fantasy-ui] #live #live-games > .arena-enhanced > .live-card-heading{
+[data-fantasy-ui] #live #live-games > .arena-enhanced > .live-card-heading:not(.live-tournament-heading){
   position:absolute;width:1px;height:1px;padding:0;margin:0;border:0;overflow:hidden;clip-path:inset(50%);
 }
-[data-fantasy-ui] #live #live-games > .arena-enhanced > .live-card-heading:focus-visible{
+[data-fantasy-ui] #live #live-games > .arena-enhanced > .live-card-heading:not(.live-tournament-heading):focus-visible{
   position:static;width:auto;height:auto;clip-path:none;
 }
 [data-fantasy-ui] #live #live-games > .arena-enhanced:only-child > .live-open{
@@ -445,3 +445,6 @@
   font-weight:750;font-variant-numeric:tabular-nums;line-height:1.1;
 }
 #live[data-arena-preview] .arena-hero-quote[hidden]{display:none}
+
+#live .live-tournament-heading{display:flex;align-items:center;gap:.45rem .7rem;flex-wrap:wrap}
+#live .live-round{display:inline-block;padding:.15rem .5rem;border:1px solid #ffc767;border-radius:.4rem;background:#ffc767;color:#2c1a08;font-size:.75rem;font-weight:700;white-space:nowrap}

@@ -41,7 +41,6 @@
     return node;
   }
 
-  const label = game => `${game.kind === 'tournament' ? 'Torneo' : 'Amichevole'} · ${labels[game.format]}`;
   let players = new Map();
   fetch('/api/public/ranking').then(response => response.ok ? response.json() : [])
     .then(rows => {
@@ -73,11 +72,25 @@
     return row;
   }
 
+  function appendTournamentHeading(heading, name, round) {
+    const trophy = element('span', '🏆');
+    trophy.setAttribute('aria-hidden', 'true');
+    const title = element('span');
+    title.append(trophy, document.createTextNode(' ' + name));
+    heading.append(title);
+    if (Number.isInteger(round)) heading.append(element('span', `Turno ${round}`, 'live-round'));
+    heading.classList.add('live-tournament-heading');
+  }
+
   function gameHeading(game, tag) {
     const heading = element(tag, undefined, 'live-card-heading');
     heading.tabIndex = -1;
-    heading.append(element('span', game.format === 'duel' ? 'Duello in corso' : 'In corso', 'live-in-progress'),
-      element('span', label(game)));
+    if (game.kind === 'tournament') {
+      appendTournamentHeading(heading, game.tournament_name || 'Torneo', game.round);
+    } else {
+      heading.append(element('span', game.format === 'duel' ? 'Duello in corso' : 'In corso', 'live-in-progress'),
+        element('span', `Amichevole · ${labels[game.format]}`));
+    }
     return heading;
   }
 
@@ -171,8 +184,8 @@
     back.hidden = !id;
     const game = games?.find(item => encodeURIComponent(item.id) === id);
     const visible = id ? (game ? [game] : []) : (games || []);
-    const nextLayout = JSON.stringify([id, visible.map(({id, kind, format, sides}) => ({
-      id, kind, format, sides: sides.map(({members, initial}) => ({members, initial}))
+    const nextLayout = JSON.stringify([id, visible.map(({id, kind, format, tournament_name, round, sides}) => ({
+      id, kind, format, tournament_name, round, sides: sides.map(({members, initial}) => ({members, initial}))
     }))]);
     const message = unavailable ? (visible.length ? 'Aggiornamento interrotto. Ultimi valori ricevuti.' : 'Aggiornamento live non disponibile.')
       : !games ? 'Caricamento partite…'
@@ -337,12 +350,19 @@
     const key = JSON.stringify([previewEnabled, available, bets, bets.map(bet => stages.get(bet.market)), !!markets?.viewer, markets?.viewer?.balance >= 5, previewEnabled ? markets?.summoners : null, marketsUnavailable]);
     if (key === marketLayout) return;
     marketLayout = key;
+    const expanded = new Set([...upcoming.querySelectorAll('.arena-recent[open]')]
+      .map(details => details.closest('[data-live-market]')?.dataset.liveMarket));
     upcoming.replaceChildren(...available.map(market => {
       const card = element('article', undefined, 'history-match live-upcoming-card');
-      card.append(element('h4', market.title, 'live-card-heading'));
+      const heading = element('h4', undefined, 'live-card-heading');
+      if (market.tournament_name) appendTournamentHeading(heading, market.tournament_name, market.round);
+      else heading.textContent = market.title;
+      card.append(heading);
       if (previewEnabled) {
         const host = element('div', undefined, 'arena-preview-host');
         arena.render(host, market, null, markets?.summoners, playerName, marketsUnavailable, marketsUnavailable, arenaBetting(market));
+        const recent = host.querySelector('.arena-recent');
+        if (recent) recent.open = expanded.has(market.id);
         card.classList.add('arena-enhanced');
         card.append(host);
       }

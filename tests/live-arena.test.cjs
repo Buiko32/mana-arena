@@ -53,6 +53,7 @@ test('pre-live, zero totals, stale updates and reduced motion are safe',()=>{
   const {arena,host}=setup(true);
   arena.render(host,{...market,totals:[0,0],counts:[0,0]},null,{},id=>id);
   assert.match(host.text,/Nessuna puntata registrata/);
+  assert.equal(host.querySelector('.arena-recent').open,false);
   arena.render(host,market,game,{b:{name:'Arcanis',archetype:'ombra',theme:'verde',frame:'argento'}},id=>id,true);
   assert.match(host.text,/Arcanis/);
   assert.match(host.text,/Dati non aggiornati/);
@@ -97,7 +98,8 @@ test('live view has one compact panel and independent male and female raster opt
   assert.equal(host.querySelectorAll('.arena-hero').length,2);
   assert.equal(host.querySelector('.arena-recent').open,false);
   assert.ok(host.querySelector('.arena-battle'));
-  assert.match(host.text,/Frammenti in gioco/);
+  assert.match(host.text,/Frammenti scommessi/);
+  assert.doesNotMatch(host.text,/puntat[ae] total[ei]/);
   arena.render(host,market,null,{},id=>id);
   assert.equal(host.querySelector('.arena-battle'),null);
 });
@@ -297,6 +299,7 @@ test('direct betting quotes follow player IDs and update without replacing live 
   arena.render(host,quoted,game,{},id=>id,false,false,betting);
   choices=host.querySelectorAll('.arena-bet-target');
   assert.match(choices[0].text,/Bruno.*2,20×/);
+  assert.equal(choices[0].querySelector('.arena-hero-quote').textContent,'2,20×');
   assert.match(choices[1].text,/Anna.*1,80×/);
   choices[0].onclick();
   assert.equal(calls[1][1],'b');
@@ -306,7 +309,7 @@ test('direct betting quotes follow player IDs and update without replacing live 
   arena.render(host,quoted,game,{},id=>id,false,true,betting);
   assert.equal(choices[0].disabled,true);
   assert.equal(choices[0].onclick,null);
-  assert.match(choices[0].text,/Quota —/);
+  assert.equal(choices[0].querySelector('.arena-hero-quote').textContent,'—');
   arena.render(host,{...quoted,betting_open:false},game,{},id=>id,false,false,betting);
   assert.equal(choices[0].disabled,true);
   arena.render(host,quoted,game,{},id=>id,false,false,{...betting,enabled:false});

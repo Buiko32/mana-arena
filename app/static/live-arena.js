@@ -214,8 +214,8 @@
     const poolAmount=el('strong',undefined,'arena-pool-value');
     const crystal=el('img',undefined,'arena-pool-crystal');crystal.src='/static/live-art/fragment.webp';crystal.alt='';
     const poolValue=el('span',undefined,'arena-pool-number');
-    const poolCount=el('small');poolAmount.append(crystal,poolValue);
-    summary.append(el('span','Frammenti in gioco'),poolAmount,poolCount);panel.append(summary);
+    const poolStatus=el('small');poolAmount.append(crystal,poolValue);
+    summary.append(el('span','Frammenti scommessi'),poolAmount,poolStatus);panel.append(summary);
     const stats=el('div',undefined,'arena-distribution'),bar=el('div',undefined,'arena-distribution-bar');
     bar.setAttribute('role','img');
     const statNodes=ids.map((id,i)=>{
@@ -228,7 +228,7 @@
     const predictionText=el('p',undefined,'arena-stale arena-prediction');
     const communityText=el('p',undefined,'arena-community'),staleText=el('p','Dati non aggiornati · ultimo valore ricevuto','arena-stale');
     panel.append(stats,bar,predictionText,communityText,staleText);
-    const recent=el('details',undefined,'arena-recent');recent.open=!game;
+    const recent=el('details',undefined,'arena-recent');
     const rows=el('ul');recent.append(el('summary','Ultime puntate'),rows);
     panel.append(recent);
     let root=panel, badge, marketStatus, audience;
@@ -247,7 +247,7 @@
       battle.append(support);
       root=battle;
     }
-    return {root,heroes,choices,poolValue,poolCount,bar,statNodes,predictionText,communityText,staleText,recent,rows,badge,marketStatus,audience,life:[],recentKey:null,totalsKey:null};
+    return {root,heroes,choices,poolValue,poolStatus,bar,statNodes,predictionText,communityText,staleText,recent,rows,badge,marketStatus,audience,life:[],recentKey:null,totalsKey:null};
   }
   function renderGroup(host, game, summoners, stale) {
     const structure=JSON.stringify(['group',game.id,game.format,game.sides.map((side,i)=>side.members.map(member=>[member.id,member.name,!!summoners?.[member.id],settings(member.id,summoners,i%2)]))]);
@@ -314,7 +314,7 @@
     const structure=JSON.stringify([!!game,game?.id||market?.id,ids,names,ids.map((id,i)=>[!!summoners?.[id],settings(id,summoners,i)])]);
     let scene=scenes.get(host);
     if(!scene||scene.structure!==structure||host.children[0]!==scene.root){
-      const open=scene?.recent?.open??!game;
+      const open=scene?.recent?.open??false;
       scene=createScene(ids,names,game,summoners);scene.structure=structure;scene.recent.open=open;
       scenes.set(host,scene);host.replaceChildren(scene.root);
     }
@@ -325,7 +325,7 @@
       const formatted=Number.isFinite(value)?(value/100).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})+'×':'—';
       const enabled=hasMarket&&!stale&&!marketStale&&market.betting_open!==false&&Number.isFinite(value)&&!!betting?.enabled;
       quote.hidden=!hasMarket;
-      quote.textContent=hasMarket?'Quota '+formatted:'';
+      quote.textContent=hasMarket?formatted:'';
       button.disabled=!enabled;
       if(hasMarket)button.dataset.betMarket='';
       else delete button.dataset.betMarket;
@@ -359,7 +359,8 @@
     if(scene.totalsKey!==totalsKey){
       scene.totalsKey=totalsKey;
       scene.poolValue.textContent=hasMarket?number(total):'—';
-      scene.poolCount.textContent=hasMarket?number(counts[0]+counts[1])+((counts[0]+counts[1])===1?' puntata totale':' puntate totali'):'Puntate non disponibili per questo incontro';
+      scene.poolStatus.hidden=hasMarket;
+      scene.poolStatus.textContent=hasMarket?'':'Puntate non disponibili per questo incontro';
       scene.bar.setAttribute('aria-label',hasMarket?names.map((name,i)=>name+' '+percentages[i]+'%').join(', '):'Puntate non disponibili');
       scene.statNodes.forEach(({pct,detail,part,color},i)=>{
         pct.textContent=hasMarket?percentages[i]+'%':'—';
