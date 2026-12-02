@@ -9,23 +9,33 @@
   const get = id => document.getElementById(id);
   const arena = () => window.ManaLiveArena;
   function paint() {
-    const button=get('arena-summoner-open'), avatar=get('fantasy-summoner-avatar'), name=get('fantasy-summoner-name'), mana=get('fantasy-mana');
-    if (!button || !mana) return;
+    const button=get('arena-summoner-open'), mana=get('fantasy-mana');
     const viewer=profile?.viewer;
-    button.hidden=!viewer;
-    mana.hidden=!viewer || !enabled;
-    if(!viewer) return;
+    const viewedId=location.pathname.split('/')[2];
+    const ownProfile=!!button && !!viewer && (!viewedId || viewedId===encodeURIComponent(viewer.id));
+    if(button)button.hidden=!enabled || !ownProfile;
+    if(mana){
+      mana.hidden=!viewer || !enabled;
+      if(viewer){
+        const amount=new Intl.NumberFormat('it-IT').format(viewer.balance ?? 0);
+        const label=amount+' frammenti';
+        mana.firstElementChild.textContent=label;
+        mana.title=label;
+        const visibleAmount=get('fantasy-mana-amount');
+        if(visibleAmount){
+          visibleAmount.hidden=!ownProfile;
+          visibleAmount.textContent=amount;
+        }
+      }
+    }
+    if(!ownProfile || !enabled)return;
+    const avatar=get('fantasy-summoner-avatar');
     const settings=arena().settings(viewer.id,{[viewer.id]:profile.summoner});
-    name.textContent=settings.name||viewer.name||'Evocatore';
     const artKey=JSON.stringify(settings);
     if(avatar.dataset.artKey!==artKey){
       const art=arena().avatarArt(settings);art.id='fantasy-summoner-avatar';
       art.classList.add('fantasy-avatar-art');art.dataset.artKey=artKey;avatar.replaceWith(art);
     }
-    const balance=new Intl.NumberFormat('it-IT').format(viewer.balance||0)+' frammenti';
-    mana.firstElementChild.textContent=balance;
-    mana.title=balance;
-    button.title='Personalizza il tuo evocatore';
   }
   async function load() {
     const seq=++generation;
@@ -56,7 +66,7 @@
   }
   function editor() {
     const viewer=profile?.viewer, dialog=get('arena-summoner-dialog');
-    if(!viewer||!dialog||dialog.open)return;
+    if(!viewer||!dialog||dialog.open||get('arena-summoner-open').hidden)return;
     const saved=arena().settings(viewer.id,{[viewer.id]:profile.summoner || {archetype:'custom'}});
     const heading=el('h3','Personalizza evocatore');heading.id='arena-summoner-title';
     const form=el('form'), sample=el('div',undefined,'fantasy-editor-preview');
