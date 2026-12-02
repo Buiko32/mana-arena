@@ -114,7 +114,14 @@
         <span class="weekly-missions-count" aria-label="${completed} missioni completate su ${assigned.length}">${completed} di ${assigned.length} completate</span>
         <span class="weekly-missions-chevron" aria-hidden="true"></span>
       </summary>
-      <ul>${missions.map(mission => `<li class="weekly-mission${mission.completed ? ' is-complete' : ''}">
+      <ul>${missions.map(mission => {
+        const reward = `<span class="mana-balance" aria-label="${mission.reward} frammenti di mana"><span class="mana-fragment-icon" aria-hidden="true"></span>+${mission.reward}</span>`;
+        const arcane = mission.key === 'win_5';
+        const defeated = (mission.defeated_opponents || []).map(player => `
+          <span class="weekly-defeated-player" title="${esc(player.name)}" role="img" aria-label="${esc(player.name)}, sconfitto">
+            ${window.renderPlayerAvatar(player)}<span class="weekly-defeated-cross" aria-hidden="true">×</span>
+          </span>`).join('');
+        return `<li class="weekly-mission${mission.completed ? ' is-complete' : ''}">
         <span class="weekly-trophy ${esc(mission.tier)}" aria-hidden="true">🏆</span>
         <div class="weekly-mission-content">
           <strong>${esc(mission.title)}</strong>
@@ -122,11 +129,16 @@
           <div class="weekly-mission-progress">
             <progress aria-label="${esc(mission.title)}" value="${mission.progress}" max="${mission.target}"></progress>
             <span>${mission.progress}/${mission.target}</span>
-            <span class="mana-balance" aria-label="${mission.reward} frammenti di mana"><span class="mana-fragment-icon" aria-hidden="true"></span>+${mission.reward}</span>
+            ${arcane ? '' : reward}
             ${mission.completed ? '<span class="weekly-check" role="img" aria-label="Completata">✓</span>' : ''}
           </div>
         </div>
-      </li>`).join('')}</ul>
+        ${arcane ? `<div class="weekly-mission-reward">
+          ${defeated ? `<div class="weekly-defeated-players">${defeated}</div>` : ''}
+          ${reward}
+        </div>` : ''}
+      </li>`;
+      }).join('')}</ul>
     </details>`;
   }
 

@@ -84,7 +84,7 @@ class Progress:
     wins: int = 0
     days: set = field(default_factory=set)
     opponents: set = field(default_factory=set)
-    defeated: set = field(default_factory=set)
+    defeated: dict[str, None] = field(default_factory=dict)
     milestones: set = field(default_factory=set)
 
     def value(self, key):
@@ -120,7 +120,7 @@ class WeeklyMissions:
         progress.opponents.update(opponents)
         progress.wins += int(won)
         if won:
-            progress.defeated.update(opponents)
+            progress.defeated.update(dict.fromkeys(sorted(opponents)))
         milestones = {'first': first != player_id and first in opponents,
                       'last': last != player_id and last in opponents, 'tournament': tournament,
                       'team': team and won, 'podium': podium}
@@ -145,6 +145,9 @@ class WeeklyMissions:
              'tier': 'gold' if m.reward >= 20 else 'silver' if m.reward >= 10 else 'bronze'}
             for m in assigned_missions(player_id, week)
         ]
+        for mission in missions:
+            if mission['key'] == 'win_5':
+                mission['defeated_ids'] = list(progress.defeated)[:mission['target']]
         if week >= EXPANDED_POOL_START:
             completed = sum(m['completed'] for m in missions)
             missions.append({

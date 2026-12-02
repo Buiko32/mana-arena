@@ -55,6 +55,9 @@ def test_fifth_match_includes_both_missions_in_summary_and_balance(tmp_path, mon
 
         for number in range(4):
             finish(number)
+        profile = player_statistics(conn, player_id)
+        mission = next(m for m in profile['weekly_missions'] if m['key'] == 'win_5')
+        assert [p['name'] for p in mission['defeated_opponents']] == opponents[:4]
         before = elo_snapshot(conn, [player_id])
         finish(4)
         result, = elo_changes(conn, before)
@@ -64,6 +67,8 @@ def test_fifth_match_includes_both_missions_in_summary_and_balance(tmp_path, mon
         profile = player_statistics(conn, player_id)
         assert profile['player']['mana_fragments'] == ranking[player_id]['mana_fragments'] == result['mana_fragments']
         assert {m['key'] for m in profile['weekly_missions'] if m['completed']} >= {'play_5', 'win_5'}
+        mission = next(m for m in profile['weekly_missions'] if m['key'] == 'win_5')
+        assert [p['name'] for p in mission['defeated_opponents']] == opponents
 
 def test_platinum_starts_with_expanded_pool_and_rewards_once():
     now = datetime(2026, 12, 7, 12, tzinfo=timezone.utc)

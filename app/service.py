@@ -435,9 +435,16 @@ def player_statistics(conn, player_id):
     rows = calculate_global_elo(players, matches, before_game=fragments.before_game, on_game=after_game)
     active = [row for row in rows if row['active']]
     rank, player = next((rank, row) for rank, row in enumerate(active, 1) if row['id'] == player_id)
+    missions = fragments.weekly.current(player_id)
+    players_by_id = {row['id']: row for row in players}
+    for mission in missions:
+        if mission['key'] == 'win_5':
+            mission['defeated_opponents'] = [
+                opponent_profile(players_by_id[pid]) for pid in mission.pop('defeated_ids')
+            ]
     return {
         'player': {**player, 'rank': rank, 'mana_fragments': fragments.balance(player_id)},
-        'weekly_missions': fragments.weekly.current(player_id),
+        'weekly_missions': missions,
         'history': history,
         'placement': {
             'played': player['matches'], 'total': ELO_PLACEMENT_MATCHES,

@@ -712,7 +712,13 @@ footer{border-color:var(--line);color:var(--muted)}.brand-mini,footer a{color:va
 .profile-key-metrics .mana-spend-note{order:2;color:var(--muted);font-size:.7rem;font-weight:400;margin-top:.25rem}
 .profile-magic-mark{width:1.15rem;height:1.5rem;color:#ffad72;flex:none}
 .player-profile-page .weekly-missions-count{border:0;padding:0;text-align:end}
-.player-profile-page .weekly-mission-progress .mana-balance{min-width:3.25rem;justify-content:flex-end;color:var(--amber-bright);font-size:1rem;font-weight:750}
+.player-profile-page .weekly-mission .mana-balance{min-width:3.25rem;justify-content:flex-end;color:var(--amber-bright);font-size:1rem;font-weight:750}
+.weekly-mission-reward{display:grid;align-self:stretch;grid-template-rows:1fr auto;justify-items:end;gap:.35rem;max-width:45%;margin-inline-start:auto}
+.weekly-mission-reward>.mana-balance{grid-row:2}
+.weekly-defeated-players{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.2rem}
+.weekly-defeated-player{position:relative;display:grid;place-items:center}
+.weekly-defeated-player .avatar{width:24px;height:24px}
+.weekly-defeated-cross{position:absolute;inset:0;display:grid;place-items:center;color:#ff545a;font-size:1.5rem;font-weight:900;line-height:1;text-shadow:0 1px 2px #19060b,0 0 3px #19060b}
 .profile-recent{margin:1.5rem 0}
 .profile-recent h2{color:#ffe4cb}
 .profile-recent-matches{padding:0;margin:0;list-style:none}
