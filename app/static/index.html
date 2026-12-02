@@ -45,23 +45,16 @@
       <a href="#admin-view" data-view-link="admin"><svg class="mobile-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14M8 4v4m8 2v4m-6 2v4"/></svg>Organizza</a>
     </nav>
     <div class="session-area" id="session-area"><label class="visually-hidden" for="player-identity">Il tuo nome</label><select id="player-identity"><option value="">Scegli il tuo nome</option></select><a href="/profilo" id="profile-open" class="button quiet" aria-label="Apri il tuo profilo" title="Apri il tuo profilo">Profilo</a></div>
-  <div class="fantasy-account"><span id="fantasy-mana" class="fantasy-mana" hidden></span><button type="button" class="fantasy-summoner" id="arena-summoner-open" hidden><img id="fantasy-summoner-avatar" src="/static/fantasy/arcano-m.webp" alt=""><span id="fantasy-summoner-name">Evocatore</span></button><label class="fantasy-switch"><input id="arena-preview-toggle" type="checkbox" role="switch"><span>Prova nuova interfaccia</span></label></div>
+  <div class="fantasy-account"><span id="fantasy-mana" class="fantasy-mana" hidden><span class="visually-hidden"></span></span><button type="button" class="fantasy-summoner" id="arena-summoner-open" hidden><img id="fantasy-summoner-avatar" src="/static/fantasy/arcano-m.webp" alt=""><span id="fantasy-summoner-name">Evocatore</span></button><label class="fantasy-switch"><input id="arena-preview-toggle" type="checkbox" role="switch"><span>Prova nuova interfaccia</span></label></div>
   </header>
   <dialog id="arena-summoner-dialog" aria-labelledby="arena-summoner-title"></dialog>
   <main id="main-content" class="shell">
-    <div id="public-view" class="view" aria-labelledby="public-title">
+    <div id="public-view" class="view">
       <div id="tournament-home">
       <section id="personal-matches" class="wrap personal-matches" aria-labelledby="personal-matches-title" hidden>
         <h2 id="personal-matches-title">Il tuo incontro</h2>
         <div id="personal-match-list" aria-live="polite"></div>
       </section>
-      <section class="hero" data-enter>
-        <div class="wrap hero-wrap">
-        <div class="hero-copy"><p class="hero-kicker">MAGIC: THE GATHERING / TORNEI</p><h1 id="public-title">Tornei Magic</h1><a class="hero-link" href="#tournament-list">Esplora i tornei <span aria-hidden="true">↗</span></a></div>
-        <div class="hero-mascots" aria-hidden="true"><img id="arena-mascot" class="arena-mascot" alt="" width="288" height="288" decoding="async" hidden></div>
-        </div>
-      </section>
-
       <section class="tournaments-section wrap" aria-labelledby="tournaments-title">
       <div class="section-heading public-heading"><div><p class="section-kicker">IN DIRETTA DALL’ARENA</p><h2 id="tournaments-title">Tornei</h2></div><span class="tournament-count-label">Tornei disponibili <span id="tournament-count" class="count-pill">—</span></span></div>
       <div id="public-error" class="notice error" role="alert" hidden></div>

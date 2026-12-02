@@ -22,7 +22,9 @@
       const art=arena().avatarArt(settings);art.id='fantasy-summoner-avatar';
       art.classList.add('fantasy-avatar-art');art.dataset.artKey=artKey;avatar.replaceWith(art);
     }
-    mana.textContent=new Intl.NumberFormat('it-IT').format(viewer.balance||0)+' Frammenti';
+    const balance=new Intl.NumberFormat('it-IT').format(viewer.balance||0)+' frammenti';
+    mana.firstElementChild.textContent=balance;
+    mana.title=balance;
     button.title='Personalizza il tuo evocatore';
   }
   async function load() {

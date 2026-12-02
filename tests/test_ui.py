@@ -69,7 +69,11 @@ def test_public_and_admin_entry_points_are_labeled_and_keyboard_friendly(tmp_pat
         page = client.get("/").text
     for marker in ('id="public-view"', 'id="admin-view"', 'aria-label="Navigazione principale"', 'id="login-form"', 'id="tournament-form"', 'id="players-list"'):
         assert marker in page
-    assert '<h1 id="public-title">Tornei Magic</h1>' in page
+    assert '<h2 id="tournaments-title">Tornei</h2>' in page
+    assert 'id="tournament-list"' in page
+    assert 'Esplora i tornei' not in page
+    assert 'id="arena-mascot"' not in page
+    assert 'id="fantasy-mana" class="fantasy-mana" hidden><span class="visually-hidden"></span>' in page
     assert "Il tavolo è" not in page
     assert "La strategia incontra" not in page
     assert "prefers-reduced-motion" in client.get("/static/style.css").text
@@ -114,17 +118,11 @@ def test_confirmation_dialog_close_control_is_not_a_form_submit(tmp_path):
     assert parser.dialog_close_buttons == [("button", {"type": "button", "class": "dialog-close", "data-dialog-close": None, "aria-label": "Chiudi"})]
 
 
-def test_random_hero_mascot_has_five_animated_local_assets(tmp_path):
+def test_mascots_have_five_animated_local_assets(tmp_path):
     app = create_app(data_dir=tmp_path, admin_username="admin", admin_password="Valid-admin-passphrase-42", session_secret="ui-test-session-secret-at-least-32-bytes")
     names = ("white", "blue", "black", "red", "green")
     with TestClient(app) as client:
-        page = client.get("/").text
-        js = client.get("/static/app.js").text
         assets = [client.get(f"/static/mascots/{name}.gif") for name in names]
-    assert page.count('id="arena-mascot"') == 1
-    assert 'class="section-mascot"' not in page
-    assert "Math.random()" in js
-    assert "prefers-reduced-motion: reduce" in js
     assert all(response.status_code == 200 and response.headers.get("content-type", "").startswith("image/gif") for response in assets)
     for response in assets:
         with Image.open(BytesIO(response.content)) as image:
@@ -192,13 +190,6 @@ def test_page_versions_script_and_stylesheet_urls_and_disables_html_cache(tmp_pa
         digest = hashlib.sha256((Path('app/static') / asset).read_bytes()).hexdigest()[:12]
         assert f'/static/{asset}?v={digest}' in response.text
     assert re.search(r'<section id="global-ranking"[^>]*\bhidden\b', response.text)
-
-
-def test_hero_rules_target_current_markup():
-    from pathlib import Path
-    css = Path('app/static/style.css').read_text(encoding='utf-8')
-    assert '#tournament-home>.hero' in css
-    assert '#public-view>.hero' not in css
 
 
 def test_tournament_form_hides_format_and_presets_and_highlights_players(tmp_path):
