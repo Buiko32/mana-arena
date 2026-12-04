@@ -249,7 +249,7 @@
     }
     return {root,heroes,choices,poolValue,poolStatus,bar,statNodes,predictionText,communityText,staleText,recent,rows,badge,marketStatus,audience,life:[],recentKey:null,totalsKey:null};
   }
-  function renderGroup(host, game, summoners, stale) {
+  function renderGroup(host, game, summoners, stale, market, marketStale) {
     const structure=JSON.stringify(['group',game.id,game.format,game.sides.map((side,i)=>side.members.map(member=>[member.id,member.name,!!summoners?.[member.id],settings(member.id,summoners,i%2)]))]);
     let scene=scenes.get(host);
     if(!scene||scene.structure!==structure||host.children[0]!==scene.root){
@@ -281,10 +281,12 @@
         side.members.forEach(member=>portraits.append(portrait(member.id,member.name,summoners,i%2,undefined,true)));
         card.append(title,score,portraits);grid.append(card);return card;
       });
-      root.append(grid,el('p','Puntate non previste per questa modalità.','arena-group-note'));
-      scene={root,structure,teams,badge,audience,life:[]};
+      const marketStatus=el('p',undefined,'arena-group-note');
+      root.append(grid,marketStatus);
+      scene={root,structure,teams,badge,audience,marketStatus,life:[]};
       scenes.set(host,scene);host.replaceChildren(root);
     }
+    scene.marketStatus.textContent=marketStale?'Puntate non aggiornate':!market?'Puntate non disponibili per questo incontro':market.betting_open?'Puntate aperte':'Puntate chiuse';
     const key=JSON.stringify([game.sides.map(s=>[s.life,s.initial]),game.spectators,stale,motion.matches]);
     if(scene.key===key)return;
     scene.key=key;
@@ -297,7 +299,7 @@
   }
   function render(host, market, game, summoners, nameFor, stale=false, marketStale=stale, betting=null) {
     if(game&&(game.format==='team'||game.format==='ffa')){
-      renderGroup(host,game,summoners,stale);return;
+      renderGroup(host,game,summoners,stale,market,marketStale);return;
     }
     // All duels have a cinematic scene, even guest games without a betting market.
     if(!game&&market?.players?.length!==2){host.replaceChildren();scenes.delete(host);delete host.dataset.key;return;}

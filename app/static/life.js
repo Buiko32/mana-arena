@@ -626,7 +626,7 @@
     }catch(_){return null;}
   }
   function pollSupport(){
-    if(!game?.session_id||game.format!=='duel'||!root.querySelector('.life-table')){
+    if(!game?.session_id||!root.querySelector('.life-table')){
       stopSupport();return;
     }
     const id=game.session_id;
@@ -876,9 +876,8 @@
   function finishGame(winner, placements) {
     game.payload={session_id:game.session_id,started_at:game.started_at,ended_at:stamp(),starting_life:game.sides[0].initial,format:game.format,players:game.sides.map(side=>({name:side.name,initial_life:side.initial,final_life:side.life,members:side.members.map(member=>({id:member.id||null,name:member.name}))})),changes:game.changes.map(({at,player,delta,life,undo})=>({at,player,delta,life,undo:!!undo})),winner:winner};
     if (placements) game.payload.placements = placements;
-    const signedInPlayer = placements && game.sides.some(side => side.members[0].id === game.proposer) ? game.proposer : null;
-    const friendlyDraw = !winner && game.kind === 'friendly' && game.format === 'duel' &&
-      game.proposer && game.sides.some(side => side.members[0].id === game.proposer);
+    const signedInPlayer = game.sides.some(side => side.members.some(member => member.id === game.proposer)) ? game.proposer : null;
+    const friendlyDraw = !winner && game.kind === 'friendly' && game.format !== 'ffa' && signedInPlayer;
     if ((winner || friendlyDraw) && (game.format !== 'ffa' || placements) &&
         game.sides.every(side => side.members.length <= 3 && side.members.every(member => member.id))) {
       const proposer = game.kind === 'tournament' || friendlyDraw

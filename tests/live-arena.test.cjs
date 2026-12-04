@@ -177,7 +177,7 @@ test('team and free-for-all show every player, shared life and no fabricated bet
   arena.render(host,null,teams,{a:{archetype:'custom'}},id=>id);
   assert.equal(host.querySelectorAll('.arena-hero').length,3);
   assert.equal(host.querySelectorAll('.arena-group-side').length,2);
-  assert.match(host.text,/♥ 24 PV/);assert.match(host.text,/Puntate non previste/);
+  assert.match(host.text,/♥ 24 PV/);assert.match(host.text,/Puntate non disponibili/);
   const scene=host.children[0];
   arena.render(host,null,{...teams,sides:[teams.sides[0],{...teams.sides[1],life:19}]},{a:{archetype:'custom'}},id=>id);
   assert.equal(host.children[0],scene);assert.match(host.text,/♥ 19 PV/);

@@ -210,14 +210,20 @@
       card.classList.toggle('arena-enhanced', !!previewHost.firstChild);
       card.classList.toggle('live-bettable', Boolean(market));
       const host = card.querySelector('.live-market-host');
+      const grouped = item.format !== 'duel';
       const key = JSON.stringify([previewEnabled, market, marketsUnavailable, !!markets?.viewer, markets?.viewer?.balance >= 5]);
       if (host.dataset.market !== key) {
         host.dataset.market = key;
-        renderMarketHost(host, !previewEnabled && canBet(market) ? market : null);
-        if(previewEnabled && market?.own)host.append(element('p','La tua puntata: '+playerName(market.own.selection)+' · '+mana(market.own.amount),'arena-own-bet'));
-        else if(previewEnabled && market && !canBet(market) && market.betting_open!==false && !marketsUnavailable){
+        renderMarketHost(host, (!previewEnabled || market?.format) && canBet(market) ? market : null);
+        if((previewEnabled || grouped) && market?.own)host.append(element('p','La tua puntata: '+marketName(market, market.players.indexOf(market.own.selection))+' · '+mana(market.own.amount),'arena-own-bet'));
+        else if((previewEnabled || grouped) && market && !canBet(market) && market.betting_open!==false && !marketsUnavailable){
           const reason=market.participant?'Non puoi puntare sulla tua partita':!markets?.viewer?'Accedi per puntare':'Saldo insufficiente';
           host.append(element('p',reason,'arena-own-bet'));
+        } else if (grouped && !previewEnabled && !canBet(market)) {
+          const reason = marketsUnavailable ? 'Quote in aggiornamento'
+            : market?.betting_open === false ? 'Puntate chiuse'
+            : 'Per aprire le puntate servono profili registrati e il Segnavita aperto da chi gioca.';
+          host.append(element('p', reason, 'arena-own-bet'));
         }
       }
     });
@@ -253,7 +259,7 @@
     row.append(heading);
 
     const context = element('p', undefined, 'live-receipt-context');
-    const match = bet.opponent_name ? `${name} vs ${bet.opponent_name}` : '';
+    const match = !bet.format && bet.opponent_name ? `${name} vs ${bet.opponent_name}` : '';
     const competition = bet.tournament_name || (bet.market?.startsWith('tournament:') ? 'Torneo' : 'Amichevole');
     context.textContent = [match, competition].filter(Boolean).join(' · ');
     if (Number.isFinite(bet.created_at)) {
@@ -324,6 +330,7 @@
     header.append(element('h4', 'Punta sul vincitore'), element('span', 'Puntate aperte', 'live-market-state'));
     const choices = element('div', undefined, 'live-bet-choices');
     market.players.forEach((id, index) => {
+      if (!Number.isFinite(market.quotes[index])) return;
       const name = marketName(market, index);
       const quote = multiplier(market.quotes[index]);
       const {node, value} = betChoice(id, name);
@@ -412,7 +419,7 @@
 
     const choices = element('div', undefined, 'live-bet-choices');
     choices.setAttribute('role', 'group');
-    choices.setAttribute('aria-label', 'Giocatore su cui puntare');
+    choices.setAttribute('aria-label', market.format === 'team' ? 'Squadra su cui puntare' : 'Giocatore su cui puntare');
     const options = market.players.map((id, index) => {
       const option = betChoice(id, marketName(market, index));
       const check = element('span', '✓', 'live-bet-check');
@@ -508,6 +515,7 @@
       let blocked = '';
       if (marketsUnavailable) blocked = 'Quote in aggiornamento. Riprova tra poco.';
       else if (!current || current.betting_open === false || index < 0) blocked = 'Puntate sospese per questa partita.';
+      else if (quote === null) blocked = 'Questo giocatore è fuori partita.';
       else if (!viewer) blocked = 'Accedi al tuo profilo per puntare.';
       else if (viewer.csrf !== viewerToken) blocked = 'Il profilo è cambiato. Riapri la puntata.';
       else if (current.participant) blocked = 'Stai giocando questa partita.';
@@ -519,17 +527,19 @@
 
     function update() {
       const {current, viewer, stake, quote, max, blocked, valid} = currentBet();
-      if (quote !== undefined && shownQuote !== undefined && quote !== shownQuote) {
+      if (Number.isFinite(quote) && shownQuote !== undefined && quote !== shownQuote) {
         needsReview = true;
       }
-      if (quote !== undefined) shownQuote = quote;
+      if (Number.isFinite(quote)) shownQuote = quote;
       funds.textContent = viewer ? mana(viewer.balance) : '—';
       for (const {node, id, value, check} of options) {
         const index = current?.players.indexOf(id) ?? -1;
         const chosen = id === selected;
         node.setAttribute('aria-pressed', String(chosen));
-        node.disabled = sending || !current || current.betting_open === false || marketsUnavailable || index < 0;
-        value.textContent = index < 0 || current.betting_open === false || marketsUnavailable ? '—' : multiplier(current.quotes[index]);
+        const optionQuote = current?.quotes[index];
+        const available = !marketsUnavailable && current?.betting_open !== false && Number.isFinite(optionQuote);
+        node.disabled = sending || !available;
+        value.textContent = available ? multiplier(optionQuote) : '—';
         check.hidden = !chosen;
       }
       amount.max = String(max);
@@ -541,7 +551,7 @@
         button.disabled = sending || value > max;
         button.setAttribute('aria-pressed', String(stake === value));
       }
-      const estimate = valid && quote !== undefined && !blocked ? payout(stake, quote) : null;
+      const estimate = valid && Number.isFinite(quote) && !blocked ? payout(stake, quote) : null;
       const totalText = estimate === null ? '—' : mana(estimate);
       if (total.textContent !== totalText) total.textContent = totalText;
       profit.textContent = estimate === null ? '' : 'Utile +' + mana(estimate - stake);
@@ -549,7 +559,7 @@
         : Number.isFinite(stake) && !valid ? 'Inserisci almeno 5 Mana, a passi di 5.' : '');
       if (note.textContent !== notice) note.textContent = notice;
       note.hidden = !notice;
-      submit.disabled = sending || !!blocked || !valid || quote === undefined;
+      submit.disabled = sending || !!blocked || !valid || !Number.isFinite(quote);
       submit.textContent = sending ? 'Conferma in corso…' : needsReview ? 'Accetta nuova quota'
         : valid ? 'Conferma · ' + mana(stake) : 'Conferma puntata';
       close.disabled = sending;
@@ -579,7 +589,7 @@
       if (sending) return;
       update();
       const {stake, quote, blocked, valid} = currentBet();
-      if (blocked || !valid || quote === undefined) return;
+      if (blocked || !valid || !Number.isFinite(quote)) return;
       error.textContent = '';
       if (needsReview) {
         needsReview = false;

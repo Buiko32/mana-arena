@@ -140,7 +140,11 @@ def _validate_database(path: Path) -> None:
         optional_tables["ffa_results"] = {"id", "placements", "created_at"}
         optional_tables.update({"team_results": {"id", "proposer_id", "winning_team", "status", "created_at"}, "team_result_players": {"result_id", "player_id", "team", "confirmed"}})
         for table, expected in optional_tables.items():
-            if table in tables and {row[1] for row in check.execute(f"PRAGMA table_info({table})")} != expected:
+            if table not in tables:
+                continue
+            columns = {row[1] for row in check.execute(f"PRAGMA table_info({table})")}
+            extra = {"group_roster"} if table == "mana_bets" else set()
+            if columns not in (expected, expected | extra):
                 raise ValueError(f"Schema del backup non compatibile: tabella {table}.")
         if check.execute("PRAGMA foreign_key_check").fetchone():
             raise ValueError("Il database del backup contiene riferimenti non validi.")

@@ -91,3 +91,36 @@ def duel_strength(ids, evidence):
         ranking[a]["matches"], ranking[b]["matches"],
         form.get(a, 0), form.get(b, 0), head_to_head,
     )
+
+def group_strength(sides, evidence):
+    """Average the cross-side matchup evidence without rewarding roster size."""
+    scores = [0.0] * len(sides)
+    for i, side in enumerate(sides):
+        for j in range(i + 1, len(sides)):
+            opponent = sides[j]
+            pairs = [duel_strength([a, b], evidence) for a in side for b in opponent]
+            if any(value is None for value in pairs):
+                return None
+            strength = sum(pairs) / len(pairs)
+            scores[i] += strength
+            scores[j] -= strength
+    return tuple(score / (len(sides) - 1) for score in scores)
+
+
+def group_prediction(format, sides, strengths):
+    if format == "team":
+        a, b = sides
+        return prediction(strengths[0] + live_adjustment(a.initial, a.life, b.initial, b.life))
+
+    alive = [i for i, side in enumerate(sides) if side.life > 0]
+    probabilities = [0] * len(sides)
+    if not alive:
+        return probabilities
+    weights = [
+        exp(strengths[i] + 0.8 * log1p(4 * min(2, sides[i].life / sides[i].initial)))
+        for i in alive
+    ]
+    total = sum(weights)
+    for i, weight in zip(alive, weights):
+        probabilities[i] = 100 * (weight / total)
+    return probabilities

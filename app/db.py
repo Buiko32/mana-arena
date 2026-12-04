@@ -87,7 +87,7 @@ class Database:
                     id INTEGER PRIMARY KEY, market TEXT NOT NULL, match_id TEXT NOT NULL, tournament_id TEXT,
                     p1 TEXT NOT NULL, p2 TEXT NOT NULL, bettor TEXT NOT NULL, selection TEXT NOT NULL,
                     amount INTEGER NOT NULL CHECK(amount >= 5 AND amount % 5 = 0), multiplier INTEGER NOT NULL,
-                    created_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending'
+                    created_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', group_roster TEXT
                 );
                 CREATE UNIQUE INDEX IF NOT EXISTS mana_active_bet ON mana_bets(market,bettor) WHERE status!='refunded';
                 CREATE TABLE IF NOT EXISTS live_tournament_markets (
@@ -100,6 +100,9 @@ class Database:
                 );
                 CREATE TABLE IF NOT EXISTS life_result_links (session_id TEXT PRIMARY KEY, kind TEXT NOT NULL, result_id TEXT);
             """)
+            bet_columns = {row["name"] for row in conn.execute("PRAGMA table_info(mana_bets)")}
+            if "group_roster" not in bet_columns:
+                conn.execute("ALTER TABLE mana_bets ADD COLUMN group_roster TEXT")
             summoner_columns = {row[1] for row in conn.execute("PRAGMA table_info(player_summoners)")}
             for column, default in (("hair", "short"), ("eyes", "natural"), ("robe", "arcane"), ("scarf", "none")):
                 if column not in summoner_columns:

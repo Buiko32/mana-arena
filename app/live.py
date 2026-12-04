@@ -15,8 +15,8 @@ from pydantic import BaseModel, Field, model_validator
 from .access import COOKIE
 from .life import Member
 from .service import _elo_inputs, global_elo_from_db
-from .duel_odds import duel_strength, historical_evidence, live_adjustment, prediction
-from .live_bets import public_market, settle_mana_bets, tournament_market
+from .duel_odds import duel_strength, group_prediction, group_strength, historical_evidence, live_adjustment, prediction
+from .live_bets import group_roster, public_market, settle_mana_bets, tournament_market
 
 router = APIRouter()
 LIVE_TIMEOUT = 90
@@ -39,6 +39,8 @@ class Snapshot(BaseModel):
 
     @model_validator(mode="after")
     def check_sides(self):
+        if self.format == "ffa" and len(self.sides) < 3:
+            raise ValueError("Sono richiesti almeno tre giocatori.")
         if self.format != "ffa" and len(self.sides) != 2:
             raise ValueError("Sono richiesti due lati.")
         if self.kind == "tournament" and self.format != "duel":
@@ -54,6 +56,8 @@ class Snapshot(BaseModel):
 def estimate(snapshot, strength):
     if strength is None:
         return None
+    if snapshot.format != "duel":
+        return group_prediction(snapshot.format, snapshot.sides, strength)
     a, b = snapshot.sides
     return prediction(strength + live_adjustment(a.initial, a.life, b.initial, b.life))
 
@@ -62,7 +66,7 @@ def estimate(snapshot, strength):
 class Entry:
     owner: str
     snapshot: Snapshot
-    strength: float | None
+    strength: float | tuple[float, ...] | None
     expires: float
     bettor_eligible: bool = False
     support_market: str | None = None
@@ -143,28 +147,35 @@ def update_live(game_id: UUID, snapshot: Snapshot, request: Request):
             raise HTTPException(404)
         if not entry and len(live.entries) >= 128:
             raise HTTPException(429)
-        if entry and (entry.snapshot.format, entry.snapshot.kind,
-                      [side.members for side in entry.snapshot.sides]) == (
-                          snapshot.format, snapshot.kind, [side.members for side in snapshot.sides]):
-            strength = entry.strength
-        elif snapshot.format == "duel" and all(side.members[0].id for side in snapshot.sides):
-            with request.app.state.db.transaction() as conn:
-                ids = [side.members[0].id for side in snapshot.sides]
-                strength = duel_strength(ids, historical_evidence(*_elo_inputs(conn)))
-        else:
-            strength = None
-        eligible = False
-        support_market = None
-        support_after = 0
-        if snapshot.format == "duel" and strength is not None:
-            ids = [side.members[0].id for side in snapshot.sides]
-            with request.app.state.db.transaction() as conn:
+        sides = [[member.id for member in side.members] for side in snapshot.sides]
+        ids = [pid for side in sides for pid in side]
+        registered = all(ids) and all(len(side) <= 3 for side in sides)
+        roster = group_roster(snapshot.format, sides) if registered and snapshot.format != "duel" else None
+        with request.app.state.db.transaction() as conn:
+            existing = conn.execute("SELECT p1,p2,group_roster FROM mana_bets WHERE market=? LIMIT 1",
+                                    (f"live:{game_id}",)).fetchone()
+            if existing:
+                if existing["group_roster"]:
+                    same_roster = roster == existing["group_roster"]
+                else:
+                    same_roster = snapshot.format == "duel" and set(ids) == {existing["p1"], existing["p2"]}
+                if snapshot.kind != "friendly" or not same_roster:
+                    raise HTTPException(409, "I giocatori della partita non possono cambiare.")
+            if not registered:
+                strength = None
+            elif entry and (entry.snapshot.format, entry.snapshot.kind,
+                            [[m.id for m in side.members] for side in entry.snapshot.sides]) == (
+                                snapshot.format, snapshot.kind, sides):
+                strength = entry.strength
+            else:
+                evidence = historical_evidence(*_elo_inputs(conn))
+                strength = duel_strength(ids, evidence) if snapshot.format == "duel" else group_strength(sides, evidence)
+            eligible = False
+            support_market = None
+            support_after = 0
+            if strength is not None:
                 session = viewer_session(conn, request)
                 eligible = bool(session and session["player_id"] in ids)
-                existing = conn.execute("SELECT p1,p2 FROM mana_bets WHERE market=? LIMIT 1",
-                                        (f"live:{game_id}",)).fetchone()
-                if existing and (snapshot.kind != "friendly" or set(ids) != {existing["p1"], existing["p2"]}):
-                    raise HTTPException(409, "I giocatori della partita non possono cambiare.")
                 if eligible and snapshot.kind == "tournament" and snapshot.match_id and snapshot.tournament_id:
                     match = tournament_market(conn, snapshot.tournament_id, snapshot.match_id)
                     if match and market_open(match) and set(ids) == {match.get("p1"), match.get("p2")}:
@@ -229,7 +240,7 @@ def stop_live(game_id: UUID, request: Request, cancel: bool = False):
                       if snapshot.kind == "tournament" else f"live:{game_id}")
             with request.app.state.db.transaction() as conn:
                 session = viewer_session(conn, request)
-                if session and session["player_id"] in [side.members[0].id for side in snapshot.sides]:
+                if session and session["player_id"] in [member.id for side in snapshot.sides for member in side.members]:
                     settle_mana_bets(conn)
                     if snapshot.kind == "tournament":
                         removed = conn.execute("DELETE FROM live_tournament_markets WHERE match_id=? AND session_id=?",
@@ -262,9 +273,10 @@ def market_for_entry(conn, key, entry, viewer, ranking):
     if not entry.bettor_eligible:
         return None
     snapshot = entry.snapshot
-    ids = [side.members[0].id for side in snapshot.sides]
-    prediction = estimate(snapshot, entry.strength)
-    if not prediction or any(pid not in ranking for pid in ids):
+    groups = [sorted(member.id for member in side.members) for side in snapshot.sides]
+    ids = [side[0] for side in groups]
+    probabilities = estimate(snapshot, entry.strength)
+    if not probabilities or any(pid not in ranking for side in groups for pid in side):
         return None
     if snapshot.kind == "tournament":
         if not snapshot.tournament_id or not snapshot.match_id:
@@ -278,14 +290,20 @@ def market_for_entry(conn, key, entry, viewer, ranking):
         if set(ordered) != set(ids):
             return None
         if ordered != ids:
-            prediction = prediction[::-1]
+            probabilities = probabilities[::-1]
         market_id = tournament_market_id(snapshot.tournament_id, snapshot.match_id)
-        market = public_market(conn, market_id, ordered, prediction, viewer)
+        market = public_market(conn, market_id, ordered, probabilities, viewer)
     else:
-        market = public_market(conn, f"live:{key}", ids, prediction, viewer)
+        market = public_market(conn, f"live:{key}", ids, probabilities, viewer,
+                               maximum=9000 if snapshot.format == "ffa" else 300)
+        if snapshot.format != "duel":
+            market["participant"] = any(viewer in group for group in groups)
+            market["names"] = [" + ".join(ranking[pid]["name"] for pid in group) for group in groups]
+            market["format"] = snapshot.format
         if conn.execute("SELECT 1 FROM life_result_links WHERE session_id=?", (str(key),)).fetchone():
             return None
-    market["betting_open"] = all(side.life > 0 for side in snapshot.sides)
+    alive = sum(side.life > 0 for side in snapshot.sides)
+    market["betting_open"] = alive >= 2
     return market
 
 
@@ -336,7 +354,7 @@ def live_markets(request: Request, response: Response):
                 )
             )
             SELECT b.market, b.selection, b.amount, b.multiplier, b.status, b.created_at,
-                   p.name, opponent.name AS opponent_name,
+                   p.name, opponent.name AS opponent_name, b.group_roster,
                    json_extract(t.config_json, '$.name') AS tournament_name
             FROM ticket_ids ids JOIN mana_bets b ON b.id=ids.id
             LEFT JOIN players p ON p.id=b.selection
@@ -344,6 +362,13 @@ def live_markets(request: Request, response: Response):
             LEFT JOIN tournaments t ON t.id=b.tournament_id
             ORDER BY b.id DESC
         """, (viewer, viewer))]
+        for ticket in tickets:
+            roster = ticket.pop("group_roster")
+            if roster:
+                ticket["format"], groups = json.loads(roster)
+                group = next(group for group in groups if ticket["selection"] in group)
+                ticket["name"] = " + ".join(ranking.get(pid, {}).get("name", "Giocatore") for pid in group)
+                ticket["opponent_name"] = None
         summoners = {row["player_id"]: dict(row) for row in conn.execute("""
             SELECT s.player_id, p.name, s.archetype, s.theme, s.frame, s.hair, s.eyes, s.robe, s.scarf
             FROM player_summoners s JOIN players p ON p.id=s.player_id WHERE p.active=1
@@ -400,7 +425,7 @@ class BetRequest(BaseModel):
     market: str = Field(max_length=220)
     selection: str = Field(max_length=100)
     amount: int = Field(strict=True, ge=5, multiple_of=5)
-    multiplier: int = Field(strict=True, ge=105, le=300)
+    multiplier: int = Field(strict=True, ge=105, le=9000)
 
 
 @router.post("/api/player/live-bets", status_code=201)
@@ -414,6 +439,7 @@ def place_bet(bet: BetRequest, request: Request):
         live.prune()
         ranking = {row["id"]: row for row in global_elo_from_db(conn, include_movement=True)}
         market = None
+        roster = None
         parts = bet.market.split(":")
         if len(parts) == 3 and parts[0] == "tournament":
             _, tournament_id, match_id = parts
@@ -438,6 +464,9 @@ def place_bet(bet: BetRequest, request: Request):
             entry = live.entries.get(key)
             if entry and entry.snapshot.kind == "friendly":
                 market = market_for_entry(conn, key, entry, player, ranking)
+                if market and entry.snapshot.format != "duel":
+                    roster = group_roster(entry.snapshot.format,
+                                          [[m.id for m in side.members] for side in entry.snapshot.sides])
         if not market or not market.get("betting_open", True):
             raise HTTPException(409, "Le puntate per questa partita sono chiuse.")
         if market["participant"]:
@@ -447,13 +476,15 @@ def place_bet(bet: BetRequest, request: Request):
         if bet.selection not in market["players"]:
             raise HTTPException(422, "Seleziona un giocatore della partita.")
         multiplier = market["quotes"][market["players"].index(bet.selection)]
+        if multiplier is None:
+            raise HTTPException(409, "Questo giocatore è fuori partita.")
         if bet.multiplier != multiplier:
             raise HTTPException(409, "La quota è cambiata. Controllala e conferma di nuovo.")
         if bet.amount > ranking[player]["mana_fragments"]:
             raise HTTPException(409, "Saldo Frammenti Mana insufficiente.")
         conn.execute("""
-            INSERT INTO mana_bets(market,match_id,tournament_id,p1,p2,bettor,selection,amount,multiplier,created_at)
-            VALUES (?,?,?,?,?,?,?,?,?,?)
-        """, (bet.market, match_id, tournament_id, *market["players"], player, bet.selection,
-              bet.amount, multiplier, int(datetime.now(timezone.utc).timestamp())))
+            INSERT INTO mana_bets(market,match_id,tournament_id,p1,p2,bettor,selection,amount,multiplier,created_at,group_roster)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?)
+        """, (bet.market, match_id, tournament_id, *market["players"][:2], player, bet.selection,
+              bet.amount, multiplier, int(datetime.now(timezone.utc).timestamp()), roster))
         return {"amount": bet.amount, "multiplier": multiplier, "return": bet.amount * multiplier // 100}

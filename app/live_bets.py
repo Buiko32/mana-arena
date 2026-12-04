@@ -5,8 +5,8 @@ from datetime import datetime, timezone
 from .db import Database
 
 
-def quote(probability):
-    return min(300, max(105, 9000 // probability))
+def quote(probability, maximum=300):
+    return min(maximum, max(105, int(9000 / probability)))
 
 
 def tournament_market(conn, tournament_id, match_id):
@@ -22,6 +22,30 @@ def tournament_market(conn, tournament_id, match_id):
     return match
 
 
+def group_roster(format, sides):
+    return json.dumps([format, sorted(sorted(side) for side in sides)])
+
+
+def group_settlement(conn, bet, result):
+    format, groups = json.loads(bet["group_roster"])
+    if result["kind"] != format:
+        return "refunded"
+    if format == "ffa":
+        row = conn.execute("SELECT placements FROM ffa_results WHERE id=?", (result["result_id"],)).fetchone()
+        placements = json.loads(row["placements"]) if row else []
+        if set(placements) != {pid for side in groups for pid in side}:
+            return "refunded"
+        return "won" if placements[0] == bet["selection"] else "lost"
+    row = conn.execute("""
+        SELECT r.status, r.winning_team, p.team
+        FROM team_results r JOIN team_result_players p ON p.result_id=r.id
+        WHERE r.id=? AND p.player_id=?
+    """, (result["result_id"], bet["selection"])).fetchone()
+    if not row or row["status"] != "confirmed":
+        return "refunded"
+    return "won" if row["team"] == row["winning_team"] else "lost"
+
+
 def settlement(conn, bet):
     if bet["tournament_id"]:
         match = tournament_market(conn, bet["tournament_id"], bet["match_id"])
@@ -35,11 +59,13 @@ def settlement(conn, bet):
             return "refunded"
         return "pending"
     result = conn.execute("""
-        SELECT l.kind, r.proposer_id, r.opponent_id, r.winner_id, r.status
+        SELECT l.kind, l.result_id, r.proposer_id, r.opponent_id, r.winner_id, r.status
         FROM life_result_links l LEFT JOIN result_proposals r ON r.id=l.result_id
         WHERE l.session_id=?
     """, (bet["match_id"],)).fetchone()
     if result:
+        if bet["group_roster"]:
+            return group_settlement(conn, bet, result)
         if result["kind"] == "single" and result["status"] == "confirmed" and (
             {result["proposer_id"], result["opponent_id"]} == {bet["p1"], bet["p2"]}
         ):
@@ -67,8 +93,8 @@ def balance_changes(conn):
     return {row["bettor"]: row["delta"] for row in rows}
 
 
-def public_market(conn, market, ids, prediction, viewer):
-    quotes = [quote(chance) for chance in prediction]
+def public_market(conn, market, ids, prediction, viewer, *, maximum=300):
+    quotes = [quote(chance, maximum) if chance else None for chance in prediction]
     totals = dict(conn.execute("""
         SELECT selection, SUM(amount) FROM mana_bets WHERE market=? AND status!='refunded'
         GROUP BY selection

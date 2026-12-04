@@ -268,3 +268,91 @@ def test_live_audience_counts_distinct_active_tabs_and_expires(client, monkeypat
     now = live_module.monotonic() + live_module.SPECTATOR_TIMEOUT + 1
     monkeypatch.setattr(live_module, "monotonic", lambda: now)
     assert counts() == {game_id: 0, other_id: 0}
+
+
+def test_group_live_markets_settle_against_official_results(client):
+    from uuid import uuid4
+
+    _, people = tournament_with_players(client, admin_headers(client), count=4)
+    a, b, c, spectator = [person["id"] for person in people]
+
+    def sign_in(player):
+        response = client.post("/api/player/login", json={"player_id": player})
+        assert response.status_code == 200
+        return {"X-Player-CSRF": response.json()["csrf_token"]}
+
+    with client.app.state.db.transaction() as conn:
+        conn.executemany("""
+            INSERT INTO result_proposals(id,proposer_id,opponent_id,winner_id,status,created_at)
+            VALUES (?, ?, ?, ?, 'confirmed', '2026-11-25 12:00:00')
+        """, [(f"group-fund-{i}", spectator, a, spectator) for i in range(10)])
+
+    for mode, groups in (("team", [[a, b], [c]]), ("ffa", [[a], [b], [c]])):
+        game_id = str(uuid4())
+        path = f"/api/life/live/{game_id}"
+        names = {p["id"]: p["name"] for p in people}
+        sides = [{"members": [{"id": pid, "name": names[pid]} for pid in group],
+                  "initial": 20, "life": 20} for group in groups]
+        snapshot = {"format": mode, "kind": "friendly", "sides": sides}
+        sign_in(a)
+        assert client.put(path, json=snapshot, headers={"X-Mana-Live": "1"}).status_code == 204
+        headers = sign_in(spectator)
+        market = client.get("/api/public/live-markets").json()["active"].get(game_id)
+        assert market is not None
+        assert market["players"] == [min(group) for group in groups]
+        selection = c
+        payload = {"market": market["id"], "selection": selection, "amount": 5,
+                   "multiplier": market["quotes"][-1]}
+        assert client.post("/api/player/live-bets", json=payload, headers=sign_in(b)).status_code == 403
+        headers = sign_in(spectator)
+        if mode == "ffa":
+            sign_in(a)
+            sides[-1]["life"] = 0
+            assert client.put(path, json=snapshot, headers={"X-Mana-Live": "1"}).status_code == 204
+            headers = sign_in(spectator)
+            reduced = client.get("/api/public/live-markets").json()["active"][game_id]
+            assert reduced["betting_open"] and reduced["quotes"][-1] is None
+            assert client.post("/api/player/live-bets", json=payload, headers=headers).status_code == 409
+            sign_in(a)
+            sides[-1]["life"] = 20
+            assert client.put(path, json=snapshot, headers={"X-Mana-Live": "1"}).status_code == 204
+            headers = sign_in(spectator)
+        response = client.post("/api/player/live-bets", json=payload, headers=headers)
+        assert response.status_code == 201, response.text
+        headers = sign_in(a)
+        changed = [{**side, "members": [dict(m) for m in side["members"]]} for side in sides]
+        changed[-1]["members"][0]["id"] = spectator
+        update = client.put(path, json={**snapshot, "sides": changed}, headers={"X-Mana-Live": "1"})
+        assert update.status_code == 409
+        feedback = client.get(path + "/support", headers={"X-Mana-Live": "1"}).json()
+        assert feedback["events"] == [{"player": c, "amount": 5, "count": 1}]
+        result_players = [{"name": " + ".join(m["name"] for m in side["members"]),
+                           "members": side["members"], "initial_life": 20, "final_life": 20}
+                          for side in sides]
+        winner = result_players[-1]["name"]
+        result = {"session_id": game_id, "format": mode, "starting_life": 20, "changes": [],
+                  "started_at": "2026-11-25T18:00:00+00:00", "ended_at": "2026-11-25T18:10:00+00:00",
+                  "players": result_players, "winner": winner,
+                  "result_target": {"kind": "friendly", "proposer_id": a}}
+        if mode == "ffa":
+            result["placements"] = [winner, *[p["name"] for p in result_players[:-1]]]
+        response = client.post("/api/life/games", json=result, headers=headers)
+        assert response.status_code == 200 and response.json()["result_status"] == "confirmed", response.text
+        sign_in(spectator)
+        ticket = next(t for t in client.get("/api/public/live-markets").json()["tickets"]
+                      if t["market"] == market["id"])
+        assert ticket["status"] == "won"
+
+def test_group_odds_scale_for_field_size_and_live_advantage():
+    from types import SimpleNamespace
+    from app.duel_odds import group_prediction
+
+    def side(life):
+        return SimpleNamespace(life=life, initial=20)
+
+    equal = group_prediction("ffa", [side(20)] * 5, [0] * 5)
+    assert equal == [20] * 5
+    live = group_prediction("ffa", [side(30), side(0), side(10), side(10)], [0] * 4)
+    assert abs(sum(live) - 100) < 1e-9
+    assert live[0] > live[2] == live[3] > live[1] == 0
+    assert group_prediction("team", [side(30), side(10)], (0, 0))[0] > 50

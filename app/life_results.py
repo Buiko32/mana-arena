@@ -6,6 +6,7 @@ import uuid
 from datetime import timezone
 
 from .db import Database, MUTATION_LOCK
+from .live_bets import group_roster
 from .service import elo_snapshot, elo_changes
 from .tournament_results import record_tournament_winner
 
@@ -35,13 +36,17 @@ def submit_result(db, game, cookie, csrf):
             conn.execute('INSERT INTO life_result_links VALUES (?,?,NULL)', (str(game.session_id),'none'))
             return {'result_status':'unavailable'}
         sides = [[member.id for member in side.members] for side in game.players]
-        wager = conn.execute("SELECT p1,p2 FROM mana_bets WHERE market=? LIMIT 1",
+        wager = conn.execute("SELECT p1,p2,group_roster FROM mana_bets WHERE market=? LIMIT 1",
                              (f'live:{game.session_id}',)).fetchone()
-        if wager and (game.format != 'duel' or target.kind != 'friendly' or
-                      {pid for side in sides for pid in side} != {wager['p1'], wager['p2']} or
-                      target.proposer_id not in {wager['p1'], wager['p2']}):
-            return {'result_status':'unavailable'}
-        if game.winner is None and target.kind == 'friendly' and game.format == 'duel':
+        ids = [pid for side in sides for pid in side]
+        if wager:
+            if wager["group_roster"]:
+                matches_roster = all(ids) and group_roster(game.format, sides) == wager["group_roster"]
+            else:
+                matches_roster = game.format == "duel" and set(ids) == {wager["p1"], wager["p2"]}
+            if not matches_roster or target.kind != "friendly" or target.proposer_id not in ids:
+                return {'result_status':'unavailable'}
+        if game.winner is None and target.kind == 'friendly' and (game.format == 'duel' or wager):
             if wager:
                 conn.execute("INSERT INTO life_result_links VALUES (?,'draw',NULL)", (str(game.session_id),))
             return {'result_status': 'stats_only'}
@@ -51,7 +56,6 @@ def submit_result(db, game, cookie, csrf):
             return unavailable()
         if game.format != 'ffa' and len(sides) != 2:
             return unavailable()
-        ids = [pid for side in sides for pid in side]
         if len(set(ids))!=len(ids) or any(not conn.execute('SELECT 1 FROM players WHERE id=? AND active=1',(pid,)).fetchone() for pid in ids):
             return unavailable()
         if target.proposer_id not in ids:
