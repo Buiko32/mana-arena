@@ -1,4 +1,6 @@
 fastapi==0.162.0
+# FastAPI 0.162 uses the OpenTelemetry logging API removed in 1.46.
+opentelemetry-api==1.45.0
 uvicorn==0.54.0
 Pillow==13.0.0
 python-multipart==0.0.32
