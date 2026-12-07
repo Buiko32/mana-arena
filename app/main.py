@@ -24,7 +24,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 from datetime import datetime, timezone, timedelta
 from .life import router as life_router
-from .live import LiveGames, router as live_router
+from .live import LiveGames, load_summoner, router as live_router
 from .history import month_matches
 from .tournament_results import _advance_completed_round, _bump, _finalize_if_done, _persist_match_rows, record_tournament_winner
 from . import engine
@@ -436,11 +436,12 @@ def create_app(*, data_dir=None, admin_username=None, admin_password=None, sessi
         urls.extend(f"/static/fantasy/{name}.webp" for name in (
             "logo", "arena", "arena-mobile", "frame", "arcano-m", "custode-m",
             "arcano-f", "elementale-f", "crystal-violet", "crystal-cyan",
+            "frame-ember", "frame-frost", "frame-grove", "frame-void",
         ))
         urls.extend(f"/static/live-art/{name}.webp" for name in (
             "arcano", "custode", "ombra", "elementale",
         ))
-        urls.append("/static/fantasy/summoner-layers.webp")
+        urls.append("/static/fantasy/summoner-layers.webp?v=2")
         return html, urls
 
     @application.get("/segnavita", response_class=HTMLResponse)
@@ -1239,6 +1240,7 @@ def create_app(*, data_dir=None, admin_username=None, admin_password=None, sessi
             if stats is None:
                 _detail(404, "Profilo non disponibile.")
             stats["player"] = ranking_player(stats["player"], stats["player"]["rank"])
+            stats["summoner"] = load_summoner(conn, player_id, stats["player"]["name"])
             return stats
 
     def reveal_state(conn, tid, matches, pid):

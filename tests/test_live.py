@@ -124,11 +124,12 @@ def test_scheduled_bet_survives_live_transition_and_settles(client):
     assert community["recent"][0]["amount"] == 5
     assert community["recent"][0]["name"] == next(p["name"] for p in people if p["id"] == spectator)
     assert live["viewer"]["id"] == spectator
-    custom = {"name": "Arcanis", "archetype": "custom", "theme": "verde", "frame": "argento",
+    custom = {"name": "Arcanis", "archetype": "custom", "theme": "verde", "frame": "frost",
               "hair": "braided", "eyes": "cyan", "robe": "crimson", "scarf": "violet"}
     assert client.put("/api/player/summoner", json=custom).status_code == 403
     assert client.put("/api/player/summoner", json={**custom, "theme": "invalid"}, headers=sign_in(spectator)).status_code == 422
     assert client.put("/api/player/summoner", json={**custom, "hair": "../bad"}, headers=sign_in(spectator)).status_code == 422
+    assert client.put("/api/player/summoner", json={**custom, "frame": "../bad"}, headers=sign_in(spectator)).status_code == 422
     assert client.put("/api/player/summoner", json=custom, headers=sign_in(spectator)).status_code == 200
     own_profile = client.get("/api/player/summoner")
     assert own_profile.status_code == 200
@@ -138,11 +139,20 @@ def test_scheduled_bet_survives_live_transition_and_settles(client):
     with client.app.state.db.transaction() as conn:
         conn.execute("UPDATE player_summoners SET name='Vecchio evocatore' WHERE player_id=?", (spectator,))
     assert client.get("/api/player/summoner").json()["summoner"] == canonical
+    assert client.get(f"/api/public/players/{spectator}/statistics").json()["summoner"] == canonical
+    with client.app.state.db.transaction() as conn:
+        conn.execute("UPDATE player_summoners SET archetype='arcano-m', frame='argento' WHERE player_id=?", (spectator,))
+    legacy = {**canonical, "frame": "none"}
+    assert client.get("/api/player/summoner").json()["summoner"] == legacy
+    assert client.get("/api/public/live-markets").json()["summoners"][spectator] == {"player_id": spectator, **legacy}
+    assert client.put("/api/player/summoner", json=custom, headers=sign_in(spectator)).status_code == 200
     assert own_profile.headers["Cache-Control"] == "private, no-store"
     sign_in(first)
     summoners = client.get("/api/public/live-markets").json()["summoners"]
     assert summoners[spectator] == {"player_id": spectator, **canonical}
     assert first not in summoners
+    defaults = client.get("/api/player/summoner").json()["summoner"]
+    assert (defaults["archetype"], defaults["frame"], defaults["hair"]) == ("custom", "none", "short")
     sign_in(spectator)
     assert live["active"][live_id]["own"]["multiplier"] == payload["multiplier"]
     assert all(row["id"] != market["id"] for row in live["scheduled"])

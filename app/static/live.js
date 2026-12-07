@@ -6,7 +6,6 @@
   const list = section.querySelector('#live-games');
   const back = section.querySelector('#live-back');
   const dot = link.querySelector('.live-nav-dot');
-  const balance = section.querySelector('#live-balance');
   const upcoming = section.querySelector('#live-upcoming');
   const scheduled = section.querySelector('#live-scheduled');
   const tickets = section.querySelector('#live-tickets');
@@ -17,16 +16,8 @@
   const dialog = section.querySelector('#live-bet-dialog');
   const arena = window.ManaLiveArena;
   const spectatorToken = window.crypto?.randomUUID?.();
-  let previewEnabled = window.ManaFantasy.enabled;
-  section.toggleAttribute('data-arena-preview', previewEnabled);
+  section.setAttribute('data-arena-preview', '');
   let markets, marketLayout, betSheet, marketsUnavailable = false;
-  document.addEventListener('fantasy-theme-changed', () => {
-    previewEnabled = window.ManaFantasy.enabled;
-    section.toggleAttribute('data-arena-preview', previewEnabled);
-    layout = marketLayout = undefined;
-    arena.clear();
-    if (!section.hidden) { render(); refresh(); }
-  });
   document.addEventListener('fantasy-summoner-changed', () => {
     layout = marketLayout = undefined;
     if (!section.hidden) refresh(true);
@@ -201,29 +192,18 @@
       updateScores(card, item);
       const market = markets?.active[item.id];
       const previewHost = card.querySelector('.arena-preview-host');
-      if (previewEnabled) {
-        arena.render(previewHost, market, item, markets?.summoners, playerName, unavailable, marketsUnavailable, arenaBetting(market));
-      } else {
-        previewHost.replaceChildren();
-        delete previewHost.dataset.key;
-      }
+      arena.render(previewHost, market, item, markets?.summoners, playerName, unavailable, marketsUnavailable, arenaBetting(market));
       card.classList.toggle('arena-enhanced', !!previewHost.firstChild);
       card.classList.toggle('live-bettable', Boolean(market));
       const host = card.querySelector('.live-market-host');
-      const grouped = item.format !== 'duel';
-      const key = JSON.stringify([previewEnabled, market, marketsUnavailable, !!markets?.viewer, markets?.viewer?.balance >= 5]);
+      const key = JSON.stringify([market, marketsUnavailable, !!markets?.viewer, markets?.viewer?.balance >= 5]);
       if (host.dataset.market !== key) {
         host.dataset.market = key;
-        renderMarketHost(host, (!previewEnabled || market?.format) && canBet(market) ? market : null);
-        if((previewEnabled || grouped) && market?.own)host.append(element('p','La tua puntata: '+marketName(market, market.players.indexOf(market.own.selection))+' · '+mana(market.own.amount),'arena-own-bet'));
-        else if((previewEnabled || grouped) && market && !canBet(market) && market.betting_open!==false && !marketsUnavailable){
+        renderMarketHost(host, market?.format && canBet(market) ? market : null);
+        if(market?.own)host.append(element('p','La tua puntata: '+marketName(market, market.players.indexOf(market.own.selection))+' · '+mana(market.own.amount),'arena-own-bet'));
+        else if(market && !canBet(market) && market.betting_open!==false && !marketsUnavailable){
           const reason=market.participant?'Non puoi puntare sulla tua partita':!markets?.viewer?'Accedi per puntare':'Saldo insufficiente';
           host.append(element('p',reason,'arena-own-bet'));
-        } else if (grouped && !previewEnabled && !canBet(market)) {
-          const reason = marketsUnavailable ? 'Quote in aggiornamento'
-            : market?.betting_open === false ? 'Puntate chiuse'
-            : 'Per aprire le puntate servono profili registrati e il Segnavita aperto da chi gioca.';
-          host.append(element('p', reason, 'arena-own-bet'));
         }
       }
     });
@@ -345,16 +325,14 @@
   }
 
   function renderMarkets(detail) {
-    const available = markets?.scheduled.filter(market => previewEnabled || canBet(market)) || [];
+    const available = markets?.scheduled || [];
     scheduled.hidden = detail || !available.length;
-    balance.hidden = !markets?.viewer || previewEnabled;
-    if (markets?.viewer) balance.textContent = 'Saldo · ' + markets.viewer.balance + ' Mana';
     const stages = new Map((markets?.scheduled || []).map(market => [market.id, 'In attesa dell’incontro']));
     for (const market of Object.values(markets?.active || {})) {
       stages.set(market.id, market.betting_open === false ? 'In attesa del risultato' : 'Incontro in corso');
     }
     const bets = markets?.tickets || [];
-    const key = JSON.stringify([previewEnabled, available, bets, bets.map(bet => stages.get(bet.market)), !!markets?.viewer, markets?.viewer?.balance >= 5, previewEnabled ? markets?.summoners : null, marketsUnavailable]);
+    const key = JSON.stringify([available, bets, bets.map(bet => stages.get(bet.market)), !!markets?.viewer, markets?.viewer?.balance >= 5, markets?.summoners, marketsUnavailable]);
     if (key === marketLayout) return;
     marketLayout = key;
     const expanded = new Set([...upcoming.querySelectorAll('.arena-recent[open]')]
@@ -365,17 +343,14 @@
       if (market.tournament_name) appendTournamentHeading(heading, market.tournament_name, market.round);
       else heading.textContent = market.title;
       card.append(heading);
-      if (previewEnabled) {
-        const host = element('div', undefined, 'arena-preview-host');
-        arena.render(host, market, null, markets?.summoners, playerName, marketsUnavailable, marketsUnavailable, arenaBetting(market));
-        const recent = host.querySelector('.arena-recent');
-        if (recent) recent.open = expanded.has(market.id);
-        card.classList.add('arena-enhanced');
-        card.append(host);
-      }
-      if (!previewEnabled && canBet(market)) card.append(renderMarket(market));
-      else if (previewEnabled && market.own) card.append(element('p', 'Hai puntato su ' + playerName(market.own.selection) + ' · ' + mana(market.own.amount), 'arena-own-bet'));
-      else if (previewEnabled && !canBet(market) && market.betting_open!==false && !marketsUnavailable) {
+      const host = element('div', undefined, 'arena-preview-host');
+      arena.render(host, market, null, markets?.summoners, playerName, marketsUnavailable, marketsUnavailable, arenaBetting(market));
+      const recent = host.querySelector('.arena-recent');
+      if (recent) recent.open = expanded.has(market.id);
+      card.classList.add('arena-enhanced');
+      card.append(host);
+      if (market.own) card.append(element('p', 'Hai puntato su ' + playerName(market.own.selection) + ' · ' + mana(market.own.amount), 'arena-own-bet'));
+      else if (!canBet(market) && market.betting_open!==false && !marketsUnavailable) {
         const reason=market.participant?'Non puoi puntare sulla tua partita':!markets?.viewer?'Accedi per puntare':'Saldo insufficiente';
         card.append(element('p',reason,'arena-own-bet'));
       }

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it">
+<html lang="it" data-fantasy-ui>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,9 +8,9 @@
   <link rel="icon" type="image/svg+xml" href="/static/mana-arena-mark.svg">
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/player-avatar.js" defer></script>
-  <script src="/static/player-profile.js" defer></script>
   <link rel="stylesheet" href="/static/live-arena.css">
   <script src="/static/live-arena.js" defer></script>
+  <script src="/static/player-profile.js" defer></script>
   <link rel="stylesheet" href="/static/fantasy-shell.css">
   <script src="/static/fantasy-shell.js"></script>
 </head>
@@ -20,13 +20,12 @@
       <img class="brand-logo" src="/static/mana-arena-mark.svg" width="40" height="40" alt="">
       <span class="brand-name">MANA ARENA</span>
     </a>
-  <div class="fantasy-account"><span id="fantasy-mana" class="fantasy-mana" hidden><span class="visually-hidden"></span><span id="fantasy-mana-amount" aria-hidden="true"></span></span><label class="fantasy-switch"><input id="arena-preview-toggle" type="checkbox" role="switch"><span>Prova nuova interfaccia</span></label></div>
+  <div class="fantasy-account"><span id="fantasy-mana" class="fantasy-mana" hidden><span class="visually-hidden"></span><span id="fantasy-mana-amount" aria-hidden="true"></span></span></div>
   </header>
   <dialog id="arena-summoner-dialog" aria-labelledby="arena-summoner-title"></dialog>
   <main class="shell">
     <a class="profile-back" href="/#global-ranking">← Classifica globale</a>
     <button type="button" class="fantasy-summoner button quiet" id="arena-summoner-open" aria-haspopup="dialog" hidden>
-      <img id="fantasy-summoner-avatar" src="/static/fantasy/arcano-m.webp" alt="">
       <span>Personalizza evocatore</span>
     </button>
     <div id="profile-content"><p role="status">Caricamento…</p></div>

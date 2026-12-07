@@ -1,13 +1,7 @@
 
-/* Shared opt-in theme. No classic component is restyled without the root flag. */
+/* Shared Mana Arena theme. */
 .fantasy-account{display:flex;align-items:center;gap:.45rem;min-width:0;margin-inline-start:auto}
-.fantasy-switch{display:inline-flex;align-items:center;gap:.4rem;font-size:.72rem;line-height:1.15;cursor:pointer;color:var(--text);max-width:145px}
-.fantasy-switch input{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:38px;height:23px;min-height:0;padding:0;border:1px solid #756683;border-radius:20px;background:#28213b;cursor:pointer}
-.fantasy-switch input::after{content:"";position:absolute;left:3px;top:3px;width:15px;height:15px;border-radius:50%;background:#c9c1d8;transition:transform .18s}
-.fantasy-switch input:checked{background:#8650bf;border-color:#c49aff}
-.fantasy-switch input:checked::after{transform:translateX(15px);background:white}
-.fantasy-summoner{display:inline-flex;align-items:center;gap:.55rem;margin-inline-start:.75rem;min-height:44px;padding:.2rem .55rem;vertical-align:middle}
-.fantasy-summoner img{width:37px;height:37px;object-fit:cover;object-position:50% 12%;border-radius:50%;border:1px solid #c9a46e;background:#2c2046;flex:none}
+.fantasy-summoner{display:inline-flex;align-items:center;margin:.5rem 0;min-height:44px;padding:.35rem .65rem}
 .fantasy-mana{display:inline-flex;align-items:center;gap:.25rem;font-variant-numeric:tabular-nums;padding:.3rem .5rem;background:#231830;border:1px solid #9a6eb9;border-radius:.5rem;color:#f9e9ff}
 .fantasy-mana::before{content:"";width:20px;height:25px;background:url('/static/fantasy/crystal-violet.webp') center/contain no-repeat}
 .topbar:has(.fantasy-account){height:auto;min-height:64px;gap:.65rem;flex-wrap:wrap}
@@ -17,7 +11,6 @@
 #arena-summoner-dialog label{display:grid;gap:.3rem;font-size:.85rem}
 #arena-summoner-dialog .arena-hero{position:relative;width:min(100%,190px);margin:auto;border:1px solid var(--frame);border-radius:.65rem;overflow:hidden;background:radial-gradient(ellipse,var(--energy),#17112c 75%)}
 #arena-summoner-dialog .arena-hero-art{height:170px}
-#arena-summoner-dialog .arena-hero-art img{width:100%;height:100%;object-fit:contain;object-position:center top}
 #arena-summoner-dialog .arena-hero-caption{padding:.5rem;background:#161126;color:#fff4d8;text-align:center;border-top:1px solid var(--frame)}
 #arena-summoner-dialog .arena-hero-identity{display:grid;gap:.2rem}
 #arena-summoner-dialog .arena-form-status{min-height:1em;font-size:.8rem;color:#ffcd9c}
@@ -64,12 +57,11 @@
 [data-fantasy-ui] .life-page :is(.life-setup,.life-panel,.life-card,.life-config,.life-controls){background-color:#21182f;border-color:#8a7195}
 @media(min-width:1051px){[data-fantasy-ui] .topbar{flex-wrap:nowrap}[data-fantasy-ui] .topbar .main-nav{flex-wrap:wrap;min-width:0}[data-fantasy-ui] .fantasy-account{flex:none}[data-fantasy-ui] .session-area{flex:none}}
 @media(max-width:1050px){.topbar:has(.fantasy-account){flex-wrap:wrap}.fantasy-account{margin-left:auto}[data-fantasy-ui] .main-nav{order:3;flex:1 0 100%}}
-@media(max-width:800px){[data-fantasy-ui] body{background-image:linear-gradient(#100d1bdc,#100d1cef),url('/static/fantasy/arena-mobile.webp');background-attachment:scroll;background-size:cover}[data-fantasy-ui] .arena-page .topbar .main-nav{background:#180f2a;border-top-color:#a37a53}[data-fantasy-ui] .arena-page .topbar .main-nav a{font-size:.65rem;min-height:42px;padding:.3rem .15rem}[data-fantasy-ui] .mobile-nav-icon{margin:0}.fantasy-account{gap:.3rem}.fantasy-mana{padding:.2rem}.fantasy-switch{font-size:.65rem;max-width:110px}}
+@media(max-width:800px){[data-fantasy-ui] body{background-image:linear-gradient(#100d1bdc,#100d1cef),url('/static/fantasy/arena-mobile.webp');background-attachment:scroll;background-size:cover}[data-fantasy-ui] .arena-page .topbar .main-nav{background:#180f2a;border-top-color:#a37a53}[data-fantasy-ui] .arena-page .topbar .main-nav a{font-size:.65rem;min-height:42px;padding:.3rem .15rem}[data-fantasy-ui] .mobile-nav-icon{margin:0}.fantasy-account{gap:.3rem}.fantasy-mana{padding:.2rem}}
 @media(max-width:540px){.topbar:has(.fantasy-account){row-gap:.3rem}.fantasy-account{flex:1 1 100%;justify-content:flex-end}[data-fantasy-ui] #tournament-home>.hero{background-image:linear-gradient(90deg,#100b21b8,#100b2155),url('/static/fantasy/arena-mobile.webp')}[data-fantasy-ui] #tournament-home .hero-copy{max-width:100%}}
-@media(prefers-reduced-motion:reduce){.fantasy-switch input::after{transition:none}}
 
 /* The shared account cluster remains reachable even with no authenticated player. */
-@media(max-width:650px){.topbar:has(.fantasy-account){min-height:64px}.fantasy-account{min-height:32px}.fantasy-switch{max-width:unset}}
+@media(max-width:650px){.topbar:has(.fantasy-account){min-height:64px}.fantasy-account{min-height:32px}}
 [data-fantasy-ui] .life-page:not(:has(#life.life-playing)) .life-side{background:linear-gradient(145deg,#322045,#1a1328);border-color:#9e805b}
 [data-fantasy-ui] .life-page:not(:has(#life.life-playing)) .life-side:nth-child(2n){background:linear-gradient(145deg,#234052,#151d2b);border-color:#71a9ad}
 [data-fantasy-ui] .life-page #life-setup fieldset{border-color:#8b719d}
@@ -77,9 +69,7 @@
 
 /* Modular character creator: all sixteen aligned textures share one RGBA atlas. */
 .summoner-stack{position:relative;display:block;width:100%;aspect-ratio:1;isolation:isolate;overflow:hidden}
-.summoner-layer{position:absolute;inset:0;background-image:url('/static/fantasy/summoner-layers.webp');background-repeat:no-repeat;background-size:400% 400%;background-position:var(--tile-x) var(--tile-y);filter:hue-rotate(var(--layer-hue,0deg));pointer-events:none}
-.fantasy-summoner .fantasy-avatar-art{width:37px;height:37px;aspect-ratio:1;flex:none;border-radius:50%;border:1px solid #c9a46e;background-color:#2c2046;overflow:hidden}
-.fantasy-summoner .fantasy-avatar-art.summoner-stack .summoner-layer{transform:scale(1.7);transform-origin:50% 24%}
+.summoner-layer{position:absolute;inset:0;background-image:url('/static/fantasy/summoner-layers.webp?v=2');background-repeat:no-repeat;background-size:400% 400%;background-position:var(--tile-x) var(--tile-y);filter:hue-rotate(var(--layer-hue,0deg));pointer-events:none}
 #live .arena-hero-art:has(.summoner-stack){display:grid;place-items:center}
 #live .arena-hero-art .summoner-stack{width:min(100%,310px);height:auto;max-height:none;align-self:start}
 #live .arena-battle .arena-hero-art:has(.summoner-stack){display:flex;align-items:flex-end;justify-content:center}
@@ -90,9 +80,7 @@
 #arena-summoner-dialog .fantasy-editor-preview{position:sticky;top:0;min-width:0}
 #arena-summoner-dialog .fantasy-editor-preview .arena-hero{width:100%;max-width:340px}
 #arena-summoner-dialog .fantasy-editor-preview .arena-hero-art{height:auto;aspect-ratio:1}
-#arena-summoner-dialog .fantasy-editor-preview .arena-hero-art img{height:100%;width:100%}
 .summoner-editor-fields{display:grid;gap:.8rem;min-width:0}
-.summoner-editor-options[hidden]{display:none!important}
 .summoner-editor-options{display:grid;gap:.6rem}
 .summoner-option-group{min-width:0;border:1px solid #735b89;border-radius:.65rem;padding:.5rem}
 .summoner-option-group legend{padding:0 .4rem;color:var(--text);font-weight:650;font-size:.88rem}
@@ -159,3 +147,31 @@
 }
 [data-fantasy-ui] #live-bet-dialog .live-bet-confirm:hover:enabled { background: #f4d296; }
 [data-fantasy-ui] #live #live-bet-dialog :focus-visible { outline-color: var(--amber-bright); }
+
+/* The ornate layer shares the same positioning as the common metal trim. */
+.arena-hero, .summoner-frame-swatch {--frame:#d8ad67;--portrait-frame-width:9px}
+.arena-hero-frame {
+  position:absolute;inset:0;z-index:6;pointer-events:none;
+  border:var(--portrait-frame-width) solid transparent;
+  border-image:url('/static/fantasy/frame.webp') 23% stretch;
+}
+.arena-hero-frame[data-frame]:not([data-frame=none])::after {
+  content:"";position:absolute;inset:calc(-1 * var(--portrait-frame-width));
+  border:calc(1.7 * var(--portrait-frame-width)) solid transparent;
+  border-image:var(--ornament) 27% stretch;
+}
+.arena-hero-frame[data-frame=ember] {--ornament:url('/static/fantasy/frame-ember.webp')}
+.arena-hero-frame[data-frame=frost] {--ornament:url('/static/fantasy/frame-frost.webp')}
+.arena-hero-frame[data-frame=grove] {--ornament:url('/static/fantasy/frame-grove.webp')}
+.arena-hero-frame[data-frame=void] {--ornament:url('/static/fantasy/frame-void.webp')}
+.summoner-frame-swatch {
+  position:relative;display:block;width:min(100%,72px);aspect-ratio:1;
+  background:radial-gradient(ellipse,#443255,#21152f 75%);
+}
+.summoner-frame-swatch .arena-hero-frame {--portrait-frame-width:7px}
+.profile-header .arena-hero {
+  position:relative;isolation:isolate;overflow:hidden;flex:none;
+  width:clamp(64px,12vw,120px);aspect-ratio:1;border:1px solid var(--frame);
+  border-radius:.4rem;background:radial-gradient(ellipse,var(--energy),#17112c 75%);
+}
+.profile-header .arena-hero-caption {display:none}
