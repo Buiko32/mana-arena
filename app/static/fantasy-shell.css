@@ -69,7 +69,7 @@
 
 /* Modular character creator: all sixteen aligned textures share one RGBA atlas. */
 .summoner-stack{position:relative;display:block;width:100%;aspect-ratio:1;isolation:isolate;overflow:hidden}
-.summoner-layer{position:absolute;inset:0;background-image:url('/static/fantasy/summoner-layers.webp?v=2');background-repeat:no-repeat;background-size:400% 400%;background-position:var(--tile-x) var(--tile-y);filter:hue-rotate(var(--layer-hue,0deg));pointer-events:none}
+.summoner-layer{position:absolute;inset:0;background-image:url('/static/fantasy/summoner-layers.webp?v=3');background-repeat:no-repeat;background-size:400% 400%;background-position:var(--tile-x) var(--tile-y);filter:hue-rotate(var(--layer-hue,0deg));pointer-events:none}
 #live .arena-hero-art:has(.summoner-stack){display:grid;place-items:center}
 #live .arena-hero-art .summoner-stack{width:min(100%,310px);height:auto;max-height:none;align-self:start}
 #live .arena-battle .arena-hero-art:has(.summoner-stack){display:flex;align-items:flex-end;justify-content:center}
@@ -148,17 +148,27 @@
 [data-fantasy-ui] #live-bet-dialog .live-bet-confirm:hover:enabled { background: #f4d296; }
 [data-fantasy-ui] #live #live-bet-dialog :focus-visible { outline-color: var(--amber-bright); }
 
-/* The ornate layer shares the same positioning as the common metal trim. */
+/* Paint the shared trim and the selected ornament over the entire portrait card. */
 .arena-hero, .summoner-frame-swatch {--frame:#d8ad67;--portrait-frame-width:9px}
 .arena-hero-frame {
-  position:absolute;inset:0;z-index:6;pointer-events:none;
-  border:var(--portrait-frame-width) solid transparent;
-  border-image:url('/static/fantasy/frame.webp') 23% stretch;
+  position:absolute;inset:0;z-index:12;pointer-events:none;
+}
+.arena-hero-frame::before,
+.arena-hero-frame[data-frame]:not([data-frame=none])::after {
+  content:"";position:absolute;inset:0;border:1px solid transparent;
+}
+.arena-hero-frame::before {
+  border-image:url('/static/fantasy/frame.webp') 23% / var(--portrait-frame-width) stretch;
 }
 .arena-hero-frame[data-frame]:not([data-frame=none])::after {
-  content:"";position:absolute;inset:calc(-1 * var(--portrait-frame-width));
-  border:calc(1.7 * var(--portrait-frame-width)) solid transparent;
-  border-image:var(--ornament) 27% stretch;
+  border-image:var(--ornament) 27% / 25% 25% var(--ornament-bottom,25%) stretch;
+}
+:is(#live,#arena-summoner-dialog) .arena-hero-frame {
+  --ornament-bottom:min(12%, 22px);
+}
+:is(#live,#arena-summoner-dialog) .arena-hero:has(> .arena-hero-frame[data-frame]:not([data-frame=none])) .arena-hero-caption {
+  padding-inline:16%;
+  padding-bottom:1.15rem;
 }
 .arena-hero-frame[data-frame=ember] {--ornament:url('/static/fantasy/frame-ember.webp')}
 .arena-hero-frame[data-frame=frost] {--ornament:url('/static/fantasy/frame-frost.webp')}

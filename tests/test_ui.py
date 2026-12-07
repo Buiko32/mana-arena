@@ -235,7 +235,7 @@ def test_offline_counter_caches_only_its_own_versioned_shell(tmp_path):
         )} | {f"/static/live-art/{name}.webp" for name in (
             "arcano", "custode", "ombra", "elementale",
         )}
-        raster_assets.add("/static/fantasy/summoner-layers.webp?v=2")
+        raster_assets.add("/static/fantasy/summoner-layers.webp?v=3")
         assert {url.split("?", 1)[0] for url in urls} == scripts_and_styles
         assert 'id="arena-summoner-open"' not in shell.text
         assert 'id="fantasy-mana-amount" aria-hidden="true"></span>' in shell.text.split('</header>', 1)[0]

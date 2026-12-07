@@ -68,10 +68,13 @@ test('all ornament selections use the common base with a distinct transparent We
   const path=require('node:path');
   const css=fs.readFileSync(path.join(__dirname,'../app/static/fantasy-shell.css'),'utf8');
   assert.match(css,/border-image:url\('\/static\/fantasy\/frame\.webp'\)/);
+  assert.match(css,/\.arena-hero-frame\s*\{[^}]*inset:0;z-index:12;pointer-events:none/);
+  assert.match(css,/border-image:var\(--ornament\) 27% \/ 25% 25%/);
   assert.deepEqual(Object.keys(arena.frames),['none','ember','frost','grove','void']);
   for(const frame of Object.keys(arena.frames)){
     const card=arena.portrait('a','Anna',{a:{theme:'verde',frame}},0);
     assert.equal(card.querySelector('.arena-hero-frame').dataset.frame,frame);
+    assert.equal(card.children.at(-1),card.querySelector('.arena-hero-frame'));
     assert.equal(card.dataset.theme,'verde');
     if(frame==='none')continue;
     assert.ok(css.includes('frame-'+frame+'.webp'));

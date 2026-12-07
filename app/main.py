@@ -441,7 +441,7 @@ def create_app(*, data_dir=None, admin_username=None, admin_password=None, sessi
         urls.extend(f"/static/live-art/{name}.webp" for name in (
             "arcano", "custode", "ombra", "elementale",
         ))
-        urls.append("/static/fantasy/summoner-layers.webp?v=2")
+        urls.append("/static/fantasy/summoner-layers.webp?v=3")
         return html, urls
 
     @application.get("/segnavita", response_class=HTMLResponse)
