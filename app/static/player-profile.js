@@ -4,30 +4,13 @@
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;',
   }[char]));
-  async function api(path, options = {}) {
-    const headers = new Headers(options.headers);
-    if (session?.csrf_token && options.method) headers.set('X-Player-CSRF', session.csrf_token);
-    const response = await fetch(path, {...options, headers});
+  async function api(path) {
+    const response = await fetch(path);
     const data = await response.json();
     if (!response.ok) throw Error(data.detail?.message || 'Operazione non riuscita.');
     return data;
   }
   const profileContent = $('#profile-content');
-  let session = null;
-  function hueHex(h){const hue=((Number(h)||0)%360)/360, sat=.64, light=.48;const f=n=>{const k=(n+hue*12)%12;const a=sat*Math.min(light,1-light);return Math.round(255*(light-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0');};return `#${f(0)}${f(8)}${f(4)}`;}
-  async function renderProfile(notice=''){
-    const editor = $('#profile-editor');
-    if (!editor) return;
-    const p = await api('/api/player/profile');
-    const color=/^#[0-9a-f]{6}$/i.test(p.avatar_color||'')?p.avatar_color:hueHex(p.avatar_hue);
-    editor.innerHTML=`<div class="profile-panel"><div class="profile-preview">${p.photo_url?`<div><span>Foto attuale</span><img src="${esc(p.photo_url)}" alt="Immagine del profilo"></div>`:''}<div><span>Segnaposto</span><span id="profile-avatar-preview">${window.renderPlayerAvatar({...p,photo_url:null})}</span></div></div><form id="profile-color-form" class="profile-form"><label>Colore del segnaposto <input type="color" name="picker" value="${esc(color)}"></label><label>Codice colore <input name="color" value="${esc(color)}" pattern="#[0-9a-fA-F]{6}" maxlength="7" required spellcheck="false"></label><button class="button secondary" type="submit">Salva colore</button></form><form id="profile-photo-form" class="profile-form"><label>Immagine del profilo <input type="file" name="file" accept="image/jpeg,image/png,image/webp" required></label><button class="button primary" type="submit">Carica immagine</button></form>${p.photo_url?'<button type="button" id="profile-remove-photo" class="button quiet">Usa il segnaposto</button>':''}<p id="profile-status" role="status">${esc(notice)}</p></div>`;
-    const colorForm=$('#profile-color-form'), picker=colorForm.elements.picker, input=colorForm.elements.color;
-    const preview=color=>$('#profile-avatar-preview .avatar')?.style.setProperty('--avatar-color',color);picker.addEventListener('input',()=>{input.value=picker.value;preview(picker.value);});input.addEventListener('input',()=>{if(/^#[0-9a-f]{6}$/i.test(input.value)){picker.value=input.value;preview(input.value);}});
-    colorForm.addEventListener('submit',async event=>{event.preventDefault();try{await api('/api/player/profile',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({avatar_color:input.value})});await refreshEditedProfile('Colore aggiornato.');}catch(err){if($('#profile-status'))$('#profile-status').textContent=err.message;}});
-    $('#profile-photo-form').addEventListener('submit',async event=>{event.preventDefault();try{const data=new FormData();data.append('file',event.currentTarget.elements.file.files[0]);await api('/api/player/profile/photo',{method:'POST',body:data});await refreshEditedProfile('Immagine aggiornata.');}catch(err){if($('#profile-status'))$('#profile-status').textContent=err.message;}});
-    $('#profile-remove-photo')?.addEventListener('click',async()=>{try{await api('/api/player/profile/photo',{method:'DELETE'});await refreshEditedProfile('Segnaposto ripristinato.');}catch(err){if($('#profile-status'))$('#profile-status').textContent=err.message;}});
-  }
-
   const profileDate = new Intl.DateTimeFormat('it-IT', {dateStyle:'medium',timeZone:'Europe/Rome'});
   const utcTime = date => {
     const iso = date.replace(' ', 'T');
@@ -165,7 +148,10 @@
         ${history.slice().reverse().map(point=>`<tr><td>${historyDate.format(utcTime(point.date))}</td><td>${point.rating}</td><td>#${point.rank}</td></tr>`).join('')}</tbody></table></div>
       </details>` : '<p class="muted">Lo storico appare dopo la prima partita valida per l’Elo.</p>';
     document.title = `${player.name} · Mana Arena`;
-    $('#profile-heading').innerHTML = `${window.renderPlayerAvatar(player)}<h1>${esc(player.name)}</h1>`;
+    const heading = document.createElement('h1');
+    heading.textContent = player.name;
+    const portrait = summonerPortrait(player, stats.summoner);
+    $('#profile-heading').replaceChildren(portrait, heading);
     const summary = $('#profile-summary');
     const open = new Set([...summary.querySelectorAll('details[open]')].map(item => item.id));
     const disclosure = (id, title, body) => `<details id="${id}" class="profile-disclosure"${open.has(id) ? ' open' : ''}><summary>${title}</summary><div>${body}</div></details>`;
@@ -186,10 +172,8 @@
     if (missions) missions.open = missionsOpen;
   }
 
-  async function refreshEditedProfile(notice) {
-    const stats = await api(statsUrl(session.player_id));
-    renderStatistics(stats);
-    await renderProfile(notice);
+  function summonerPortrait(player, summoner) {
+    return window.ManaLiveArena.portrait(player.id, player.name, {[player.id]: summoner}, 0);
   }
 
   async function openProfile() {
@@ -200,23 +184,19 @@
         api('/api/player/session').catch(() => null),
         explicitId ? api(statsUrl(explicitId)) : null,
       ]);
-      session = viewer;
-      const playerId = explicitId || session?.player_id;
+      const playerId = explicitId || viewer?.player_id;
       if (!playerId) {
         profileContent.textContent = 'Torna alla home e scegli il tuo nome per aprire il tuo profilo.';
         return;
       }
       const stats = requestedStats || await api(statsUrl(playerId));
-      profileContent.innerHTML = '<div class="profile-overview"><div id="profile-heading" class="profile-header"></div><dl id="profile-key-metrics" class="profile-key-metrics"></dl>' + (session?.player_id === playerId
-        ? '<details class="profile-edit"><summary>Modifica profilo</summary><div id="profile-editor"></div></details>' : '') +
-        '</div><div id="profile-summary"></div>';
+      profileContent.innerHTML = '<div class="profile-overview"><div id="profile-heading" class="profile-header"></div><dl id="profile-key-metrics" class="profile-key-metrics"></dl></div><div id="profile-summary"></div>';
       renderStatistics(stats);
-      const edit = profileContent.querySelector('.profile-edit');
-      edit?.addEventListener('toggle', async () => {
-        if (!edit.open || $('#profile-editor').firstElementChild) return;
-        try { await renderProfile(); }
-        catch (error) { $('#profile-editor').textContent = error.message; }
-      });
+      if (viewer?.player_id === playerId) {
+        document.addEventListener('fantasy-summoner-changed', event => {
+          $('#profile-heading .arena-hero').replaceWith(summonerPortrait(stats.player, event.detail));
+        });
+      }
     } catch (error) {
       profileContent.textContent = error.message;
     }

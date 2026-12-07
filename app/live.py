@@ -10,7 +10,7 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request, Response
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from .access import COOKIE
 from .life import Member
@@ -369,7 +369,8 @@ def live_markets(request: Request, response: Response):
                 group = next(group for group in groups if ticket["selection"] in group)
                 ticket["name"] = " + ".join(ranking.get(pid, {}).get("name", "Giocatore") for pid in group)
                 ticket["opponent_name"] = None
-        summoners = {row["player_id"]: dict(row) for row in conn.execute("""
+        summoners = {row["player_id"]: {"player_id": row["player_id"], **summoner_profile(row, row["name"])}
+                     for row in conn.execute("""
             SELECT s.player_id, p.name, s.archetype, s.theme, s.frame, s.hair, s.eyes, s.robe, s.scarf
             FROM player_summoners s JOIN players p ON p.id=s.player_id WHERE p.active=1
         """)}
@@ -379,13 +380,40 @@ def live_markets(request: Request, response: Response):
 
 
 class SummonerSettings(BaseModel):
-    archetype: Literal["arcano", "custode", "ombra", "elementale", "arcano-m", "custode-m", "arcano-f", "elementale-f", "custom"] = "arcano"
+    archetype: Literal["custom"] = "custom"
     theme: Literal["viola", "turchese", "rosso", "oro", "verde"] = "viola"
-    frame: Literal["oro", "argento", "ossidiana"] = "oro"
+    frame: Literal["none", "ember", "frost", "grove", "void"] = "none"
     hair: Literal["none", "short", "long", "ponytail", "wild", "waves", "high", "crown", "curly", "braided"] = "short"
     eyes: Literal["natural", "violet", "cyan", "green", "gold", "red"] = "natural"
     robe: Literal["none", "arcane", "crimson"] = "arcane"
     scarf: Literal["none", "violet", "cyan"] = "none"
+
+    @field_validator("archetype", mode="before")
+    @classmethod
+    def use_modular_portrait(cls, value):
+        if value in ("arcano", "custode", "ombra", "elementale", "arcano-m", "custode-m", "arcano-f", "elementale-f"):
+            return "custom"
+        return value
+
+    @field_validator("frame", mode="before")
+    @classmethod
+    def use_common_frame(cls, value):
+        if value in ("oro", "argento", "ossidiana"):
+            return "none"
+        return value
+
+
+def summoner_profile(saved, name):
+    settings = SummonerSettings.model_validate(dict(saved)) if saved else SummonerSettings()
+    return {"name": name, **settings.model_dump()}
+
+
+def load_summoner(conn, player_id, name):
+    saved = conn.execute(
+        "SELECT archetype,theme,frame,hair,eyes,robe,scarf FROM player_summoners WHERE player_id=?",
+        (player_id,),
+    ).fetchone()
+    return summoner_profile(saved, name)
 
 
 @router.get("/api/player/summoner")
@@ -397,11 +425,10 @@ def current_summoner(request: Request, response: Response):
             return {"viewer": None}
         pid = session["player_id"]
         player = conn.execute("SELECT name FROM players WHERE id=?", (pid,)).fetchone()
-        saved = conn.execute("SELECT archetype,theme,frame,hair,eyes,robe,scarf FROM player_summoners WHERE player_id=?", (pid,)).fetchone()
         ranking = {row["id"]: row for row in global_elo_from_db(conn, include_movement=True)}
         return {"viewer": {"id": pid, "name": player["name"], "csrf": session["csrf"],
                            "balance": ranking.get(pid, {}).get("mana_fragments", 0)},
-                "summoner": {"name": player["name"], **dict(saved)} if saved else None}
+                "summoner": load_summoner(conn, pid, player["name"])}
 
 
 @router.put("/api/player/summoner")

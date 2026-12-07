@@ -21,9 +21,6 @@
 #live .arena-hero-art {height:clamp(135px,28vw,310px);position:relative;overflow:hidden;background:#17112c}
 #live .arena-hero-art::after {content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent 58%,#160e25bd),linear-gradient(0deg,color-mix(in srgb,var(--energy) 24%,transparent),transparent 36%)}
 #live .arena-hero-art img {display:block;width:100%;height:100%;object-fit:cover;object-position:center 42%;filter:none}
-#live .arena-hero[data-archetype=arcano] img {object-position:70% 40%}
-#live .arena-hero[data-archetype=ombra] img {object-position:35% 40%}
-#live .arena-hero[data-archetype=elementale] img {object-position:42% 40%}
 #live .arena-hero-caption {position:relative;z-index:2;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center;padding:.65rem .45rem;background:linear-gradient(145deg,#241a36,#100b1b 80%);border-top:1px solid var(--frame);gap:.45rem;overflow-wrap:anywhere}
 #live .arena-hero-caption strong {font-family:Georgia,serif;color:#fff4d8;font-size:clamp(.85rem,2vw,1.15rem)}
 #live .arena-hero-identity {display:grid;min-width:0;gap:.12rem}
@@ -103,7 +100,6 @@
 [data-fantasy-ui] #live .arena-battle .arena-hero-art{flex:1;min-height:200px;height:auto;background:none;overflow:visible;display:flex;align-items:flex-end}
 [data-fantasy-ui] #live .arena-battle .arena-hero-art::after{display:none}
 [data-fantasy-ui] #live .arena-battle .arena-hero-art img{height:100%;max-height:clamp(260px,34vw,540px);width:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 0 16px color-mix(in srgb,var(--energy) 50%,transparent))}
-[data-fantasy-ui] #live .arena-battle .arena-hero[data-cutout=false] .arena-hero-art img{object-fit:cover;object-position:50% 25%;border-radius:1rem;mask-image:linear-gradient(#000 75%,transparent)}
 [data-fantasy-ui] #live .arena-battle .arena-hero-caption{flex-wrap:nowrap;min-height:48px;justify-content:space-between;padding:.3rem .5rem;background:linear-gradient(145deg,#30233fef,#110b1eea);border:1px solid var(--frame);border-radius:.5rem;box-shadow:0 0 8px var(--energy)}
 [data-fantasy-ui] #live .arena-battle .arena-hero-caption strong{font-size:clamp(.8rem,1.6vw,1.3rem)}
 [data-fantasy-ui] #live .arena-battle .arena-hero-caption small{font-size:.62rem}
@@ -119,8 +115,6 @@
 [data-fantasy-ui] #live .arena-gem{width:20px;height:34px;background-image:url('/static/fantasy/crystal-violet.webp')}
 [data-fantasy-ui] #live .arena-hero[data-theme=turchese] .arena-hero-emblem{background-image:url('/static/fantasy/crystal-cyan.webp');filter:drop-shadow(0 0 8px #51e3f2)}
 [data-fantasy-ui] #live .arena-pool-crystal{width:25px;height:32px}
-[data-fantasy-ui] #live .arena-stage:not(.arena-battle .arena-stage) .arena-hero[data-cutout=true] .arena-hero-art img{object-fit:contain;object-position:center top}
-[data-fantasy-ui] #live .arena-battle .arena-hero[data-cutout=true] .arena-hero-art img{mask-image:linear-gradient(#000 82%,transparent)}
 [data-fantasy-ui] #live .arena-battle .arena-hero-caption::before{content:"";position:absolute;inset:-6px;pointer-events:none;border:8px solid transparent;border-image:url('/static/fantasy/frame.webp') 23% stretch;opacity:.65}
 @media(max-width:1050px){[data-fantasy-ui] #live .arena-overview-lower{grid-template-columns:1fr}[data-fantasy-ui] #live .arena-community-card{grid-template-columns:1fr auto;justify-items:start;text-align:left}[data-fantasy-ui] #live .arena-community-card::after{display:none}}
 @media(max-width:760px){[data-fantasy-ui] #live .arena-dual-layout{grid-template-columns:1fr}[data-fantasy-ui] #live .arena-battle{grid-row:1;min-height:425px;background-image:linear-gradient(#12102844,#140e2499 75%,#140d22e8),url('/static/fantasy/arena-mobile.webp')}[data-fantasy-ui] #live .arena-battle .arena-hero-art img{max-height:300px}[data-fantasy-ui] #live .arena-overview-lower{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}}
@@ -250,7 +244,6 @@
 [data-fantasy-ui] #live .arena-compact-battle .arena-hero-art img{
   width:100%;height:100%;max-height:100%;object-fit:contain;object-position:center bottom;
 }
-[data-fantasy-ui] #live .arena-compact-battle .arena-hero[data-cutout=false] .arena-hero-art img{object-fit:contain;object-position:center bottom}
 [data-fantasy-ui] #live .arena-compact-battle .arena-hero-art .summoner-stack{
   width:auto;height:100%;max-width:100%;max-height:100%;aspect-ratio:1;align-self:end;
 }
@@ -309,13 +302,7 @@
   box-shadow:0 0 10px color-mix(in srgb,var(--energy) 30%,transparent);
   isolation:isolate;overflow:hidden;
 }
-[data-fantasy-ui] #live .arena-battle .arena-hero::after{
-  content:"";position:absolute;inset:0;z-index:6;pointer-events:none;
-  border:var(--portrait-frame-width) solid transparent;
-  border-image:url('/static/fantasy/frame.webp') 23% stretch;
-}
-[data-fantasy-ui] #live .arena-battle .arena-hero[data-frame=argento]::after{filter:grayscale(1) brightness(1.25)}
-[data-fantasy-ui] #live .arena-battle .arena-hero[data-frame=ossidiana]::after{filter:grayscale(.85) hue-rotate(210deg) brightness(.62)}
+
 [data-fantasy-ui] #live .arena-battle .arena-hero-caption::before{display:none}
 [data-fantasy-ui] #live .arena-compact-battle .arena-hero-caption{
   border:0;border-bottom:1px solid var(--frame);border-radius:0;box-shadow:none;padding:.35rem .25rem;

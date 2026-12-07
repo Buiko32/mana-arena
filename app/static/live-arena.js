@@ -2,9 +2,6 @@
   'use strict';
   const themes = {viola:'#bd79ff', turchese:'#47e1e2', rosso:'#ff787d', oro:'#f5c46b', verde:'#75dba3'};
   const gemHue = {viola:0, turchese:300, rosso:95, oro:145, verde:210};
-  const archetypes = {arcano:'Mago arcano', custode:'Custode', ombra:'Signore delle ombre', elementale:'Elementalista', 'arcano-m':'Mago arcano · uomo', 'custode-m':'Mago delle maree · uomo', 'arcano-f':'Maga arcana · donna', 'elementale-f':'Elementalista · donna', custom:'Evocatore personalizzato'};
-  const newArt = new Set(['arcano-m','custode-m','arcano-f','elementale-f']);
-  const artPath = archetype => newArt.has(archetype) ? '/static/fantasy/'+archetype+'.webp' : '/static/live-art/'+(Object.hasOwn(archetypes,archetype)&&archetype!=='custom'?archetype:'arcano')+'.webp';
   const layerOptions = {
     hair:{none:'Rasato',short:'Corti spettinati',long:'Lunghi mossi',ponytail:'Coda argentata',wild:'Ribelli',waves:'Onde lunghe',high:'Coda alta',crown:'Corona ramata',curly:'Ricci neri',braided:'Treccia platino'},
     eyes:{natural:'Naturali',violet:'Viola',cyan:'Ciano',green:'Verdi',gold:'Dorati',red:'Rossi'},
@@ -26,10 +23,6 @@
     return image;
   }
   function avatarArt(s) {
-    if(s.archetype!=='custom'){
-      const image=el('img');
-      image.src=artPath(s.archetype);image.alt='';image.decoding='async';return image;
-    }
     const art=el('div',undefined,'summoner-stack');
     art.setAttribute('aria-hidden','true');
     const config=layerSettings(s);
@@ -43,7 +36,19 @@
     if(config.hair!=='none')art.append(layerImage('hair-'+config.hair));
     return art;
   }
-  const frames = {oro:'#d8ad67', argento:'#b9cbda', ossidiana:'#77718f'};
+  const frames = {
+    none: 'Cornice base',
+    ember: 'Brace imperiale',
+    frost: 'Cristallo glaciale',
+    grove: 'Custode dei rovi',
+    void: 'Ossidiana arcana'
+  };
+  function portraitFrame(frame) {
+    const decoration = el('span', undefined, 'arena-hero-frame');
+    decoration.setAttribute('aria-hidden', 'true');
+    decoration.dataset.frame = frame;
+    return decoration;
+  }
   const fmt = new Intl.NumberFormat('it-IT');
   const el = (tag, text, cls) => {
     const n = document.createElement(tag);
@@ -58,26 +63,20 @@
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   function settings(id, summoners, index=0) {
     const saved = summoners?.[id] || {};
-    return {archetype: Object.hasOwn(archetypes,saved.archetype) ? saved.archetype : index ? 'custode-m' : 'arcano-m',
-      theme: Object.hasOwn(themes,saved.theme) ? saved.theme : index ? 'turchese' : 'viola', frame: Object.hasOwn(frames,saved.frame) ? saved.frame : 'oro', ...layerSettings(saved)};
+    return {
+      theme: Object.hasOwn(themes,saved.theme) ? saved.theme : index % 2 ? 'turchese' : 'viola',
+      frame: Object.hasOwn(frames,saved.frame) ? saved.frame : 'none',
+      ...layerSettings(saved)
+    };
   }
-  function portrait(id, name, summoners, index, life, live=false, betTarget=false) {
+  function portrait(id, name, summoners, index, life, betTarget=false) {
     const s = settings(id, summoners, index);
     const card = el('div', undefined, 'arena-hero');
     card.style.setProperty('--energy', themes[s.theme]);
-    card.style.setProperty('--frame', frames[s.frame]);
-    card.dataset.archetype = s.archetype;
     card.dataset.theme = s.theme;
-    card.dataset.frame = s.frame;
     card.style.setProperty('--gem-hue', gemHue[s.theme]+'deg');
     const art = el('div', undefined, 'arena-hero-art');
-    card.dataset.cutout = newArt.has(s.archetype) || s.archetype==='custom' ? 'true' : 'false';
-    const configured=!!summoners?.[id];
-    if(live&&!configured){
-      const fallback=el('div',name.trim().split(/\s+/).slice(0,2).map(part=>part[0]||'').join('').toUpperCase(),'arena-unconfigured');
-      fallback.setAttribute('aria-label','Evocatore non personalizzato');
-      art.append(fallback);
-    }else art.append(avatarArt(s));
+    art.append(avatarArt(s));
     const caption = el('div', undefined, 'arena-hero-caption');
     const emblem = el('span', undefined, 'arena-hero-emblem');
     emblem.setAttribute('aria-hidden', 'true');
@@ -93,7 +92,6 @@
       button.append(displayName,quote);
       identity.append(button);
     }else identity.append(displayName);
-    if(!live&&!betTarget)identity.append(el('small',archetypes[s.archetype]));
     caption.append(emblem, identity);
     if (Number.isFinite(life)) {
       const meter=el('div',undefined,'arena-vitality');
@@ -103,7 +101,7 @@
       bar.append(fill);meter.append(value,bar,el('span',undefined,'arena-life-delta'));
       caption.append(meter);
     }
-    card.append(art, caption);
+    card.append(art, caption, portraitFrame(s.frame));
     return card;
   }
   function burst(host, index, delta) {
@@ -195,7 +193,7 @@
     heading.append(kicker);
     panel.append(heading);
     const stage=el('div',undefined,'arena-stage');
-    const heroes=ids.map((id,i)=>portrait(id,names[i],summoners,i,game?.sides[i].life,!!game,true));
+    const heroes=ids.map((id,i)=>portrait(id,names[i],summoners,i,game?.sides[i].life,true));
     const choices=heroes.map(hero=>({
       button:hero.querySelector('.arena-bet-target'),
       quote:hero.querySelector('.arena-hero-quote')
@@ -250,7 +248,7 @@
     return {root,heroes,choices,poolValue,poolStatus,bar,statNodes,predictionText,communityText,staleText,recent,rows,badge,marketStatus,audience,life:[],recentKey:null,totalsKey:null};
   }
   function renderGroup(host, game, summoners, stale, market, marketStale) {
-    const structure=JSON.stringify(['group',game.id,game.format,game.sides.map((side,i)=>side.members.map(member=>[member.id,member.name,!!summoners?.[member.id],settings(member.id,summoners,i%2)]))]);
+    const structure=JSON.stringify(['group',game.id,game.format,game.sides.map((side,i)=>side.members.map(member=>[member.id,member.name,settings(member.id,summoners,i%2)]))]);
     let scene=scenes.get(host);
     if(!scene||scene.structure!==structure||host.children[0]!==scene.root){
       const root=el('section',undefined,'arena-battle arena-group-battle');
@@ -278,7 +276,7 @@
         const portraits=el('div',undefined,'arena-group-members');
         portraits.dataset.members=String(side.members.length);
         portraits.style.setProperty('--member-columns',String(Math.min(3,side.members.length)));
-        side.members.forEach(member=>portraits.append(portrait(member.id,member.name,summoners,i%2,undefined,true)));
+        side.members.forEach(member=>portraits.append(portrait(member.id,member.name,summoners,i%2)));
         card.append(title,score,portraits);grid.append(card);return card;
       });
       const marketStatus=el('p',undefined,'arena-group-note');
@@ -313,7 +311,7 @@
     const counts=indexes.map(i=>hasMarket?n(market.counts?.[i]):0);
     const total=totals[0]+totals[1],pct=total?Math.round(totals[0]*100/total):0;
     const percentages=total?[pct,100-pct]:[0,0];
-    const structure=JSON.stringify([!!game,game?.id||market?.id,ids,names,ids.map((id,i)=>[!!summoners?.[id],settings(id,summoners,i)])]);
+    const structure=JSON.stringify([!!game,game?.id||market?.id,ids,names,ids.map((id,i)=>settings(id,summoners,i))]);
     let scene=scenes.get(host);
     if(!scene||scene.structure!==structure||host.children[0]!==scene.root){
       const open=scene?.recent?.open??false;
@@ -388,5 +386,5 @@
     }
     if(game&&previous&&!stale&&!marketStale)ids.forEach((id,i)=>burst(host,i,Math.max(0,totals[i]-n(previous[id]))));
   }
-  window.ManaLiveArena = {render,settings,portrait,artPath,avatarArt,layerOptions,archetypes,themes,frames,clear:()=>memory.clear()};
+  window.ManaLiveArena = {render,settings,portrait,portraitFrame,avatarArt,layerOptions,themes,frames,clear:()=>memory.clear()};
 })();

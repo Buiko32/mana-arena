@@ -63,14 +63,21 @@ test('pre-live, zero totals, stale updates and reduced motion are safe',()=>{
   assert.equal(host.querySelectorAll('.arena-gem').length,0);
 });
 
-test('each summoner uses an independent generated raster asset',()=>{
+test('all ornament selections use the common base with a distinct transparent WebP overlay',()=>{
   const {arena}=setup();
-  for(const archetype of Object.keys(arena.archetypes).filter(id=>id!=='custom')){
-    const card=arena.portrait('a','Anna',{a:{archetype,theme:'verde',frame:'oro'}},0);
-    const art=card.querySelector('.arena-hero-art');
-    assert.equal(art.children[0].src,arena.artPath(archetype));
-    assert.match(art.children[0].src,/\.webp$/);
+  const path=require('node:path');
+  const css=fs.readFileSync(path.join(__dirname,'../app/static/fantasy-shell.css'),'utf8');
+  assert.match(css,/border-image:url\('\/static\/fantasy\/frame\.webp'\)/);
+  assert.deepEqual(Object.keys(arena.frames),['none','ember','frost','grove','void']);
+  for(const frame of Object.keys(arena.frames)){
+    const card=arena.portrait('a','Anna',{a:{theme:'verde',frame}},0);
+    assert.equal(card.querySelector('.arena-hero-frame').dataset.frame,frame);
     assert.equal(card.dataset.theme,'verde');
+    if(frame==='none')continue;
+    assert.ok(css.includes('frame-'+frame+'.webp'));
+    const bytes=fs.readFileSync(path.join(__dirname,'../app/static/fantasy/frame-'+frame+'.webp'));
+    assert.equal(bytes.subarray(0,4).toString('ascii'),'RIFF');
+    assert.equal(bytes.subarray(8,12).toString('ascii'),'WEBP');
   }
 });
 test('all generated artwork is shipped in the static directory as WebP',()=>{
@@ -86,12 +93,8 @@ test('all generated artwork is shipped in the static directory as WebP',()=>{
   assert.ok(!css.includes('live-arena-backdrop.svg'));
 });
 
-test('live view has one compact panel and independent male and female raster options',()=>{
+test('live view has one compact panel and a modular portrait for each player',()=>{
   const {arena,host}=setup();
-  assert.equal(arena.artPath('arcano-m'),'/static/fantasy/arcano-m.webp');
-  assert.equal(arena.artPath('custode-m'),'/static/fantasy/custode-m.webp');
-  assert.equal(arena.artPath('arcano-f'),'/static/fantasy/arcano-f.webp');
-  assert.equal(arena.artPath('elementale-f'),'/static/fantasy/elementale-f.webp');
   arena.render(host,market,game,{},id=>id);
   assert.equal(host.querySelector('.arena-dual-layout'),null);
   assert.equal(host.querySelector('.arena-overview'),null);
@@ -121,7 +124,7 @@ test('modular portraits stack aligned eyes, outfit, scarf and hair with safe def
   const fallback=arena.settings('a',{a:{archetype:'custom',hair:'../bad',eyes:'invalid'}});
   assert.equal(fallback.hair,'short');assert.equal(fallback.eyes,'natural');
   arena.render(host,market,game,{a:custom},id=>id);
-  assert.equal(host.querySelectorAll('.summoner-stack').length,1);
+  assert.equal(host.querySelectorAll('.summoner-stack').length,2);
   const bytes=fs.readFileSync(require('node:path').join(__dirname,'../app/static/fantasy/summoner-layers.webp'));
   assert.equal(bytes.subarray(0,4).toString('ascii'),'RIFF');
   assert.equal(bytes.subarray(8,12).toString('ascii'),'WEBP');
@@ -203,8 +206,8 @@ test('live portraits follow each saved profile, not the side or a shared backdro
   const saved={a:{archetype:'custom',hair:'braided',eyes:'green',name:'Astra'},b:{archetype:'elementale-f',theme:'rosso',name:'Ember'}};
   arena.render(host,market,game,saved,id=>id);
   const heroes=host.querySelectorAll('.arena-hero');
-  assert.equal(heroes[0].dataset.archetype,'elementale-f');
-  assert.equal(heroes[0].querySelector('.arena-hero-art').children[0].src,'/static/fantasy/elementale-f.webp');
+  assert.equal(heroes[0].dataset.theme,'rosso');
+  assert.equal(heroes[0].querySelector('.summoner-stack').children.at(-1).dataset.layer,'hair-short');
   assert.match(heroes[0].text,/Bruno/);
   assert.doesNotMatch(heroes[0].text,/Ember|Elementalista/);
   assert.equal(heroes[1].querySelector('.summoner-stack').children.at(-1).dataset.layer,'hair-braided');
@@ -212,7 +215,7 @@ test('live portraits follow each saved profile, not the side or a shared backdro
   assert.doesNotMatch(heroes[1].text,/Astra|Evocatore personalizzato/);
   assert.equal(host.querySelectorAll('.arena-unconfigured').length,0);
   arena.render(host,market,game,{a:saved.a},id=>id);
-  assert.equal(host.querySelectorAll('.arena-unconfigured').length,1);
+  assert.equal(host.querySelectorAll('.summoner-stack').length,2);
   assert.equal(host.querySelectorAll('.arena-pool').length,1);
   assert.equal(host.querySelectorAll('.arena-distribution').length,1);
   assert.equal(host.querySelector('.arena-recent').open,false);
@@ -224,7 +227,7 @@ test('live portraits follow each saved profile, not the side or a shared backdro
 test('live teams adapt to one, two or three profiles per side, including unequal teams',()=>{
   const {arena,host}=setup();
   const members=(side,count)=>Array.from({length:count},(_,i)=>({id:side+i,name:side+' player '+i}));
-  const saved=Object.fromEntries([...members('a',6),...members('b',6)].map((m,i)=>[m.id,{name:'Evocatore '+m.id,archetype:i%2?'custom':'arcano-f',frame:['oro','argento','ossidiana'][i%3]}]));
+  const saved=Object.fromEntries([...members('a',6),...members('b',6)].map((m,i)=>[m.id,{name:'Evocatore '+m.id,archetype:i%2?'custom':'arcano-f',frame:['ember','frost','void'][i%3]}]));
   for(const [a,b] of [[1,1],[2,2],[3,3],[1,3],[2,3],[4,6]]){
     const game={id:'teams',format:'team',sides:[{members:members('a',a),initial:30,life:27},{members:members('b',b),initial:30,life:24}]};
     arena.render(host,null,game,saved,id=>id);
@@ -237,11 +240,10 @@ test('live teams adapt to one, two or three profiles per side, including unequal
     assert.match(host.text,new RegExp(a+'v'+b));
     assert.equal(host.querySelectorAll('.arena-life').length,2);
     const heroes=host.querySelectorAll('.arena-hero');
-    assert.equal(heroes[0].dataset.frame,'oro');
-    assert.equal(heroes[0].style.getPropertyValue('--frame'),'#d8ad67');
-    assert.equal(heroes[a].dataset.frame,'oro');
-    if(a>=2)assert.equal(heroes[1].dataset.frame,'argento');
-    if(a>=3)assert.equal(heroes[2].dataset.frame,'ossidiana');
+    assert.equal(heroes[0].querySelector('.arena-hero-frame').dataset.frame,'ember');
+    assert.equal(heroes[a].querySelector('.arena-hero-frame').dataset.frame,'ember');
+    if(a>=2)assert.equal(heroes[1].querySelector('.arena-hero-frame').dataset.frame,'frost');
+    if(a>=3)assert.equal(heroes[2].querySelector('.arena-hero-frame').dataset.frame,'void');
     assert.equal(host.querySelectorAll('.arena-unconfigured').length,0);
     const root=host.children[0];
     arena.render(host,null,{...game,sides:[game.sides[0],{...game.sides[1],life:10}]},saved,id=>id);
@@ -254,7 +256,7 @@ test('free for all keeps three, four or five individual framed profiles and life
   const {arena,host}=setup();
   for(const count of [3,4,5]){
     const sides=Array.from({length:count},(_,i)=>({members:[{id:'p'+i,name:'Player '+i}],initial:20,life:20-i}));
-    const saved=Object.fromEntries(sides.map(s=>[s.members[0].id,{archetype:'custom',frame:'argento'}]));
+    const saved=Object.fromEntries(sides.map(s=>[s.members[0].id,{archetype:'custom',frame:'frost'}]));
     arena.render(host,null,{id:'ffa',format:'ffa',sides},saved,id=>id);
     assert.equal(host.querySelector('.arena-group-grid').dataset.format,'ffa');
     assert.equal(host.querySelector('.arena-group-grid').dataset.sides,String(count));
@@ -263,7 +265,7 @@ test('free for all keeps three, four or five individual framed profiles and life
     assert.equal(host.querySelectorAll('.arena-group-side').length,count);
     assert.equal(host.querySelectorAll('.arena-hero').length,count);
     assert.equal(host.querySelectorAll('.arena-life').length,count);
-    for(const hero of host.querySelectorAll('.arena-hero'))assert.equal(hero.dataset.frame,'argento');
+    for(const hero of host.querySelectorAll('.arena-hero'))assert.equal(hero.querySelector('.arena-hero-frame').dataset.frame,'frost');
   }
 });
 

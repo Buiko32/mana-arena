@@ -1,10 +1,6 @@
 (() => {
   'use strict';
-  const key = 'mana-arena:live-preview';
-  let enabled = false, profile = null, generation = 0, pending = false;
-  try { enabled = localStorage.getItem(key) === '1'; } catch {}
-  const root = document.documentElement;
-  root.toggleAttribute('data-fantasy-ui', enabled);
+  let profile = null, generation = 0, pending = false;
   const el = (tag,text,cls) => {const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;};
   const get = id => document.getElementById(id);
   const arena = () => window.ManaLiveArena;
@@ -13,9 +9,9 @@
     const viewer=profile?.viewer;
     const viewedId=location.pathname.split('/')[2];
     const ownProfile=!!button && !!viewer && (!viewedId || viewedId===encodeURIComponent(viewer.id));
-    if(button)button.hidden=!enabled || !ownProfile;
+    if(button)button.hidden=!ownProfile;
     if(mana){
-      mana.hidden=!viewer || !enabled;
+      mana.hidden=!viewer;
       if(viewer){
         const amount=new Intl.NumberFormat('it-IT').format(viewer.balance ?? 0);
         const label=amount+' frammenti';
@@ -23,14 +19,6 @@
         mana.title=label;
         get('fantasy-mana-amount').textContent=amount;
       }
-    }
-    if(!ownProfile || !enabled)return;
-    const avatar=get('fantasy-summoner-avatar');
-    const settings=arena().settings(viewer.id,{[viewer.id]:profile.summoner});
-    const artKey=JSON.stringify(settings);
-    if(avatar.dataset.artKey!==artKey){
-      const art=arena().avatarArt(settings);art.id='fantasy-summoner-avatar';
-      art.classList.add('fantasy-avatar-art');art.dataset.artKey=artKey;avatar.replaceWith(art);
     }
   }
   async function load() {
@@ -51,19 +39,10 @@
     profile={viewer:{...profile.viewer,...markets.viewer},summoner:markets.summoners?.[markets.viewer.id]||null};
     paint();
   }
-  function changeTheme(value) {
-    enabled=value;
-    root.toggleAttribute('data-fantasy-ui',enabled);
-    try {localStorage.setItem(key, enabled?'1':'0');} catch {}
-    const toggle=get('arena-preview-toggle');
-    if(toggle)toggle.checked=enabled;
-    paint();
-    document.dispatchEvent(new Event('fantasy-theme-changed'));
-  }
   function editor() {
     const viewer=profile?.viewer, dialog=get('arena-summoner-dialog');
     if(!viewer||!dialog||dialog.open||get('arena-summoner-open').hidden)return;
-    const saved=arena().settings(viewer.id,{[viewer.id]:profile.summoner || {archetype:'custom'}});
+    const saved=arena().settings(viewer.id,{[viewer.id]:profile.summoner});
     const heading=el('h3','Personalizza evocatore');heading.id='arena-summoner-title';
     const form=el('form'), sample=el('div',undefined,'fantasy-editor-preview');
     const fields=el('div',undefined,'summoner-editor-fields');
@@ -73,12 +52,11 @@
       for(const [id,title] of Object.entries(options)){const option=el('option',title);option.value=id;select.append(option);}
       select.value=value;field.append(select);fields.append(field);return select;
     }
-    const archetype=choice('Aspetto evocatore',{custom:arena().archetypes.custom,...arena().archetypes},saved.archetype);
     const modular=el('div',undefined,'summoner-editor-options');
     const layerInputs={};
-    const labels={hair:'Capelli',eyes:'Colore occhi',robe:'Vestiti',scarf:'Sciarpa'};
+    const labels={hair:'Capelli',eyes:'Colore occhi',robe:'Vestiti',scarf:'Sciarpa',frame:'Ornamento cornice'};
     const eyeColors={natural:'#785237',violet:'#b584ff',cyan:'#40d5e5',green:'#56d680',gold:'#f9c84e',red:'#fa5860'};
-    for(const [key,options] of Object.entries(arena().layerOptions)){
+    for(const [key,options] of Object.entries({frame:arena().frames,...arena().layerOptions})){
       const group=el('fieldset',undefined,'summoner-option-group');
       group.append(el('legend',labels[key]));
       const grid=el('div',undefined,'summoner-option-grid');
@@ -91,8 +69,12 @@
         if(key==='eyes'){
           const swatch=el('span',undefined,'summoner-eye-swatch');
           swatch.style.background=eyeColors[value];option.append(swatch);
+        } else if(key==='frame'){
+          const preview=el('span',undefined,'summoner-frame-swatch');
+          preview.append(arena().portraitFrame(value));
+          option.append(preview);
         } else {
-          const preview={...saved,archetype:'custom',hair:'none',eyes:'natural',robe:'none',scarf:'none',[key]:value};
+          const preview={...saved,hair:'none',eyes:'natural',robe:'none',scarf:'none',[key]:value};
           if(key==='hair')preview.robe='arcane';
           option.append(arena().avatarArt(preview));
         }
@@ -102,13 +84,9 @@
     }
     fields.append(modular);
     const theme=choice('Colore energia',Object.fromEntries(Object.keys(arena().themes).map(v=>[v,v])),saved.theme);
-    const frame=choice('Cornice',Object.fromEntries(Object.keys(arena().frames).map(v=>[v,v])),saved.frame);
-    const values=()=>({archetype:archetype.value,theme:theme.value,frame:frame.value,
+    const values=()=>({theme:theme.value,
       ...Object.fromEntries(Object.entries(layerInputs).map(([key,inputs])=>[key,inputs.find(input=>input.checked)?.value||saved[key]]))});
-    const draw=()=>{
-      modular.hidden=archetype.value!=='custom';
-      sample.replaceChildren(arena().portrait(viewer.id,viewer.name,{[viewer.id]:values()},0));
-    };
+    const draw=()=>sample.replaceChildren(arena().portrait(viewer.id,viewer.name,{[viewer.id]:values()},0));
     form.addEventListener('input',draw);draw();
     const status=el('p','','arena-form-status');status.setAttribute('role','status');
     const save=el('button','Salva evocatore','button primary');save.type='submit';
@@ -121,15 +99,17 @@
       try {
         const response=await fetch('/api/player/summoner',{method:'PUT',headers:{'Content-Type':'application/json','X-Player-CSRF':viewer.csrf},body:JSON.stringify(values())});
         if(!response.ok)throw Error('Salvataggio non riuscito.');
-        dialog.close();await load();document.dispatchEvent(new Event('fantasy-summoner-changed'));
+        const summoner=await response.json();
+        if(profile?.viewer?.id!==viewer.id)return;
+        profile={...profile,summoner};
+        dialog.close();
+        document.dispatchEvent(new CustomEvent('fantasy-summoner-changed',{detail:summoner}));
       }catch(error){status.textContent=error.message;}finally{save.disabled=false;}
     };
     dialog.replaceChildren(heading,form);dialog.showModal();
   }
-  window.ManaFantasy={get enabled(){return enabled;},syncMarket,refresh:load};
+  window.ManaFantasy={syncMarket,refresh:load};
   document.addEventListener('DOMContentLoaded',()=>{
-    const toggle=get('arena-preview-toggle');if(!toggle)return;
-    toggle.checked=enabled;toggle.addEventListener('change',()=>changeTheme(toggle.checked));
     get('arena-summoner-open')?.addEventListener('click',editor);
     load();
   });
@@ -138,5 +118,4 @@
     const dialog=get('arena-summoner-dialog');if(dialog?.open)dialog.close();
   });
   for(const name of ['player-identity-changed','player-profile-changed','player-result-saved'])document.addEventListener(name,load);
-  window.addEventListener('storage',event=>{if(event.key===key)changeTheme(event.newValue==='1');});
 })();

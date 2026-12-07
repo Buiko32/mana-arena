@@ -231,16 +231,17 @@ def test_offline_counter_caches_only_its_own_versioned_shell(tmp_path):
         raster_assets = {f"/static/fantasy/{name}.webp" for name in (
             "logo", "arena", "arena-mobile", "frame", "arcano-m", "custode-m",
             "arcano-f", "elementale-f", "crystal-violet", "crystal-cyan",
+            "frame-ember", "frame-frost", "frame-grove", "frame-void",
         )} | {f"/static/live-art/{name}.webp" for name in (
             "arcano", "custode", "ombra", "elementale",
         )}
-        raster_assets.add("/static/fantasy/summoner-layers.webp")
+        raster_assets.add("/static/fantasy/summoner-layers.webp?v=2")
         assert {url.split("?", 1)[0] for url in urls} == scripts_and_styles
         assert 'id="arena-summoner-open"' not in shell.text
         assert 'id="fantasy-mana-amount" aria-hidden="true"></span>' in shell.text.split('</header>', 1)[0]
         cached = json.loads(re.search(r"const assets = (\[.*?\]);", worker.text).group(1))
         assert set(cached) == {url for url in urls if "?v=" in url} | raster_assets
-        assert {url.split("?", 1)[0] for url in cached} == scripts_and_styles | raster_assets
+        assert {url.split("?", 1)[0] for url in cached} == scripts_and_styles | {url.split("?", 1)[0] for url in raster_assets}
         for url in cached:
             response = client.get(url)
             assert response.status_code == 200
@@ -259,12 +260,15 @@ def test_player_profile_serves_a_standalone_page(tmp_path):
         home = client.get("/")
         assert 'id="profile-dialog"' not in home.text
         assert 'id="arena-summoner-open"' not in home.text
+        assert 'data-fantasy-ui' in home.text
+        assert 'arena-preview-toggle' not in home.text
         assert 'href="/profilo" id="profile-open"' in home.text
         for path in ("/profilo", "/profilo/nicholas"):
             response = client.get(path)
             assert response.status_code == 200
             assert response.headers["cache-control"] == "no-store"
             assert 'id="profile-content"' in response.text
+            assert 'arena-preview-toggle' not in response.text
             assert 'id="fantasy-mana-amount"' in response.text.split('</header>', 1)[0]
             assert 'id="arena-summoner-open"' in response.text.split('<main', 1)[1]
             assert '/static/player-profile.js?v=' in response.text
