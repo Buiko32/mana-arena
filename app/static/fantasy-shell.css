@@ -9,7 +9,7 @@
 .life-page:has(#life.life-playing) .life-site-header .fantasy-account{display:none}
 #arena-summoner-dialog form{display:grid;gap:.65rem}
 #arena-summoner-dialog label{display:grid;gap:.3rem;font-size:.85rem}
-#arena-summoner-dialog .arena-hero{position:relative;width:min(100%,190px);margin:auto;border-radius:.65rem;overflow:hidden;background:radial-gradient(ellipse,var(--energy),#17112c 75%)}
+#arena-summoner-dialog .arena-hero{position:relative;width:min(100%,190px);margin:auto;border-radius:.65rem;overflow:hidden;background-image:radial-gradient(ellipse,var(--energy),#17112c 75%)}
 #arena-summoner-dialog .arena-hero-art{height:170px}
 #arena-summoner-dialog .arena-hero-caption{padding:.5rem;background:#161126;color:#fff4d8;text-align:center}
 #arena-summoner-dialog .arena-hero-identity{display:grid;gap:.2rem}
@@ -151,28 +151,27 @@
 /* The portrait and caption share the card's decorative border. */
 .arena-hero {--frame:#d8ad67}
 .arena-hero-frame {
-  border:var(--portrait-frame-width, 9px) solid transparent;
+  border:var(--portrait-frame-width, clamp(12px, 3vw, 26px)) solid transparent;
   border-image:var(--portrait-frame-image, url('/static/fantasy/frame.webp')) var(--portrait-frame-slice, 23%) stretch;
   background-clip:padding-box;
 }
 .arena-hero-frame[data-frame]:not([data-frame=none]) {
   --portrait-frame-slice:27%;
-  border-width:var(--portrait-ornament-width, clamp(12px, 3vw, 26px));
 }
 .arena-hero-frame[data-frame=ember] {--portrait-frame-image:url('/static/fantasy/frame-ember.webp')}
 .arena-hero-frame[data-frame=frost] {--portrait-frame-image:url('/static/fantasy/frame-frost.webp')}
 .arena-hero-frame[data-frame=grove] {--portrait-frame-image:url('/static/fantasy/frame-grove.webp')}
 .arena-hero-frame[data-frame=void] {--portrait-frame-image:url('/static/fantasy/frame-void.webp')}
 .summoner-frame-swatch {
-  --portrait-frame-width:7px;--portrait-ornament-width:12px;
+  --portrait-frame-width:12px;
   display:block;width:min(100%,72px);aspect-ratio:1;
   background:radial-gradient(ellipse,#443255,#21152f 75%) padding-box;
 }
 .profile-header .arena-hero {
-  --portrait-frame-width:6px;--portrait-ornament-width:clamp(8px,2vw,15px);
+  --portrait-frame-width:clamp(8px,2vw,15px);
   position:relative;isolation:isolate;overflow:hidden;flex:none;
   width:clamp(64px,12vw,120px);aspect-ratio:1;
-  border-radius:.4rem;background:radial-gradient(ellipse,var(--energy),#17112c 75%);
+  border-radius:.4rem;background-image:radial-gradient(ellipse,var(--energy),#17112c 75%);
 }
 .profile-header .arena-hero-art {height:100%}
 .profile-header .arena-hero-caption {display:none}
