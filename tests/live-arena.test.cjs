@@ -63,18 +63,21 @@ test('pre-live, zero totals, stale updates and reduced motion are safe',()=>{
   assert.equal(host.querySelectorAll('.arena-gem').length,0);
 });
 
-test('all ornament selections use the common base with a distinct transparent WebP overlay',()=>{
+test('all frame styles border the artwork and leave the caption outside',()=>{
   const {arena}=setup();
   const path=require('node:path');
   const css=fs.readFileSync(path.join(__dirname,'../app/static/fantasy-shell.css'),'utf8');
-  assert.match(css,/border-image:url\('\/static\/fantasy\/frame\.webp'\)/);
-  assert.match(css,/\.arena-hero-frame\s*\{[^}]*inset:0;z-index:12;pointer-events:none/);
-  assert.match(css,/border-image:var\(--ornament\) 27% \/ 25% 25%/);
+  assert.match(css,/\.arena-hero-frame\s*\{[^}]*border:[^}]*solid transparent;[^}]*border-image:var\(--portrait-frame-image, url\('\/static\/fantasy\/frame\.webp'\)\)/);
   assert.deepEqual(Object.keys(arena.frames),['none','ember','frost','grove','void']);
   for(const frame of Object.keys(arena.frames)){
-    const card=arena.portrait('a','Anna',{a:{theme:'verde',frame}},0);
-    assert.equal(card.querySelector('.arena-hero-frame').dataset.frame,frame);
-    assert.equal(card.children.at(-1),card.querySelector('.arena-hero-frame'));
+    const card=arena.portrait('a','Anna',{a:{theme:'verde',frame}},0,20);
+    const art=card.querySelector('.arena-hero-art');
+    const caption=card.querySelector('.arena-hero-caption');
+    assert.equal(card.querySelector('.arena-hero-frame'),art);
+    assert.equal(art.dataset.frame,frame);
+    assert.ok(art.querySelector('.summoner-stack'));
+    assert.ok(caption.querySelector('.arena-vitality'));
+    assert.deepEqual(card.children,[art,caption]);
     assert.equal(card.dataset.theme,'verde');
     if(frame==='none')continue;
     assert.ok(css.includes('frame-'+frame+'.webp'));

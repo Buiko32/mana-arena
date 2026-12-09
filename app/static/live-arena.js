@@ -43,12 +43,6 @@
     grove: 'Custode dei rovi',
     void: 'Ossidiana arcana'
   };
-  function portraitFrame(frame) {
-    const decoration = el('span', undefined, 'arena-hero-frame');
-    decoration.setAttribute('aria-hidden', 'true');
-    decoration.dataset.frame = frame;
-    return decoration;
-  }
   const fmt = new Intl.NumberFormat('it-IT');
   const el = (tag, text, cls) => {
     const n = document.createElement(tag);
@@ -75,7 +69,8 @@
     card.style.setProperty('--energy', themes[s.theme]);
     card.dataset.theme = s.theme;
     card.style.setProperty('--gem-hue', gemHue[s.theme]+'deg');
-    const art = el('div', undefined, 'arena-hero-art');
+    const art = el('div', undefined, 'arena-hero-art arena-hero-frame');
+    art.dataset.frame = s.frame;
     art.append(avatarArt(s));
     const caption = el('div', undefined, 'arena-hero-caption');
     const emblem = el('span', undefined, 'arena-hero-emblem');
@@ -101,7 +96,7 @@
       bar.append(fill);meter.append(value,bar,el('span',undefined,'arena-life-delta'));
       caption.append(meter);
     }
-    card.append(art, caption, portraitFrame(s.frame));
+    card.append(art, caption);
     return card;
   }
   function burst(host, index, delta) {
@@ -386,5 +381,5 @@
     }
     if(game&&previous&&!stale&&!marketStale)ids.forEach((id,i)=>burst(host,i,Math.max(0,totals[i]-n(previous[id]))));
   }
-  window.ManaLiveArena = {render,settings,portrait,portraitFrame,avatarArt,layerOptions,themes,frames,clear:()=>memory.clear()};
+  window.ManaLiveArena = {render,settings,portrait,avatarArt,layerOptions,themes,frames,clear:()=>memory.clear()};
 })();
