@@ -139,9 +139,9 @@
 #live .arena-life-delta{position:absolute;top:100%;right:0;font:800 1.65rem Georgia,serif;opacity:0;pointer-events:none;text-shadow:0 2px 6px #000}
 #live .arena-hero[data-life-change=loss] .arena-life-delta{color:#ff858f;animation:arena-life-pop 1.25s ease-out}
 #live .arena-hero[data-life-change=gain] .arena-life-delta{color:#9df6b3;animation:arena-life-pop 1.25s ease-out}
-#live .arena-hero[data-life-change=loss] .arena-hero-art{animation:arena-hit .45s ease-out}
-#live .arena-hero[data-life-change=gain] .arena-hero-art{animation:arena-heal .65s ease-out}
-#live .arena-hero[data-defeated=true] .arena-hero-art{opacity:.55;filter:saturate(.6)}
+#live .arena-hero[data-life-change=loss] .summoner-stack{animation:arena-hit .45s ease-out}
+#live .arena-hero[data-life-change=gain] .summoner-stack{animation:arena-heal .65s ease-out}
+#live .arena-hero[data-defeated=true] .summoner-stack{opacity:.55;filter:saturate(.6)}
 @keyframes arena-life-pop{0%{opacity:0;transform:translateY(12px)}15%,60%{opacity:1}100%{opacity:0;transform:translateY(-13px)}}
 @keyframes arena-hit{20%{transform:translateX(-4px);filter:drop-shadow(0 0 18px #ff355b)}50%{transform:translateX(4px)}}
 @keyframes arena-heal{40%{filter:drop-shadow(0 0 22px #65ff9b)}}
@@ -159,7 +159,7 @@
 #live .arena-own-bet{font-size:.85rem;color:#e9d4b0;padding:.6rem .8rem;margin:.5rem 0;border:1px solid #8a6c85;border-radius:.5rem;background:#1a1428}
 @media(max-width:760px){[data-fantasy-ui] #live .arena-battle{min-height:390px;background-image:linear-gradient(#100c2266,#100c2212 38%,#100c2280 80%,#140d22ed),url('/static/fantasy/arena-mobile.webp')}[data-fantasy-ui] #live .arena-battle .arena-stage{min-height:220px}[data-fantasy-ui] #live .arena-battle .arena-hero-caption{padding:.35rem;gap:.2rem}#live .arena-market-status{font-size:.65rem}}
 @media(max-width:420px){[data-fantasy-ui] #live .arena-battle .arena-hero-caption{grid-template-columns:1fr;text-align:center}[data-fantasy-ui] #live .arena-battle .arena-hero-identity{text-align:center}#live .arena-vitality{justify-items:center}#live .arena-life-track{max-width:90px}#live .arena-support-crystal{width:14px;height:26px}[data-fantasy-ui] #live .arena-support-side{padding:.35rem;gap:.2rem}}
-@media(prefers-reduced-motion:reduce){#live .arena-ambient-gem{display:none}#live .arena-hero .arena-hero-art,#live .arena-life-delta{animation:none!important}#live .arena-life-fill,#live .arena-distribution-bar span{transition:none}}
+@media(prefers-reduced-motion:reduce){#live .arena-ambient-gem{display:none}#live .arena-hero .summoner-stack,#live .arena-life-delta{animation:none!important}#live .arena-life-fill,#live .arena-distribution-bar span{transition:none}}
 
 #live .arena-audience{font:500 .72rem system-ui,sans-serif;color:#eee0ff;white-space:nowrap;display:inline-flex;align-items:center;gap:.3rem}
 #live .arena-audience::before{content:"";width:7px;height:7px;flex:none;border-radius:50%;background:#a4e8bd;box-shadow:0 0 7px #85d9b2}
@@ -337,7 +337,8 @@
 }
 [data-fantasy-ui] #live .arena-group-members[data-members="1"]{justify-items:center}
 [data-fantasy-ui] #live .arena-group-members .arena-hero{
-  --portrait-frame-width:6px;width:100%;border:1px solid var(--frame);border-radius:.4rem;
+  --portrait-frame-width:6px;--portrait-ornament-width:clamp(8px,2vw,17px);
+  width:100%;border:1px solid var(--frame);border-radius:.4rem;
   background:radial-gradient(ellipse at 50% 70%,color-mix(in srgb,var(--energy) 28%,transparent),#120e20c0 80%);
 }
 [data-fantasy-ui] #live .arena-group-members[data-members="1"] .arena-hero{max-width:180px}
@@ -394,7 +395,7 @@
   [data-fantasy-ui] #live .arena-group-grid[data-format=ffa] .arena-group-members .arena-hero-art{
     height:clamp(54px,calc(85vw / var(--side-columns,3) * 1.15),130px);
   }
-  [data-fantasy-ui] #live .arena-group-grid[data-format=ffa] .arena-group-members .arena-hero{--portrait-frame-width:4px}
+  [data-fantasy-ui] #live .arena-group-grid[data-format=ffa] .arena-group-members .arena-hero{--portrait-frame-width:4px;--portrait-ornament-width:7px}
   [data-fantasy-ui] #live .arena-group-grid[data-format=ffa] .arena-group-members .arena-hero-caption strong{font-size:clamp(.62rem,2.1vw,.85rem)}
   [data-fantasy-ui] #live .arena-group-grid[data-format=ffa] .arena-group-members .arena-hero-caption small{display:none}
 }

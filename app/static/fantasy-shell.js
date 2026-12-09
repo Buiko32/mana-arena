@@ -54,7 +54,7 @@
     }
     const modular=el('div',undefined,'summoner-editor-options');
     const layerInputs={};
-    const labels={hair:'Capelli',eyes:'Colore occhi',robe:'Vestiti',scarf:'Sciarpa',frame:'Ornamento cornice'};
+    const labels={hair:'Capelli',eyes:'Colore occhi',robe:'Vestiti',scarf:'Sciarpa',frame:'Cornice'};
     const eyeColors={natural:'#785237',violet:'#b584ff',cyan:'#40d5e5',green:'#56d680',gold:'#f9c84e',red:'#fa5860'};
     for(const [key,options] of Object.entries({frame:arena().frames,...arena().layerOptions})){
       const group=el('fieldset',undefined,'summoner-option-group');
@@ -70,8 +70,9 @@
           const swatch=el('span',undefined,'summoner-eye-swatch');
           swatch.style.background=eyeColors[value];option.append(swatch);
         } else if(key==='frame'){
-          const preview=el('span',undefined,'summoner-frame-swatch');
-          preview.append(arena().portraitFrame(value));
+          const preview=el('span',undefined,'summoner-frame-swatch arena-hero-frame');
+          preview.dataset.frame=value;
+          preview.setAttribute('aria-hidden','true');
           option.append(preview);
         } else {
           const preview={...saved,hair:'none',eyes:'natural',robe:'none',scarf:'none',[key]:value};
