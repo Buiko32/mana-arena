@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from .access import COOKIE
 from .life import Member
 from .service import _elo_inputs, global_elo_from_db
+from .summoner_achievements import achievement_state
 from .duel_odds import duel_strength, group_prediction, group_strength, historical_evidence, live_adjustment, prediction
 from .live_bets import group_roster, public_market, settle_mana_bets, tournament_market
 
@@ -429,7 +430,8 @@ def current_summoner(request: Request, response: Response):
         ranking = {row["id"]: row for row in global_elo_from_db(conn, include_movement=True)}
         return {"viewer": {"id": pid, "name": player["name"], "csrf": session["csrf"],
                            "balance": ranking.get(pid, {}).get("mana_fragments", 0)},
-                "summoner": load_summoner(conn, pid, player["name"])}
+                "summoner": load_summoner(conn, pid, player["name"]),
+                "options": achievement_state(conn, pid)['options']}
 
 
 @router.put("/api/player/summoner")
@@ -439,6 +441,9 @@ def save_summoner(settings: SummonerSettings, request: Request):
         if not session or not secrets.compare_digest(request.headers.get("X-Player-CSRF", ""), session["csrf"]):
             raise HTTPException(403, "Accedi per personalizzare il tuo evocatore.")
         values = settings.model_dump()
+        options = achievement_state(conn, session['player_id'])['options']
+        if any(not variants.get(values[group], {}).get('available') for group, variants in options.items()):
+            raise HTTPException(403, "Completa il traguardo per usare questa personalizzazione.")
         values["name"] = conn.execute("SELECT name FROM players WHERE id=?", (session["player_id"],)).fetchone()["name"]
         conn.execute("""
             INSERT INTO player_summoners(player_id,name,archetype,theme,frame,hair,eyes,robe,scarf)

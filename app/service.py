@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 
 from .engine import calculate_standings
 from .live_bets import balance_changes
+from .summoner_achievements import MatchAchievements
 from .weekly_missions import WeeklyMissions
 
 
@@ -201,7 +202,7 @@ def _elo_inputs(conn):
         key = (row['created_at'], event[1] if event else 0, row['id'])
         matches.append((key, {'placements': json.loads(row['placements'])}))
     matches.sort(key=lambda item: item[0])
-    return players, [{**match, 'elo_date': key[0], 'elo_match_id': key[2]} for key, match in matches]
+    return players, [{**match, 'elo_date': key[0], 'elo_audit_id': key[1], 'elo_match_id': key[2]} for key, match in matches]
 
 
 def _displayed_elo_delta(rating, change):
@@ -377,12 +378,20 @@ def global_elo_history(conn):
     return history
 
 
-def elo_snapshot(conn, player_ids):
+def elo_snapshot(conn, player_ids, *, record_achievements=False):
     ids = set(player_ids)
     players, matches = _elo_inputs(conn)
     fragments = ManaFragments(conn, matches, bet_changes=balance_changes(conn))
-    rows = calculate_global_elo(players, matches, before_game=fragments.before_game,
-                                on_game=lambda _rows, match, updates: fragments.record(match, updates))
+    achievements = MatchAchievements(conn) if record_achievements else None
+
+    def after_game(_rows, match, updates):
+        fragments.record(match, updates)
+        if achievements is not None:
+            achievements.record(match, updates)
+
+    rows = calculate_global_elo(players, matches, before_game=fragments.before_game, on_game=after_game)
+    if achievements is not None:
+        achievements.save()
     active = [row for row in rows if row['active']]
     return {
         row['id']: {
@@ -397,7 +406,7 @@ def elo_snapshot(conn, player_ids):
 
 
 def elo_changes(conn, before):
-    after = elo_snapshot(conn, before)
+    after = elo_snapshot(conn, before, record_achievements=True)
     return [
         {**row, 'previous_rating': before[pid]['rating'], 'previous_rank': before[pid]['rank'],
          'mana_fragments_delta': row['mana_fragments'] - before[pid]['mana_fragments'],

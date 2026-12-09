@@ -6,6 +6,7 @@ relational keys still enforce ownership and historical player references.
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import threading
 from contextlib import contextmanager
@@ -99,6 +100,17 @@ class Database:
                     theme TEXT NOT NULL DEFAULT 'viola', frame TEXT NOT NULL DEFAULT 'oro'
                 );
                 CREATE TABLE IF NOT EXISTS life_result_links (session_id TEXT PRIMARY KEY, kind TEXT NOT NULL, result_id TEXT);
+                CREATE TABLE IF NOT EXISTS summoner_achievement_launch (
+                    id INTEGER PRIMARY KEY CHECK(id=1), starts_at TEXT, audit_id INTEGER NOT NULL DEFAULT 0
+                );
+                CREATE TABLE IF NOT EXISTS summoner_legacy_options (
+                    player_id TEXT PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE, options_json TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS summoner_achievements (
+                    player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+                    achievement TEXT NOT NULL, reached_at TEXT NOT NULL, event TEXT NOT NULL,
+                    PRIMARY KEY(player_id,achievement)
+                );
             """)
             bet_columns = {row["name"] for row in conn.execute("PRAGMA table_info(mana_bets)")}
             if "group_roster" not in bet_columns:
@@ -115,6 +127,20 @@ class Database:
             columns = {row[1] for row in conn.execute("PRAGMA table_info(tournaments)")}
             if "archived_from" not in columns:
                 conn.execute("ALTER TABLE tournaments ADD COLUMN archived_from TEXT")
+            installed = conn.execute("INSERT OR IGNORE INTO summoner_achievement_launch(id) VALUES (1)")
+            if installed.rowcount:
+                conn.execute("""
+                    INSERT INTO summoner_legacy_options
+                    SELECT player_id,json_object('theme',theme,'frame',frame,'hair',hair,
+                                                 'eyes',eyes,'robe',robe,'scarf',scarf)
+                    FROM player_summoners
+                """)
+            if os.environ.get("START_SUMMONER_ACHIEVEMENTS", "").strip().lower() == "true":
+                conn.execute("""
+                    UPDATE summoner_achievement_launch SET starts_at=CURRENT_TIMESTAMP,
+                        audit_id=(SELECT COALESCE(MAX(id),0) FROM audit)
+                    WHERE id=1 AND starts_at IS NULL
+                """)
             conn.execute("PRAGMA user_version=2")
 
     @contextmanager

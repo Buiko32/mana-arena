@@ -3,6 +3,7 @@
 from . import engine
 from .db import Database, _dump
 from .service import champion_id
+from .summoner_achievements import award
 
 
 def _bump(conn, tid, status=None, config=None, frozen=None, warnings=None, champ_marker=False):
@@ -64,6 +65,9 @@ def _finalize_if_done(conn, tournament, entrants, matches):
     if completed:
         conn.execute("UPDATE tournaments SET status='completed',champion_id=? WHERE id=?", (champ, tournament["id"]))
         Database.audit(conn, tournament["id"], "tournament_completed", {"champion_id": champ, "reason": reason})
+        if champ:
+            at = conn.execute('SELECT CURRENT_TIMESTAMP').fetchone()[0]
+            award(conn, champ, 'champion', at, cfg['name'])
         tournament["status"] = "completed"
         tournament["champion_id"] = champ
     return tournament
