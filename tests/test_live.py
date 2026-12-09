@@ -182,7 +182,8 @@ def test_scheduled_bet_survives_live_transition_and_settles(client):
     spectator_headers = sign_in(spectator)
     assert client.post("/api/player/live-bets", json=bet, headers=spectator_headers).status_code == 201
     feedback = client.get(friendly_path + "/support", headers={"X-Mana-Live": "1"}).json()
-    assert feedback["events"] == [{"player": second, "amount": 5, "count": 1}]
+    assert feedback["events"] == [{"player": second, "name": next(p["name"] for p in people if p["id"] == spectator),
+                                    "amount": 5, "count": 1}]
     cursor = feedback["cursor"]
     assert client.get(friendly_path + f"/support?after={cursor}", headers={"X-Mana-Live": "1"}).json()["events"] == []
     assert client.post("/api/player/live-bets", json=bet, headers=sign_in(second)).status_code == 403
@@ -297,7 +298,7 @@ def test_group_live_markets_settle_against_official_results(client):
             VALUES (?, ?, ?, ?, 'confirmed', '2026-11-25 12:00:00')
         """, [(f"group-fund-{i}", spectator, a, spectator) for i in range(10)])
 
-    for mode, groups in (("team", [[a, b], [c]]), ("ffa", [[a], [b], [c]])):
+    for mode, groups in (("team", [[c], sorted([a, b], reverse=True)]), ("ffa", [[a], [b], [c]])):
         game_id = str(uuid4())
         path = f"/api/life/live/{game_id}"
         names = {p["id"]: p["name"] for p in people}
@@ -310,7 +311,7 @@ def test_group_live_markets_settle_against_official_results(client):
         market = client.get("/api/public/live-markets").json()["active"].get(game_id)
         assert market is not None
         assert market["players"] == [min(group) for group in groups]
-        selection = c
+        selection = market["players"][-1]
         payload = {"market": market["id"], "selection": selection, "amount": 5,
                    "multiplier": market["quotes"][-1]}
         assert client.post("/api/player/live-bets", json=payload, headers=sign_in(b)).status_code == 403
@@ -335,7 +336,7 @@ def test_group_live_markets_settle_against_official_results(client):
         update = client.put(path, json={**snapshot, "sides": changed}, headers={"X-Mana-Live": "1"})
         assert update.status_code == 409
         feedback = client.get(path + "/support", headers={"X-Mana-Live": "1"}).json()
-        assert feedback["events"] == [{"player": c, "amount": 5, "count": 1}]
+        assert feedback["events"] == [{"player": selection, "name": names[spectator], "amount": 5, "count": 1}]
         result_players = [{"name": " + ".join(m["name"] for m in side["members"]),
                            "members": side["members"], "initial_life": 20, "final_life": 20}
                           for side in sides]
