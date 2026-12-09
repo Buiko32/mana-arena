@@ -20,37 +20,44 @@ function setup(reduced=false, responses=[]){
   });
   return {api:window.testSupport,anchors,timers,requests,vibrations};
 }
-test('new support maps by player identity, sums updates and ignores invalid events',()=>{
+test('new support maps to the backed side and keeps each bettor and amount',()=>{
   const {api}=setup();
   const sides=[{members:[{id:'a'},{id:'b'}]},{members:[{id:'c'}]}];
-  const events=[{player:'b',amount:5},{player:'c',amount:20},{player:'b',amount:10},{player:'unknown',amount:100},{player:'a',amount:0}];
-  assert.deepEqual(JSON.parse(JSON.stringify(api.supportEvents(sides,events))),[{index:0,amount:15},{index:1,amount:20}]);
+  const events=[{player:'b',name:'Marco',amount:5},{player:'c',amount:20},
+    {player:'b',name:'Giulia',amount:10},{player:'unknown',amount:100},{player:'a',amount:0}];
+  assert.deepEqual(JSON.parse(JSON.stringify([...api.supportEvents(sides,events)])),[
+    [0,['Marco ha puntato 5 Mana','Giulia ha puntato 10 Mana']],
+    [1,['Uno spettatore ha puntato 20 Mana']]
+  ]);
 });
 test('confetti only lands at the selected life total and is cleaned up',()=>{
   const {api,anchors,timers}=setup();
-  api.celebrateSupport(1,10);
+  api.celebrateSupport(1,['Marco ha puntato 10 Mana','Giulia ha puntato 5 Mana']);
   assert.equal(anchors[0].children.length,0);
   const burst=anchors[1].children[0];
-  assert.match(burst.children[0].textContent,/STS sostiene! \+10 Mana/);
+  assert.deepEqual(burst.children[0].children.map(line=>line.textContent),[
+    'Marco ha puntato 10 Mana','Giulia ha puntato 5 Mana'
+  ]);
   assert.equal(burst.children.length,25);
   timers[0]();
   assert.equal(burst.removed,true);
 });
 test('reduced motion keeps the support message without particles',()=>{
   const {api,anchors}=setup(true);
-  api.celebrateSupport(0,5);
+  api.celebrateSupport(0,['Marco ha puntato 5 Mana']);
   assert.equal(anchors[0].children[0].children.length,1);
 });
 
 test('polling celebrates a new live bet on the backed side and vibrates once',async()=>{
   const {api,anchors,timers,requests,vibrations}=setup(false,[
-    {cursor:12,events:[{player:'b',amount:5}]},
+    {cursor:12,events:[{player:'b',name:'Marco',amount:5}]},
     {cursor:12,events:[]}
   ]);
   api.start([{members:[{id:'a'},{id:'teammate'}]},{members:[{id:'b'}]}],'team');
   await timers.shift()();
   assert.equal(anchors[0].children.length,0);
   assert.equal(anchors[1].children[0].children.length,25);
+  assert.equal(anchors[1].children[0].children[0].children[0].textContent,'Marco ha puntato 5 Mana');
   assert.deepEqual(vibrations,[[35,45,35]]);
   await timers.pop()();
   assert.deepEqual(requests,['/api/life/live/match/support','/api/life/live/match/support?after=12']);

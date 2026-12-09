@@ -211,18 +211,19 @@ def live_support(game_id: UUID, request: Request, response: Response, after: int
             raise HTTPException(404)
         market = entry.support_market
         baseline = entry.support_after
-        ids = [side.members[0].id for side in entry.snapshot.sides]
+        ids = {member.id for side in entry.snapshot.sides for member in side.members}
     if not market:
         return {"cursor": None, "events": []}
     cursor = max(baseline, after or 0)
     with request.app.state.db.transaction() as conn:
         rows = conn.execute("""
-            SELECT selection, SUM(amount) AS amount, COUNT(*) AS count, MAX(id) AS last_id
-            FROM mana_bets WHERE market=? AND id>? AND status!='refunded'
-            GROUP BY selection
+            SELECT b.id, b.selection, b.amount, p.name
+            FROM mana_bets b LEFT JOIN players p ON p.id=b.bettor
+            WHERE b.market=? AND b.id>? AND b.status!='refunded'
+            ORDER BY b.id
         """, (market, cursor)).fetchall()
-    return {"cursor": max([cursor, *(row["last_id"] for row in rows)]),
-            "events": [{"player": row["selection"], "amount": row["amount"], "count": row["count"]}
+    return {"cursor": rows[-1]["id"] if rows else cursor,
+            "events": [{"player": row["selection"], "name": row["name"], "amount": row["amount"], "count": 1}
                        for row in rows if row["selection"] in ids]}
 
 

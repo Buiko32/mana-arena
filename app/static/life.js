@@ -587,11 +587,13 @@
       if(!event?.player||!Number.isSafeInteger(event.amount)||event.amount<=0)continue;
       const index=sides.findIndex(side=>side.members.some(member=>member.id===event.player));
       if(index<0)continue;
-      hits.set(index,(hits.get(index)||0)+event.amount);
+      if(!hits.has(index))hits.set(index,[]);
+      const name=typeof event.name==='string'&&event.name.trim()||'Uno spettatore';
+      hits.get(index).push(`${name} ha puntato ${event.amount.toLocaleString('it-IT')} Mana`);
     }
-    return [...hits].map(([index,amount])=>({index,amount}));
+    return hits;
   }
-  function celebrateSupport(index,amount){
+  function celebrateSupport(index,announcements){
     const target=root.querySelector(`[data-life="${index}"]`)?.parentElement;
     if(!target)return;
     target.querySelector('.life-support-burst')?.remove();
@@ -600,7 +602,11 @@
     const message=document.createElement('span');
     message.className='life-support-message';
     message.setAttribute('role','status');
-    message.textContent='STS sostiene! +'+amount+' Mana';
+    for(const announcement of announcements){
+      const line=document.createElement('span');
+      line.textContent=announcement;
+      message.append(line);
+    }
     layer.append(message);
     if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
       for(let i=0;i<24;i++){
@@ -649,8 +655,8 @@
               state.cursor=data.cursor;
               try{sessionStorage.setItem('mana-life-support:'+id,String(state.cursor));}catch(_){}
               const hits=supportEvents(game.sides,data.events);
-              for(const hit of hits)celebrateSupport(hit.index,hit.amount);
-              if(hits.length){
+              for(const [index,announcements] of hits)celebrateSupport(index,announcements);
+              if(hits.size){
                 try{navigator.vibrate?.([35,45,35]);}catch(_){}
               }
             }
