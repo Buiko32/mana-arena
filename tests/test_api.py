@@ -588,8 +588,19 @@ def test_global_elo_is_based_on_valid_recorded_results_and_rollbacks(client):
     ranking = {p["id"]:p for p in client.get('/api/public/ranking').json()}
     assert ranking[match["p1"]]["rating"] == 1520
     assert ranking[match["p2"]]["rating"] == 1480
+    timeline = client.get('/api/public/ranking/history')
+    assert timeline.status_code == 200
+    series = {row['id']: row for row in timeline.json()}
+    assert series.keys() == ranking.keys()
+    for pid, row in series.items():
+        assert row['name'] == ranking[pid]['name']
+        assert row['points'][0][1] == 1500
+        assert row['points'][0][0] < row['points'][-1][0]
+        assert row['points'][-1][1] == ranking[pid]['rating']
     assert client.post(f"/api/admin/tournaments/{tid}/rollback", json={"match_id":match["id"],"confirm":True}, headers=headers).status_code == 200
     assert all(p["rating"] == 1500 for p in client.get('/api/public/ranking').json())
+    assert all(len(p['points']) == 1 and p['points'][0][1] == 1500
+               for p in client.get('/api/public/ranking/history').json())
 
 
 def test_applying_elo_seeds_requires_admin_and_only_changes_draft(client):
