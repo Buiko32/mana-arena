@@ -26,6 +26,8 @@ docker compose up -d
 
 Condividi con i giocatori solo la password condivisa. Per l’accesso da Internet usa un reverse proxy HTTPS con `COOKIE_SECURE=true`. Per una prova locale in HTTP imposta `COOKIE_SECURE=false`.
 
+La scheda **Traguardi** parte con le ricompense bloccate. Per avviare gli sblocchi aggiungi `START_SUMMONER_ACHIEVEMENTS=true` a `.env` e ricrea il servizio con `docker compose up -d`. Il database conserva la data della prima attivazione, da cui decorre il progresso.
+
 ## Dati e backup
 
 Da **Organizza → Backup** puoi scaricare e ripristinare il database dei tornei e le foto dei profili. L’archivio del Segnavita è separato. Per salvarlo, arresta il servizio e copia la cartella indicata da `LIFE_STATS_HOST_PATH` (predefinita `./life-stats`).

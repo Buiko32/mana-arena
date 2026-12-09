@@ -32,14 +32,18 @@ def utc(value):
 
 
 def award(conn, player_id, achievement, at, event):
-    conn.execute('INSERT OR IGNORE INTO summoner_achievements VALUES (?,?,?,?)',
-                 (player_id, achievement, at, event))
+    conn.execute('''
+        INSERT OR IGNORE INTO summoner_achievements
+        SELECT ?,?,?,? FROM summoner_achievement_launch WHERE id=1 AND starts_at<=?
+    ''', (player_id, achievement, at, event, at))
 
 
 def achievement_state(conn, player_id):
     launch = conn.execute('SELECT starts_at FROM summoner_achievement_launch WHERE id=1').fetchone()[0]
-    earned = {row['achievement']: row for row in conn.execute(
-        'SELECT achievement,reached_at,event FROM summoner_achievements WHERE player_id=?', (player_id,))}
+    earned = {}
+    if launch is not None:
+        earned = {row['achievement']: row for row in conn.execute(
+            'SELECT achievement,reached_at,event FROM summoner_achievements WHERE player_id=?', (player_id,))}
     legacy = conn.execute('SELECT options_json FROM summoner_legacy_options WHERE player_id=?', (player_id,)).fetchone()
     options = {group: {value: {'available': True} for value in values} for group, values in STARTER.items()}
     if legacy:
@@ -65,7 +69,7 @@ class MatchAchievements:
     def __init__(self, conn):
         self.conn = conn
         launch = conn.execute('SELECT starts_at,audit_id FROM summoner_achievement_launch WHERE id=1').fetchone()
-        self.starts_at = utc(launch['starts_at'])
+        self.starts_at = utc(launch['starts_at']) if launch['starts_at'] else None
         self.audit_id = launch['audit_id']
         self.defeats = defaultdict(set)
         self.formats = defaultdict(set)
@@ -73,7 +77,7 @@ class MatchAchievements:
 
     def record(self, match, updates):
         at = match['elo_date']
-        if match['elo_audit_id'] <= self.audit_id or utc(at) < self.starts_at:
+        if self.starts_at is None or match['elo_audit_id'] <= self.audit_id or utc(at) < self.starts_at:
             return
         mode = 'ffa' if match.get('placements') else 'team' if match.get('team_a') else 'duel'
         for row, change, won, opponent_rating, opponents in updates:
@@ -109,7 +113,10 @@ class MatchAchievements:
 def record_last_breath(conn, game, played_at):
     if game.format != 'duel':
         return
-    launch = utc(conn.execute('SELECT starts_at FROM summoner_achievement_launch WHERE id=1').fetchone()[0])
+    starts_at = conn.execute('SELECT starts_at FROM summoner_achievement_launch WHERE id=1').fetchone()[0]
+    if starts_at is None:
+        return
+    launch = utc(starts_at)
     if game.ended_at < launch:
         return
     winner, = (side for side in game.players if side.name == game.winner)

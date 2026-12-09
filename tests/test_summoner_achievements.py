@@ -3,7 +3,7 @@ from uuid import uuid4
 
 from app.db import Database
 from app.service import elo_changes, elo_snapshot
-from app.summoner_achievements import achievement_state
+from app.summoner_achievements import achievement_state, award
 from test_api import admin_headers, client, config, app_factory, player, start, tournament_with_players
 
 
@@ -84,7 +84,9 @@ def test_server_locks_rewards_until_confirmed_and_keeps_starting_options(client)
     assert client.get('/api/player/summoner').json()['options']['frame']['ember']['available']
 
 
-def test_tournament_winner_unlocks_champion(client):
+def test_tournament_winner_unlocks_champion(client, monkeypatch):
+    monkeypatch.setenv('START_SUMMONER_ACHIEVEMENTS', 'true')
+    client.app.state.db.initialize()
     headers = admin_headers(client)
     tid, _ = tournament_with_players(client, headers, cfg=config('Coppa di Mana', structure='single_elim', rounds=None))
     assert start(client, tid, headers).status_code == 200
@@ -114,3 +116,49 @@ def test_migration_grants_only_equipped_options_once(tmp_path):
     db.initialize()
     with db.transaction() as conn:
         assert 'curly' not in achievement_state(conn,'a')['options']['hair']
+
+
+def test_achievements_are_locked_until_activation_and_do_not_count_older_results(client, monkeypatch):
+    headers = admin_headers(client)
+    a, b = [player(client, headers, name)['id'] for name in ('Anna','Bruno')]
+    login = client.post('/api/player/login', json={'player_id': a}).json()
+    token = {'X-Player-CSRF': login['csrf_token']}
+    db = client.app.state.db
+
+    def duel(conn, winner):
+        rid = str(uuid4())
+        conn.execute("""
+            INSERT INTO result_proposals(id,proposer_id,opponent_id,winner_id,status)
+            VALUES (?,?,?,?,'confirmed')
+        """, (rid,a,b,winner))
+        Database.audit(conn, None, 'friendly_result_recorded', {'match_id': rid})
+
+    with db.transaction() as conn:
+        previous = elo_snapshot(conn, [a,b])
+        duel(conn,b)
+        award(conn, a, 'champion', conn.execute('SELECT CURRENT_TIMESTAMP').fetchone()[0], 'Torneo dimostrativo')
+        changes = elo_changes(conn, previous)
+        assert any(row['rating'] != 1500 for row in changes)
+        assert conn.execute('SELECT COUNT(*) FROM summoner_achievements').fetchone()[0] == 0
+    timeline = client.get(f'/api/public/players/{a}/statistics').json()['achievements']
+    assert timeline['starts_at'] is None
+    assert len(timeline['items']) == 6
+    assert not any(item['unlocked_at'] for item in timeline['items'])
+    assert client.put('/api/player/summoner', json={'frame':'void'}, headers=token).status_code == 403
+    assert client.put('/api/player/summoner', json={'frame':'frost'}, headers=token).status_code == 200
+
+    monkeypatch.setenv('START_SUMMONER_ACHIEVEMENTS', 'true')
+    db.initialize()
+    with db.transaction() as conn:
+        launch = tuple(conn.execute('SELECT starts_at,audit_id FROM summoner_achievement_launch').fetchone())
+        assert launch[0] and launch[1] > 0
+        previous = elo_snapshot(conn, [a,b])
+        duel(conn,a)
+        elo_changes(conn, previous)
+        state = achievement_state(conn,a)
+        by_id = {item['id']:item for item in state['items']}
+        assert not by_id['revenge']['unlocked_at']
+        assert by_id['all_formats']['progress'][0]['done']
+    db.initialize()
+    with db.transaction() as conn:
+        assert tuple(conn.execute('SELECT starts_at,audit_id FROM summoner_achievement_launch').fetchone()) == launch

@@ -175,13 +175,14 @@
   function renderAchievements(data) {
     const panel = $('#profile-achievements');
     const count = data.items.filter(item => item.unlocked_at).length;
+    const active = Boolean(data.starts_at);
     panel.innerHTML = `<div class="achievement-heading"><h2>Traguardi</h2>
-      <p class="muted">${count}/${data.items.length} sbloccati · In corso dal ${esc(labelDate(data.starts_at))}</p></div>
+      <p class="muted">${active ? `${count}/${data.items.length} sbloccati · In corso dal ${esc(labelDate(data.starts_at))}` : 'Gli sblocchi saranno disponibili prossimamente. Il progresso partirà all’attivazione.'}</p></div>
       <ul class="achievement-list">${data.items.map(item => `<li class="achievement-card" data-earned="${Boolean(item.unlocked_at)}">
         <div class="achievement-art" aria-hidden="true"></div><div><h3>${esc(item.title)}</h3>
         <p>${esc(item.requirement)}</p><p class="achievement-reward">${esc(item.reward.label)}</p>
-        ${item.progress.length ? `<ul class="achievement-progress">${item.progress.map(step => `<li><span aria-hidden="true">${step.done ? '✓' : '○'}</span><span class="visually-hidden">${step.done ? 'Completato' : 'Da fare'}. </span> ${esc(step.name)}</li>`).join('')}</ul>` : ''}
-        <p class="achievement-status">${item.unlocked_at ? `Sbloccato il ${esc(labelDate(item.unlocked_at))} · ${esc(item.event)}` : 'Da sbloccare'}</p></div>
+        ${active && item.progress.length ? `<ul class="achievement-progress">${item.progress.map(step => `<li><span aria-hidden="true">${step.done ? '✓' : '○'}</span><span class="visually-hidden">${step.done ? 'Completato' : 'Da fare'}. </span> ${esc(step.name)}</li>`).join('')}</ul>` : ''}
+        <p class="achievement-status">${item.unlocked_at ? `Sbloccato il ${esc(labelDate(item.unlocked_at))} · ${esc(item.event)}` : active ? 'Da sbloccare' : 'Bloccato'}</p></div>
       </li>`).join('')}</ul>`;
     const arena = window.ManaLiveArena;
     panel.querySelectorAll('.achievement-art').forEach((art, index) => {
