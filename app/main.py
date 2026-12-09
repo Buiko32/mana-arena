@@ -33,6 +33,7 @@ from .backup import create_backup, restore_backup
 from .db import Database, MUTATION_LOCK, _dump
 from .trueskill_ranking import trueskill_comparison
 from .service import public_rounds, safe_csv, global_elo_from_db, global_elo_history, player_statistics, elo_snapshot, elo_changes
+from .summoner_achievements import achievement_state
 
 MAX_PHOTO = 5 * 1024 * 1024
 MAX_PHOTO_PIXELS = 20_000_000
@@ -1246,6 +1247,8 @@ def create_app(*, data_dir=None, admin_username=None, admin_password=None, sessi
                 _detail(404, "Profilo non disponibile.")
             stats["player"] = ranking_player(stats["player"], stats["player"]["rank"])
             stats["summoner"] = load_summoner(conn, player_id, stats["player"]["name"])
+            achievements = achievement_state(conn, player_id)
+            stats['achievements'] = {key: achievements[key] for key in ('starts_at', 'items')}
             return stats
 
     def reveal_state(conn, tid, matches, pid):

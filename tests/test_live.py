@@ -124,8 +124,8 @@ def test_scheduled_bet_survives_live_transition_and_settles(client):
     assert community["recent"][0]["amount"] == 5
     assert community["recent"][0]["name"] == next(p["name"] for p in people if p["id"] == spectator)
     assert live["viewer"]["id"] == spectator
-    custom = {"name": "Arcanis", "archetype": "custom", "theme": "verde", "frame": "frost",
-              "hair": "braided", "eyes": "cyan", "robe": "crimson", "scarf": "violet"}
+    custom = {"name": "Arcanis", "archetype": "custom", "theme": "turchese", "frame": "frost",
+              "hair": "long", "eyes": "violet", "robe": "none", "scarf": "violet"}
     assert client.put("/api/player/summoner", json=custom).status_code == 403
     assert client.put("/api/player/summoner", json={**custom, "theme": "invalid"}, headers=sign_in(spectator)).status_code == 422
     assert client.put("/api/player/summoner", json={**custom, "hair": "../bad"}, headers=sign_in(spectator)).status_code == 422

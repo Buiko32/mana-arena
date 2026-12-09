@@ -8,6 +8,7 @@ from datetime import timezone
 from .db import Database, MUTATION_LOCK
 from .live_bets import group_roster
 from .service import elo_snapshot, elo_changes
+from .summoner_achievements import record_last_breath
 from .tournament_results import record_tournament_winner
 
 
@@ -104,6 +105,8 @@ def submit_result(db, game, cookie, csrf):
                 Database.audit(conn, None, 'friendly_result_recorded', {'match_id': rid})
             kind='single'
         conn.execute('INSERT INTO life_result_links VALUES (?,?,?)',(str(game.session_id),kind,rid))
+        if kind == 'single':
+            record_last_breath(conn, game, played_at)
         changes = elo_changes(conn, before)
         if kind == 'ffa':
             by_player = {row['id']: row for row in changes}

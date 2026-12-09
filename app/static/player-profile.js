@@ -172,6 +172,53 @@
     if (missions) missions.open = missionsOpen;
   }
 
+  function renderAchievements(data) {
+    const panel = $('#profile-achievements');
+    const count = data.items.filter(item => item.unlocked_at).length;
+    panel.innerHTML = `<div class="achievement-heading"><h2>Traguardi</h2>
+      <p class="muted">${count}/${data.items.length} sbloccati · In corso dal ${esc(labelDate(data.starts_at))}</p></div>
+      <ul class="achievement-list">${data.items.map(item => `<li class="achievement-card" data-earned="${Boolean(item.unlocked_at)}">
+        <div class="achievement-art" aria-hidden="true"></div><div><h3>${esc(item.title)}</h3>
+        <p>${esc(item.requirement)}</p><p class="achievement-reward">${esc(item.reward.label)}</p>
+        ${item.progress.length ? `<ul class="achievement-progress">${item.progress.map(step => `<li><span aria-hidden="true">${step.done ? '✓' : '○'}</span><span class="visually-hidden">${step.done ? 'Completato' : 'Da fare'}. </span> ${esc(step.name)}</li>`).join('')}</ul>` : ''}
+        <p class="achievement-status">${item.unlocked_at ? `Sbloccato il ${esc(labelDate(item.unlocked_at))} · ${esc(item.event)}` : 'Da sbloccare'}</p></div>
+      </li>`).join('')}</ul>`;
+    const arena = window.ManaLiveArena;
+    panel.querySelectorAll('.achievement-art').forEach((art, index) => {
+      const {group,value} = data.items[index].reward;
+      if (group === 'frame') {
+        art.classList.add('summoner-frame-swatch','arena-hero-frame');
+        art.dataset.frame = value;
+      } else {
+        art.append(arena.avatarArt({[group]:value}));
+      }
+    });
+  }
+
+  function setupProfileTabs() {
+    const tabs = [$('#profile-tab-overview'), $('#profile-tab-achievements')];
+    function select(index, updateUrl) {
+      tabs.forEach((tab, position) => {
+        const selected = index === position;
+        tab.tabIndex = selected ? 0 : -1;
+        tab.setAttribute('aria-selected', String(selected));
+        document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected;
+      });
+      if (updateUrl) window.history.replaceState(null, '', location.pathname + location.search + (index ? '#traguardi' : ''));
+    }
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => select(index, true));
+      tab.addEventListener('keydown', event => {
+        const next = {ArrowLeft:1-index, ArrowRight:1-index, Home:0, End:1}[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        select(next, true);
+        tabs[next].focus();
+      });
+    });
+    select(location.hash === '#traguardi' ? 1 : 0, false);
+  }
+
   function summonerPortrait(player, summoner) {
     return window.ManaLiveArena.portrait(player.id, player.name, {[player.id]: summoner}, 0);
   }
@@ -190,8 +237,16 @@
         return;
       }
       const stats = requestedStats || await api(statsUrl(playerId));
-      profileContent.innerHTML = '<div class="profile-overview"><div id="profile-heading" class="profile-header"></div><dl id="profile-key-metrics" class="profile-key-metrics"></dl></div><div id="profile-summary"></div>';
+      profileContent.innerHTML = `<div class="profile-overview"><div id="profile-heading" class="profile-header"></div><dl id="profile-key-metrics" class="profile-key-metrics"></dl></div>
+        <div class="profile-tabs" role="tablist" aria-label="Sezioni del profilo">
+          <button type="button" class="button quiet" id="profile-tab-overview" role="tab" aria-controls="profile-summary">Panoramica</button>
+          <button type="button" class="button quiet" id="profile-tab-achievements" role="tab" aria-controls="profile-achievements">Traguardi</button>
+        </div>
+        <div id="profile-summary" role="tabpanel" aria-labelledby="profile-tab-overview" tabindex="0"></div>
+        <div id="profile-achievements" role="tabpanel" aria-labelledby="profile-tab-achievements" tabindex="0" hidden></div>`;
       renderStatistics(stats);
+      renderAchievements(stats.achievements);
+      setupProfileTabs();
       if (viewer?.player_id === playerId) {
         document.addEventListener('fantasy-summoner-changed', event => {
           $('#profile-heading .arena-hero').replaceWith(summonerPortrait(stats.player, event.detail));

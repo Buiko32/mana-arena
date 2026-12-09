@@ -36,7 +36,7 @@
     if(pending) return;
     if(!markets?.viewer){profile=null;paint();return;}
     if(profile?.viewer?.id!==markets.viewer.id){load();return;}
-    profile={viewer:{...profile.viewer,...markets.viewer},summoner:markets.summoners?.[markets.viewer.id]||null};
+    profile={...profile,viewer:{...profile.viewer,...markets.viewer},summoner:markets.summoners?.[markets.viewer.id]||null};
     paint();
   }
   function editor() {
@@ -47,28 +47,27 @@
     const form=el('form'), sample=el('div',undefined,'fantasy-editor-preview');
     const fields=el('div',undefined,'summoner-editor-fields');
     form.append(sample,fields);
-    function choice(label,options,value) {
-      const field=el('label',label), select=el('select');
-      for(const [id,title] of Object.entries(options)){const option=el('option',title);option.value=id;select.append(option);}
-      select.value=value;field.append(select);fields.append(field);return select;
-    }
     const modular=el('div',undefined,'summoner-editor-options');
     const layerInputs={};
-    const labels={hair:'Capelli',eyes:'Colore occhi',robe:'Vestiti',scarf:'Sciarpa',frame:'Cornice'};
+    const labels={hair:'Capelli',eyes:'Colore occhi',robe:'Vestiti',scarf:'Sciarpa',frame:'Cornice',theme:'Colore energia'};
     const eyeColors={natural:'#785237',violet:'#b584ff',cyan:'#40d5e5',green:'#56d680',gold:'#f9c84e',red:'#fa5860'};
-    for(const [key,options] of Object.entries({frame:arena().frames,...arena().layerOptions})){
+    const themes=Object.fromEntries(Object.keys(arena().themes).map(value=>[value,value[0].toUpperCase()+value.slice(1)]));
+    for(const [key,options] of Object.entries({frame:arena().frames,...arena().layerOptions,theme:themes})){
       const group=el('fieldset',undefined,'summoner-option-group');
       group.append(el('legend',labels[key]));
       const grid=el('div',undefined,'summoner-option-grid');
       layerInputs[key]=[];
       for(const [value,title] of Object.entries(options)){
+        const permission=profile.options?.[key]?.[value];
+        if(profile.options&&!permission)continue;
         const option=el('label',undefined,'summoner-option');
         const radio=el('input');radio.type='radio';radio.name='summoner-'+key;radio.value=value;radio.checked=saved[key]===value;
+        radio.disabled=permission?.available===false;
         layerInputs[key].push(radio);
         option.append(radio);
-        if(key==='eyes'){
+        if(key==='eyes'||key==='theme'){
           const swatch=el('span',undefined,'summoner-eye-swatch');
-          swatch.style.background=eyeColors[value];option.append(swatch);
+          swatch.style.background=key==='theme'?arena().themes[value]:eyeColors[value];option.append(swatch);
         } else if(key==='frame'){
           const preview=el('span',undefined,'summoner-frame-swatch arena-hero-frame');
           preview.dataset.frame=value;
@@ -79,14 +78,14 @@
           if(key==='hair')preview.robe='arcane';
           option.append(arena().avatarArt(preview));
         }
-        option.append(el('span',title));grid.append(option);
+        option.append(el('span',title));
+        if(radio.disabled)option.append(el('small','🔒 '+permission.achievement,'summoner-option-lock'));
+        grid.append(option);
       }
       group.append(grid);modular.append(group);
     }
     fields.append(modular);
-    const theme=choice('Colore energia',Object.fromEntries(Object.keys(arena().themes).map(v=>[v,v])),saved.theme);
-    const values=()=>({theme:theme.value,
-      ...Object.fromEntries(Object.entries(layerInputs).map(([key,inputs])=>[key,inputs.find(input=>input.checked)?.value||saved[key]]))});
+    const values=()=>Object.fromEntries(Object.entries(layerInputs).map(([key,inputs])=>[key,inputs.find(input=>input.checked)?.value||saved[key]]));
     const draw=()=>sample.replaceChildren(arena().portrait(viewer.id,viewer.name,{[viewer.id]:values()},0));
     form.addEventListener('input',draw);draw();
     const status=el('p','','arena-form-status');status.setAttribute('role','status');
@@ -99,7 +98,10 @@
       save.disabled=true;status.textContent='';
       try {
         const response=await fetch('/api/player/summoner',{method:'PUT',headers:{'Content-Type':'application/json','X-Player-CSRF':viewer.csrf},body:JSON.stringify(values())});
-        if(!response.ok)throw Error('Salvataggio non riuscito.');
+        if(!response.ok){
+          const error=await response.json().catch(()=>({}));
+          throw Error(typeof error.detail==='string'?error.detail:'Salvataggio non riuscito.');
+        }
         const summoner=await response.json();
         if(profile?.viewer?.id!==viewer.id)return;
         profile={...profile,summoner};

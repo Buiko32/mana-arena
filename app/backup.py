@@ -136,6 +136,9 @@ def _validate_database(path: Path) -> None:
             "player_credentials": {"player_id", "salt", "password_hash"},
             "player_sessions": {"token_hash", "player_id", "csrf", "expires_at"},
             "result_proposals": {"id", "proposer_id", "opponent_id", "tournament_id", "match_id", "winner_id", "status", "created_at"},
+            "summoner_achievement_launch": {"id", "starts_at", "audit_id"},
+            "summoner_legacy_options": {"player_id", "options_json"},
+            "summoner_achievements": {"player_id", "achievement", "reached_at", "event"},
         }
         optional_tables["ffa_results"] = {"id", "placements", "created_at"}
         optional_tables.update({"team_results": {"id", "proposer_id", "winning_team", "status", "created_at"}, "team_result_players": {"result_id", "player_id", "team", "confirmed"}})

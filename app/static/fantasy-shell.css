@@ -87,6 +87,8 @@
 .summoner-option-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:.35rem}
 #arena-summoner-dialog .summoner-option{position:relative;display:flex;align-items:center;justify-content:start;flex-direction:column;gap:.25rem;padding:.35rem;min-width:0;min-height:44px;border:1px solid #695779;border-radius:.45rem;background:#1a1428;color:#eee3fc;cursor:pointer;text-align:center;font-size:.68rem;line-height:1.2}
 .summoner-option input{position:absolute;opacity:0;width:1px;height:1px}
+#arena-summoner-dialog .summoner-option:has(input:disabled){cursor:default;border-style:dashed}
+.summoner-option-lock{color:var(--muted);font-size:.64rem;line-height:1.25}
 .summoner-option:has(input:checked){outline:2px solid #c89cff;outline-offset:-2px;background:#3a2455!important}
 .summoner-option:has(input:focus-visible){outline:2px solid #fff0bf}
 .summoner-option .summoner-stack{width:100%;max-width:82px;background:radial-gradient(ellipse,#61417d,#21152f 75%);border-radius:.3rem}

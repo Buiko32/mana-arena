@@ -99,6 +99,17 @@ class Database:
                     theme TEXT NOT NULL DEFAULT 'viola', frame TEXT NOT NULL DEFAULT 'oro'
                 );
                 CREATE TABLE IF NOT EXISTS life_result_links (session_id TEXT PRIMARY KEY, kind TEXT NOT NULL, result_id TEXT);
+                CREATE TABLE IF NOT EXISTS summoner_achievement_launch (
+                    id INTEGER PRIMARY KEY CHECK(id=1), starts_at TEXT NOT NULL, audit_id INTEGER NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS summoner_legacy_options (
+                    player_id TEXT PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE, options_json TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS summoner_achievements (
+                    player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+                    achievement TEXT NOT NULL, reached_at TEXT NOT NULL, event TEXT NOT NULL,
+                    PRIMARY KEY(player_id,achievement)
+                );
             """)
             bet_columns = {row["name"] for row in conn.execute("PRAGMA table_info(mana_bets)")}
             if "group_roster" not in bet_columns:
@@ -115,6 +126,17 @@ class Database:
             columns = {row[1] for row in conn.execute("PRAGMA table_info(tournaments)")}
             if "archived_from" not in columns:
                 conn.execute("ALTER TABLE tournaments ADD COLUMN archived_from TEXT")
+            launch = conn.execute("""
+                INSERT OR IGNORE INTO summoner_achievement_launch
+                SELECT 1,CURRENT_TIMESTAMP,COALESCE(MAX(id),0) FROM audit
+            """)
+            if launch.rowcount:
+                conn.execute("""
+                    INSERT INTO summoner_legacy_options
+                    SELECT player_id,json_object('theme',theme,'frame',frame,'hair',hair,
+                                                 'eyes',eyes,'robe',robe,'scarf',scarf)
+                    FROM player_summoners
+                """)
             conn.execute("PRAGMA user_version=2")
 
     @contextmanager
