@@ -1252,3 +1252,21 @@ button.live-bet-choice:hover:enabled { border-color: var(--live-bet-coral); back
     block-size: .4rem;
   }
 }
+
+.elo-history{margin-top:1.75rem;padding:clamp(.65rem,2vw,1.25rem);background:var(--panel);border:1px solid var(--line);border-radius:.75rem}
+.elo-history h3{margin-bottom:.35rem}
+.elo-history-selection{min-height:1.5em;margin:0;color:var(--muted);font-size:.875rem;overflow-wrap:anywhere}
+.elo-history-plot{position:relative;height:var(--elo-height);min-width:0}
+.elo-history-plot>svg{display:block;width:100%;height:100%;overflow:visible}
+.elo-history-grid path{stroke:var(--line);stroke-width:1}
+.elo-history-grid text{fill:var(--muted);font-size:11px}
+.elo-history-series{color:var(--elo-series)}
+.elo-history-line,.elo-history-leader,.elo-history-hit{fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.elo-history-leader{stroke-width:1.4}
+.elo-history-point{fill:currentColor}
+.elo-history-hit{stroke:transparent;stroke-width:12;pointer-events:stroke;cursor:pointer}
+.elo-history-endpoint{position:absolute;top:var(--elo-end-y);right:20px;transform:translate(50%,-50%);display:grid;place-items:center;width:30px;height:30px;padding:0;border:2px solid var(--elo-series);border-radius:50%;background:var(--panel);cursor:pointer}
+.elo-history-endpoint .avatar{width:100%;height:100%;border:0;overflow:hidden}
+.elo-history-endpoint:is(:hover,:focus-visible,.is-highlighted){z-index:1;box-shadow:0 0 0 3px color-mix(in srgb,var(--elo-series) 34%,transparent)}
+.elo-history-plot.has-highlight :is(.elo-history-series,.elo-history-endpoint):not(.is-highlighted){opacity:.28}
+.elo-history-series.is-highlighted .elo-history-line{stroke-width:4}

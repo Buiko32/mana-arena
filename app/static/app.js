@@ -39,6 +39,7 @@
     const snapshot = JSON.stringify([current, rows]);
     if (snapshot === rankingSnapshot) return;
     rankingSnapshot = snapshot;
+    if (window.ManaEloHistory && location.hash === '#global-ranking') window.ManaEloHistory.refresh();
     $('#ranking-list').innerHTML=rows.length?`<div class="table-wrap"><table class="global-table"><thead><tr><th>Pos.</th><th>Giocatore</th><th>Elo</th><th>Partite</th><th>V–S</th><th>Frammenti Mana</th></tr></thead><tbody>${rows.map(p=>`<tr${p.id===current?' class="ranking-own-row"':''}><td class="rank">${p.rank}${rankingMovement(p.movement, 'rank')}</td><td><a class="ranking-player" href="/profilo/${encodeURIComponent(p.id)}" aria-label="Apri profilo di ${esc(p.name)}">${avatar(p.name,p.photo_url,p.avatar_hue,p.avatar_color)}<span class="ranking-name" title="${esc(p.name)}">${esc(p.name)}</span></a></td><td><strong>${p.rating}</strong>${rankingMovement(p.movement, 'rating')}</td><td>${p.matches}</td><td>${p.wins}–${p.losses}</td><td><span class="mana-balance"><span class="mana-fragment-icon" aria-hidden="true"></span>${p.mana_fragments ?? 0}</span></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">La classifica apparirà dopo l’aggiunta dei giocatori.</p>';
   }
   const errorBox = id => $(id);
@@ -119,6 +120,7 @@
     $('#admin-view').hidden = publicPage;
     $('#public-view').hidden = !home && !ranking;
     $('#global-ranking').hidden = !ranking;
+    if (ranking) window.ManaEloHistory?.refresh();
     $('#tournament-home').hidden = !home;
     $$('[data-view-link]').forEach(a => {
       const selected = a.dataset.viewLink === 'admin' ? !publicPage : home;

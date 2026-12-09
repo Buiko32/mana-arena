@@ -32,7 +32,7 @@ from .auth import AuthManager, hash_password, valid_bootstrap_password
 from .backup import create_backup, restore_backup
 from .db import Database, MUTATION_LOCK, _dump
 from .trueskill_ranking import trueskill_comparison
-from .service import public_rounds, safe_csv, global_elo_from_db, player_statistics, elo_snapshot, elo_changes
+from .service import public_rounds, safe_csv, global_elo_from_db, global_elo_history, player_statistics, elo_snapshot, elo_changes
 
 MAX_PHOTO = 5 * 1024 * 1024
 MAX_PHOTO_PIXELS = 20_000_000
@@ -404,7 +404,7 @@ def create_app(*, data_dir=None, admin_username=None, admin_password=None, sessi
             for asset in (
                 "mana-arena-mark.svg", "style.css", "taste/motion.css", "taste/motion.js",
                 "brackets.js", "reveal.js", "player-avatar.js", "result-celebration.js",
-                "app.js", "player-results.js", "history.js", "live.js", "admin-friendlies.js",
+                "app.js", "elo-history.js", "player-results.js", "history.js", "live.js", "admin-friendlies.js",
                 "store-demo.css", "store-demo-model.js", "store-demo.js", "live-arena.css", "live-arena.js", "fantasy-shell.css", "fantasy-shell.js",
             ):
                 version = hashlib.sha256((index.parent / asset).read_bytes()).hexdigest()[:12]
@@ -1232,6 +1232,11 @@ def create_app(*, data_dir=None, admin_username=None, admin_password=None, sessi
             rows = global_elo_from_db(conn, include_movement=True)
             return [{**ranking_player(row, rank), "movement": row["movement"]}
                     for rank, row in enumerate(rows, 1)]
+
+    @application.get("/api/public/ranking/history")
+    def public_ranking_history():
+        with db.transaction() as conn:
+            return global_elo_history(conn)
 
     @application.get("/api/public/players/{player_id}/statistics")
     def public_player_statistics(player_id: str):

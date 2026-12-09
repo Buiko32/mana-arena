@@ -348,6 +348,35 @@ def opponent_profile(row):
     }
 
 
+def global_elo_history(conn):
+    players, matches = _elo_inputs(conn)
+    changes = {player['id']: {} for player in players if player['active']}
+
+    def timestamp(value):
+        date = datetime.fromisoformat(value)
+        if date.tzinfo is None:
+            date = date.replace(tzinfo=timezone.utc)
+        return int(date.timestamp() * 1000)
+
+    def record(_rows, match, updates):
+        at = timestamp(match['elo_date'])
+        for row, *_ in updates:
+            if row['id'] in changes:
+                changes[row['id']][at] = round(row['rating'])
+
+    rows = calculate_global_elo(players, matches, on_game=record)
+    history = []
+    for row in rows:
+        if not row['active']:
+            continue
+        points = sorted(changes[row['id']].items())
+        start = timestamp(row['created_at'])
+        if points:
+            start = min(start, points[0][0] - 1)
+        history.append({'id': row['id'], **opponent_profile(row), 'points': [(start, 1500), *points]})
+    return history
+
+
 def elo_snapshot(conn, player_ids):
     ids = set(player_ids)
     players, matches = _elo_inputs(conn)

@@ -75,7 +75,7 @@ def test_team_elo_lower_rated_player_loses_less_and_orientation_is_symmetric():
 
 def test_database_ranking_replays_all_game_types_by_shared_dates(tmp_path):
     from app.db import Database
-    from app.service import global_elo_from_db, calculate_global_elo
+    from app.service import global_elo_from_db, calculate_global_elo, global_elo_history
     from app.history import month_matches
     db = Database(tmp_path)
     db.initialize()
@@ -94,6 +94,10 @@ def test_database_ranking_replays_all_game_types_by_shared_dates(tmp_path):
             {'team_a':['a','b'],'team_b':['c','d'],'winner':'b'},
             {'p1':'a','p2':'b','result':'p1_win'}, {'p1':'a','p2':'c','result':'p2_win'}])
         assert actual == {r['id']:r['rating'] for r in expected}
+        timeline = {row['id']: row['points'] for row in global_elo_history(conn)}
+        assert {pid: points[-1][1] for pid, points in timeline.items()} == actual
+        assert [rating for _, rating in timeline['a']][:2] == [1500, 1480]
+        assert [rating for _, rating in timeline['d']] == [1500, 1520]
         from app.service import player_statistics
         records = player_statistics(conn, 'a')['head_to_head']
         assert [(row['opponent']['id'], row['wins'], row['losses']) for row in records] == [('b', 1, 0), ('c', 0, 1)]
