@@ -65,12 +65,12 @@
   }
   function portrait(id, name, summoners, index, life, betTarget=false) {
     const s = settings(id, summoners, index);
-    const card = el('div', undefined, 'arena-hero');
+    const card = el('div', undefined, 'arena-hero arena-hero-frame');
+    card.dataset.frame = s.frame;
     card.style.setProperty('--energy', themes[s.theme]);
     card.dataset.theme = s.theme;
     card.style.setProperty('--gem-hue', gemHue[s.theme]+'deg');
-    const art = el('div', undefined, 'arena-hero-art arena-hero-frame');
-    art.dataset.frame = s.frame;
+    const art = el('div', undefined, 'arena-hero-art');
     art.append(avatarArt(s));
     const caption = el('div', undefined, 'arena-hero-caption');
     const emblem = el('span', undefined, 'arena-hero-emblem');

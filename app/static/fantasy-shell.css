@@ -9,9 +9,9 @@
 .life-page:has(#life.life-playing) .life-site-header .fantasy-account{display:none}
 #arena-summoner-dialog form{display:grid;gap:.65rem}
 #arena-summoner-dialog label{display:grid;gap:.3rem;font-size:.85rem}
-#arena-summoner-dialog .arena-hero{position:relative;width:min(100%,190px);margin:auto;border:1px solid var(--frame);border-radius:.65rem;overflow:hidden;background:radial-gradient(ellipse,var(--energy),#17112c 75%)}
+#arena-summoner-dialog .arena-hero{position:relative;width:min(100%,190px);margin:auto;border-radius:.65rem;overflow:hidden;background:radial-gradient(ellipse,var(--energy),#17112c 75%)}
 #arena-summoner-dialog .arena-hero-art{height:170px}
-#arena-summoner-dialog .arena-hero-caption{padding:.5rem;background:#161126;color:#fff4d8;text-align:center;border-top:1px solid var(--frame)}
+#arena-summoner-dialog .arena-hero-caption{padding:.5rem;background:#161126;color:#fff4d8;text-align:center}
 #arena-summoner-dialog .arena-hero-identity{display:grid;gap:.2rem}
 #arena-summoner-dialog .arena-form-status{min-height:1em;font-size:.8rem;color:#ffcd9c}
 :root[data-fantasy-ui]{--bg:#100d1c;--panel:#1a1529;--panel-2:#211a32;--line:#665276;--text:#f0e9fa;--muted:#c0b3cf;--amber:#cfa96c;--amber-bright:#f3d9a1;--radius:12px;--shadow:0 12px 40px #08051088;color-scheme:dark}
@@ -148,8 +148,8 @@
 [data-fantasy-ui] #live-bet-dialog .live-bet-confirm:hover:enabled { background: #f4d296; }
 [data-fantasy-ui] #live #live-bet-dialog :focus-visible { outline-color: var(--amber-bright); }
 
-/* Reserve space for the frame around the portrait itself. */
-.arena-hero {--frame:#d8ad67;--portrait-frame-width:9px}
+/* The portrait and caption share the card's decorative border. */
+.arena-hero {--frame:#d8ad67}
 .arena-hero-frame {
   border:var(--portrait-frame-width, 9px) solid transparent;
   border-image:var(--portrait-frame-image, url('/static/fantasy/frame.webp')) var(--portrait-frame-slice, 23%) stretch;
@@ -171,7 +171,7 @@
 .profile-header .arena-hero {
   --portrait-frame-width:6px;--portrait-ornament-width:clamp(8px,2vw,15px);
   position:relative;isolation:isolate;overflow:hidden;flex:none;
-  width:clamp(64px,12vw,120px);aspect-ratio:1;border:1px solid var(--frame);
+  width:clamp(64px,12vw,120px);aspect-ratio:1;
   border-radius:.4rem;background:radial-gradient(ellipse,var(--energy),#17112c 75%);
 }
 .profile-header .arena-hero-art {height:100%}
