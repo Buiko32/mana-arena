@@ -63,7 +63,7 @@ test('pre-live, zero totals, stale updates and reduced motion are safe',()=>{
   assert.equal(host.querySelectorAll('.arena-gem').length,0);
 });
 
-test('all frame styles border the artwork and leave the caption outside',()=>{
+test('all frame styles border the card containing the artwork and caption',()=>{
   const {arena}=setup();
   const path=require('node:path');
   const css=fs.readFileSync(path.join(__dirname,'../app/static/fantasy-shell.css'),'utf8');
@@ -73,8 +73,9 @@ test('all frame styles border the artwork and leave the caption outside',()=>{
     const card=arena.portrait('a','Anna',{a:{theme:'verde',frame}},0,20);
     const art=card.querySelector('.arena-hero-art');
     const caption=card.querySelector('.arena-hero-caption');
-    assert.equal(card.querySelector('.arena-hero-frame'),art);
-    assert.equal(art.dataset.frame,frame);
+    assert.ok(card.className.split(' ').includes('arena-hero-frame'));
+    assert.equal(card.dataset.frame,frame);
+    assert.equal(card.querySelector('.arena-hero-frame'),null);
     assert.ok(art.querySelector('.summoner-stack'));
     assert.ok(caption.querySelector('.arena-vitality'));
     assert.deepEqual(card.children,[art,caption]);
@@ -246,10 +247,10 @@ test('live teams adapt to one, two or three profiles per side, including unequal
     assert.match(host.text,new RegExp(a+'v'+b));
     assert.equal(host.querySelectorAll('.arena-life').length,2);
     const heroes=host.querySelectorAll('.arena-hero');
-    assert.equal(heroes[0].querySelector('.arena-hero-frame').dataset.frame,'ember');
-    assert.equal(heroes[a].querySelector('.arena-hero-frame').dataset.frame,'ember');
-    if(a>=2)assert.equal(heroes[1].querySelector('.arena-hero-frame').dataset.frame,'frost');
-    if(a>=3)assert.equal(heroes[2].querySelector('.arena-hero-frame').dataset.frame,'void');
+    assert.equal(heroes[0].dataset.frame,'ember');
+    assert.equal(heroes[a].dataset.frame,'ember');
+    if(a>=2)assert.equal(heroes[1].dataset.frame,'frost');
+    if(a>=3)assert.equal(heroes[2].dataset.frame,'void');
     assert.equal(host.querySelectorAll('.arena-unconfigured').length,0);
     const root=host.children[0];
     arena.render(host,null,{...game,sides:[game.sides[0],{...game.sides[1],life:10}]},saved,id=>id);
@@ -271,7 +272,7 @@ test('free for all keeps three, four or five individual framed profiles and life
     assert.equal(host.querySelectorAll('.arena-group-side').length,count);
     assert.equal(host.querySelectorAll('.arena-hero').length,count);
     assert.equal(host.querySelectorAll('.arena-life').length,count);
-    for(const hero of host.querySelectorAll('.arena-hero'))assert.equal(hero.querySelector('.arena-hero-frame').dataset.frame,'frost');
+    for(const hero of host.querySelectorAll('.arena-hero'))assert.equal(hero.dataset.frame,'frost');
   }
 });
 
