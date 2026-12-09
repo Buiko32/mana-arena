@@ -595,8 +595,13 @@
   }
   function celebrateSupport(index,announcements){
     const target=root.querySelector(`[data-life="${index}"]`)?.parentElement;
-    if(!target)return;
+    const side=target?.closest('.life-side');
+    if(!side)return;
     target.querySelector('.life-support-burst')?.remove();
+    side.querySelector('.life-support-background')?.remove();
+    const background=document.createElement('span');
+    background.className='life-support-background';
+    background.setAttribute('aria-hidden','true');
     const layer=document.createElement('span');
     layer.className='life-support-burst';
     const message=document.createElement('span');
@@ -622,8 +627,9 @@
         layer.append(piece);
       }
     }
+    side.append(background);
     target.append(layer);
-    setTimeout(()=>layer.remove(),2400);
+    setTimeout(()=>{background.remove();layer.remove();},2400);
   }
   function supportCursor(id){
     try{
