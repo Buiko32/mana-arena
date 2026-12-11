@@ -100,6 +100,8 @@
       <ul>${missions.map(mission => {
         const reward = `<span class="mana-balance" aria-label="${mission.reward} frammenti di mana"><span class="mana-fragment-icon" aria-hidden="true"></span>+${mission.reward}</span>`;
         const arcane = mission.key === 'win_5';
+        const remaining = mission.target - mission.progress;
+        const opponents = mission.available_opponents;
         const defeated = (mission.defeated_opponents || []).map(player => `
           <span class="weekly-defeated-player" title="${esc(player.name)}" role="img" aria-label="${esc(player.name)}, sconfitto">
             ${window.renderPlayerAvatar(player)}<span class="weekly-defeated-cross" aria-hidden="true">×</span>
@@ -115,6 +117,10 @@
             ${arcane ? '' : reward}
             ${mission.completed ? '<span class="weekly-check" role="img" aria-label="Completata">✓</span>' : ''}
           </div>
+          ${remaining > 0 && opponents ? `<small class="weekly-mission-opponents">
+            <strong>${remaining === 1 ? 'Manca 1 avversario' : `Mancano ${remaining} avversari`}</strong>
+            <span>${opponents.length ? `Da sfidare: ${opponents.map(esc).join(', ')}` : 'Nessun altro giocatore attivo da sfidare.'}</span>
+          </small>` : ''}
         </div>
         ${arcane ? `<div class="weekly-mission-reward">
           ${defeated ? `<div class="weekly-defeated-players">${defeated}</div>` : ''}
@@ -191,7 +197,7 @@
         art.classList.add('summoner-frame-swatch','arena-hero-frame');
         art.dataset.frame = value;
       } else {
-        art.append(arena.avatarArt({[group]:value}));
+        art.append(arena.cosmeticLayer(group, value));
       }
     });
   }

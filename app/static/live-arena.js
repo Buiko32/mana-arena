@@ -22,18 +22,22 @@
     if(hue)image.style.setProperty('--layer-hue',hue+'deg');
     return image;
   }
+  function cosmeticLayer(group, value) {
+    if (group === 'eyes') {
+      const hue = {green:-55,gold:-135,red:175}[value] || 0;
+      return layerImage(value === 'violet' ? 'eyes-violet' : 'eyes-cyan', hue);
+    }
+    return layerImage(group + '-' + value);
+  }
   function avatarArt(s) {
     const art=el('div',undefined,'summoner-stack');
     art.setAttribute('aria-hidden','true');
     const config=layerSettings(s);
     art.append(layerImage('base'));
-    if(config.eyes!=='natural'){
-      const hue={green:-55,gold:-135,red:175}[config.eyes]||0;
-      art.append(layerImage(config.eyes==='violet'?'eyes-violet':'eyes-cyan',hue));
-    }
-    if(config.robe!=='none')art.append(layerImage('robe-'+config.robe));
-    if(config.scarf!=='none')art.append(layerImage('scarf-'+config.scarf));
-    if(config.hair!=='none')art.append(layerImage('hair-'+config.hair));
+    if(config.eyes!=='natural')art.append(cosmeticLayer('eyes',config.eyes));
+    if(config.robe!=='none')art.append(cosmeticLayer('robe',config.robe));
+    if(config.scarf!=='none')art.append(cosmeticLayer('scarf',config.scarf));
+    if(config.hair!=='none')art.append(cosmeticLayer('hair',config.hair));
     return art;
   }
   const frames = {
@@ -381,5 +385,5 @@
     }
     if(game&&previous&&!stale&&!marketStale)ids.forEach((id,i)=>burst(host,i,Math.max(0,totals[i]-n(previous[id]))));
   }
-  window.ManaLiveArena = {render,settings,portrait,avatarArt,layerOptions,themes,frames,clear:()=>memory.clear()};
+  window.ManaLiveArena = {render,settings,portrait,avatarArt,cosmeticLayer,layerOptions,themes,frames,clear:()=>memory.clear()};
 })();
