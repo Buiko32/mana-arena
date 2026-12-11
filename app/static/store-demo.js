@@ -7,8 +7,7 @@
 
   const key = 'mana-arena:organizer:store-demo:v1';
   const { products, cards, profiles } = model;
-  const views = { catalog: 'Catalogo', inventory: 'Inventario', collection: 'Collezione',
-    market: 'Mercato', movements: 'Movimenti' };
+  const views = { catalog: 'Compra', inventory: 'Inventario', market: 'Scambi' };
   let state = readState();
   let player = 'volpe';
   let view = 'catalog';
@@ -80,15 +79,19 @@
 
   function inventory() {
     const data = state.players[player];
-    const items = Object.entries(products).map(([id, product]) => `
-      <li>${icon(id)}<strong>${product.name}</strong><span>×${data.inventory[id]}</span>
+    const items = ['pack', 'reroll', 'extra', 'elo'].map(id => `
+      <li>${icon(id)}<strong>${products[id].name}</strong><span>×${data.inventory[id]}</span>
         ${id === 'pack' ? button(data.opening ? 'Continua apertura' : 'Apri bustina', 'open',
           { primary: true, disabled: !data.opening && !data.inventory.pack }) : ''}</li>`).join('');
-    return `<section class="store-pane store-inner"><h3>Inventario</h3><ul class="store-inventory">${items}</ul>
-      <div class="store-simulator"><div><h4>Simulatore amichevole</h4><p>Tira il D20 e prova il calcolo del Boost Elo.</p></div>
-        ${button('Simula amichevole', 'simulate', { primary: true })}</div>
-      ${simulated?.player === player ? `<p class="store-result">${summarize(simulated.result)}</p>` : ''}
-    </section>`;
+    return `<div class="store-inventory-layout">
+      <section class="store-pane store-inner" aria-labelledby="store-items-title">
+        <h3 id="store-items-title">Oggetti</h3><ul class="store-inventory">${items}</ul>
+        <div class="store-simulator"><div><h4>Simulatore amichevole</h4><p>Tira il D20 e prova il calcolo del Boost Elo.</p></div>
+          ${button('Simula amichevole', 'simulate', { primary: true })}</div>
+        ${simulated?.player === player ? `<p class="store-result">${summarize(simulated.result)}</p>` : ''}
+      </section>
+      ${collection()}
+    </div>`;
   }
 
   function cardFace(id, status = '') {
@@ -110,7 +113,8 @@
         ${spare ? button('Vendi o scambia', 'offer', { id }) : ''}</div>
       </article>`;
     }).join('');
-    return `<section class="store-pane store-inner"><h3>Collezione · ${Object.values(owned).filter(Boolean).length}/${Object.keys(cards).length}</h3>
+    return `<section class="store-pane store-inner" aria-labelledby="store-collection-title">
+      <h3 id="store-collection-title" tabindex="-1">Collezione · ${Object.values(owned).filter(Boolean).length}/${Object.keys(cards).length}</h3>
       <div class="store-card-grid">${slots}</div></section>`;
   }
 
@@ -127,8 +131,8 @@
           { id, primary: true, disabled: unavailable })}
       </li>`;
     }).join('');
-    return `<section class="store-pane store-inner"><h3>Mercato</h3>
-      ${offers ? `<ul class="store-list">${offers}</ul>` : '<p>Nessuna proposta. Puoi mettere una doppia in vendita o proporre uno scambio dalla Collezione.</p>'}
+    return `<section class="store-pane store-inner"><h3>Offerte di vendita e scambio</h3>
+      ${offers ? `<ul class="store-list">${offers}</ul>` : '<p>Nessuna proposta. Puoi vendere o scambiare le doppie dalla Collezione nell’Inventario.</p>'}
     </section>`;
   }
 
@@ -137,20 +141,20 @@
       const amount = entry.amount;
       return `<li><span>${escape(entry.description)}</span><strong>${amount ? signed(amount) : '—'}</strong></li>`;
     }).join('');
-    return `<section class="store-pane store-inner"><h3>Movimenti</h3>
-      ${rows ? `<ul class="store-list">${rows}</ul>` : '<p>Nessun movimento per questo profilo di prova.</p>'}
-    </section>`;
+    return rows ? `<ul class="store-list">${rows}</ul>` : '<p>Nessun movimento per questo profilo di prova.</p>';
   }
 
   function render(focus) {
-    const panels = { catalog, inventory, collection, market, movements };
+    const panels = { catalog, inventory, market };
     const tabs = Object.entries(views).map(([id, label]) =>
       `<button type="button" data-store-action="view" data-id="${id}" aria-pressed="${id === view}">${label}</button>`).join('');
     const options = Object.entries(profiles).map(([id, name]) =>
       `<option value="${id}"${player === id ? ' selected' : ''}>${name}</option>`).join('');
     host.innerHTML = `
       <div class="store-header"><h2>Store di prova</h2>
-        <div class="store-balance">${price(state.players[player].balance)}<span>Frammenti di prova</span></div>
+        <button type="button" class="store-balance" data-store-action="movements" aria-haspopup="dialog">
+          ${price(state.players[player].balance)}<span>Movimenti</span>
+        </button>
       </div>
       <nav class="store-nav" aria-label="Sezioni dello Store di prova">${tabs}</nav>
       <p class="store-notice" role="status"${notice ? '' : ' hidden'}>${escape(notice)}</p>
@@ -163,9 +167,9 @@
     if (focus) host.querySelector(focus)?.focus();
   }
 
-  function navigate(next) {
+  function navigate(next, focus = `[data-store-action="view"][data-id="${next}"]`) {
     view = next;
-    render(`[data-store-action="view"][data-id="${view}"]`);
+    render(focus);
   }
 
   function dialog(title, contents) {
@@ -353,6 +357,7 @@
   function handleAction(action, id, target) {
     switch (action) {
       case 'view': notice = ''; navigate(id); break;
+      case 'movements': dialog('Movimenti dei frammenti di prova', movements()); break;
       case 'buy':
         model.buy(state, player, id);
         save();
@@ -388,7 +393,7 @@
           model.finishPack(state, player);
           save();
           notice = 'Le tre carte sono nella collezione.';
-          navigate('collection');
+          navigate('inventory', '#store-collection-title');
         }
         break;
       }
