@@ -27,7 +27,7 @@
 [data-fantasy-ui] .mobile-nav-icon{display:inline-block;width:1.1rem;height:1.1rem;fill:none;stroke:currentColor;stroke-width:1.7;vertical-align:middle;margin-inline-end:.25rem}
 [data-fantasy-ui] .session-area select{max-width:140px;background:#191327;border-color:#6e527e;color:var(--text)}
 [data-fantasy-ui] .shell{max-width:1700px;padding-inline:clamp(.65rem,2vw,2rem)}
-[data-fantasy-ui] :is(h1,h2,.hero-copy h1,.section-heading h2,.tournament-card h3,.manager-top h2,.profile-header h1){font-family:Georgia,'Times New Roman',serif;color:#f3dfb9;letter-spacing:-.025em;text-shadow:0 2px 6px #0b0716}
+[data-fantasy-ui] :is(h1,h2,.hero-copy h1,.section-heading h2,.tournament-card h4,.manager-top h2,.profile-header h1){font-family:Georgia,'Times New Roman',serif;color:#f3dfb9;letter-spacing:-.025em;text-shadow:0 2px 6px #0b0716}
 [data-fantasy-ui] :is(.hero-kicker,.section-kicker){color:#cba8f1;font-family:inherit;letter-spacing:.13em}
 [data-fantasy-ui] #tournament-home>.hero{margin:1rem 0 1.4rem;padding:clamp(1.5rem,5vw,4rem) 1rem;min-height:clamp(210px,30vw,420px);border:1px solid #b69162;border-radius:14px;background:linear-gradient(90deg,#0e0a1cde 0%,#170f2c99 45%,#1a102a18),url('/static/fantasy/arena.webp') center/cover no-repeat;box-shadow:0 0 0 1px #6d4d7b,0 12px 40px #06041599;overflow:hidden}
 [data-fantasy-ui] #tournament-home .hero-wrap{width:100%;display:flex;align-items:center}

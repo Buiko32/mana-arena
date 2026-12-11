@@ -58,7 +58,17 @@
       <section class="tournaments-section wrap" aria-labelledby="tournaments-title">
       <div class="section-heading public-heading"><div><p class="section-kicker">IN DIRETTA DALL’ARENA</p><h2 id="tournaments-title">Tornei</h2></div><span class="tournament-count-label">Tornei disponibili <span id="tournament-count" class="count-pill">—</span></span></div>
       <div id="public-error" class="notice error" role="alert" hidden></div>
-      <div id="tournament-list" class="tournament-grid" aria-live="polite"><div class="loading-card">Caricamento tornei…</div></div>
+      <div id="tournament-list" aria-live="polite">
+        <div id="tournament-loading" class="loading-card">Caricamento tornei…</div>
+        <section id="tournament-active" class="tournament-group" aria-labelledby="tournaments-active-title" hidden>
+          <h3 id="tournaments-active-title">Tornei in corso</h3>
+          <div id="tournaments-active-list"></div>
+        </section>
+        <details id="tournament-completed" class="tournament-group tournament-archive" hidden>
+          <summary><h3>Tornei conclusi <span id="tournaments-completed-count" class="count-pill"></span></h3></summary>
+          <div id="tournaments-completed-list"></div>
+        </details>
+      </div>
       <section id="public-detail" class="detail-panel" aria-live="polite" hidden></section>
       </section>
       </div><section id="global-ranking" class="ranking-section wrap" aria-labelledby="ranking-title" hidden><div class="section-heading"><div><p class="section-kicker">TUTTI I TORNEI</p><h2 id="ranking-title">Classifica globale</h2></div></div><div id="ranking-list" aria-live="polite"><p class="muted">Caricamento classifica…</p></div>

@@ -176,8 +176,37 @@
       }
     } catch (e) { showError(e.message,'#public-error'); }
   }
-  function renderPublicList(){const host=$('#tournament-list'),focus=captureFocus(host);$('#tournament-count').textContent=String(state.tournaments.length);if(!state.tournaments.length){host.innerHTML='<article class="empty-card"><strong>Nessun torneo in corso</strong><span>Quando l’organizzatore avvierà un torneo, lo troverai qui.</span></article>';return;}
-    host.innerHTML=state.tournaments.map((t,i)=>{const c=t.config||{};return `<article class="tournament-card ${t.status==='active'?'is-active-tournament':''}" style="animation-delay:${Math.min(i*45,250)}ms"><div class="card-top"><span class="state-tag ${t.status==='completed'?'completed':''}">${t.status==='completed'?'Concluso':'In corso'}</span></div><h3><span aria-hidden="true">🏆</span> ${esc(c.name||'Torneo senza nome')}</h3><p class="card-meta">${dateLabel(c.date)} <span aria-hidden="true">·</span> ${configSummary(c)}</p><div class="card-bottom">${t.reveal_available&&t.reveal_locked?`<button type="button" class="open-card" data-reveal-home="${esc(t.id)}">Scopri il tuo incontro <span aria-hidden="true">→</span></button>`:`<button class="open-card" data-public-open="${esc(t.id)}">Apri torneo <span aria-hidden="true">→</span></button>`}</div></article>`;}).join('');restoreFocus(host,focus);}
+  function renderPublicList() {
+    const host = $('#tournament-list');
+    const focus = captureFocus(host);
+    const groups = [
+      {status:'active', empty:'Nessun torneo in corso.'},
+      {status:'completed', empty:'Nessun torneo concluso.'},
+    ];
+    $('#tournament-count').textContent = String(state.tournaments.length);
+    $('#tournament-loading').hidden = true;
+    for (const {status,empty} of groups) {
+      const active = status === 'active';
+      const tournaments = state.tournaments.filter(t => t.status === status);
+      const cards = tournaments.map((t, i) => {
+        const c = t.config || {};
+        const action = active && t.reveal_available && t.reveal_locked
+          ? `<button type="button" class="open-card" data-reveal-home="${esc(t.id)}">Scopri il tuo incontro <span aria-hidden="true">→</span></button>`
+          : `<button type="button" class="open-card" data-public-open="${esc(t.id)}">Apri torneo <span aria-hidden="true">→</span></button>`;
+        return `<article class="tournament-card${active ? ' is-active-tournament' : ''}" style="animation-delay:${Math.min(i * 45, 250)}ms">
+          <h4><span aria-hidden="true">🏆</span> ${esc(c.name || 'Torneo senza nome')}</h4>
+          <p class="card-meta">${dateLabel(c.date)} <span aria-hidden="true">·</span> ${configSummary(c)}</p>
+          <div class="card-bottom">${action}</div>
+        </article>`;
+      });
+      $(`#tournaments-${status}-list`).innerHTML = cards.length
+        ? `<div class="tournament-grid">${cards.join('')}</div>`
+        : `<p class="muted">${empty}</p>`;
+      $(`#tournament-${status}`).hidden = false;
+      if (!active) $('#tournaments-completed-count').textContent = String(tournaments.length);
+    }
+    restoreFocus(host, focus);
+  }
   let identityPending=false;
   async function loadPublicDetail(id, quiet=false){const identity=savedPlayer();try{const t=await request(`/api/public/tournaments/${encodeURIComponent(id)}`);if(identityPending||identity!==savedPlayer())return;state.publicId=id;state.publicDetailData=t;const snapshot=JSON.stringify(t);if(!quiet||snapshot!==state.publicDetailSnapshot){state.publicDetailSnapshot=snapshot;renderPublicDetail(t);}if(!quiet)$('#public-detail').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});return t;}catch(e){showError(e.message,'#public-error');}}
   function renderPublicDetail(t){const host=$('#public-detail'),focus=captureFocus(host), people=new Map((t.entrants||[]).map(p=>[p.id,p]));host.hidden=false;const c=t.config||{};
