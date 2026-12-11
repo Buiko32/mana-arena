@@ -58,10 +58,18 @@
 @media(min-width:1051px){[data-fantasy-ui] .topbar{flex-wrap:nowrap}[data-fantasy-ui] .topbar .main-nav{flex-wrap:wrap;min-width:0}[data-fantasy-ui] .fantasy-account{flex:none}[data-fantasy-ui] .session-area{flex:none}}
 @media(max-width:1050px){.topbar:has(.fantasy-account){flex-wrap:wrap}.fantasy-account{margin-left:auto}[data-fantasy-ui] .main-nav{order:3;flex:1 0 100%}}
 @media(max-width:800px){[data-fantasy-ui] body{background-image:linear-gradient(#100d1bdc,#100d1cef),url('/static/fantasy/arena-mobile.webp');background-attachment:scroll;background-size:cover}[data-fantasy-ui] .arena-page .topbar .main-nav{background:#180f2a;border-top-color:#a37a53}[data-fantasy-ui] .arena-page .topbar .main-nav a{font-size:.65rem;min-height:42px;padding:.3rem .15rem}[data-fantasy-ui] .mobile-nav-icon{margin:0}.fantasy-account{gap:.3rem}.fantasy-mana{padding:.2rem}}
-@media(max-width:540px){.topbar:has(.fantasy-account){row-gap:.3rem}.fantasy-account{flex:1 1 100%;justify-content:flex-end}[data-fantasy-ui] #tournament-home>.hero{background-image:linear-gradient(90deg,#100b21b8,#100b2155),url('/static/fantasy/arena-mobile.webp')}[data-fantasy-ui] #tournament-home .hero-copy{max-width:100%}}
+@media(max-width:540px){[data-fantasy-ui] #tournament-home>.hero{background-image:linear-gradient(90deg,#100b21b8,#100b2155),url('/static/fantasy/arena-mobile.webp')}[data-fantasy-ui] #tournament-home .hero-copy{max-width:100%}}
 
-/* The shared account cluster remains reachable even with no authenticated player. */
-@media(max-width:650px){.topbar:has(.fantasy-account){min-height:64px}.fantasy-account{min-height:32px}}
+@media(max-width:650px){
+  :is(.arena-page .topbar,.life-site-header):has(.fantasy-account){flex-wrap:nowrap;column-gap:.4rem}
+  [data-fantasy-ui] :is(.topbar,.life-site-header) .brand{width:clamp(96px,29vw,125px)}
+  .arena-page .topbar .session-area{flex:1 1 0;justify-content:flex-end}
+  .arena-page .topbar .session-area select{flex:1 1 auto;padding-inline:.35rem}
+  .fantasy-account{flex:none;min-height:32px}
+  .fantasy-account:not(:has(.fantasy-mana:not([hidden]))){display:none}
+  .fantasy-mana{font-size:.75rem;white-space:nowrap}
+  .fantasy-mana::before{flex:none}
+}
 [data-fantasy-ui] .life-page:not(:has(#life.life-playing)) .life-side{background:linear-gradient(145deg,#322045,#1a1328);border-color:#9e805b}
 [data-fantasy-ui] .life-page:not(:has(#life.life-playing)) .life-side:nth-child(2n){background:linear-gradient(145deg,#234052,#151d2b);border-color:#71a9ad}
 [data-fantasy-ui] .life-page #life-setup fieldset{border-color:#8b719d}
