@@ -480,6 +480,12 @@ def player_statistics(conn, player_id):
             mission['defeated_opponents'] = [
                 opponent_profile(players_by_id[pid]) for pid in mission.pop('defeated_ids')
             ]
+        if 'played_opponent_ids' in mission:
+            played_ids = set(mission.pop('played_opponent_ids'))
+            mission['available_opponents'] = [] if mission['completed'] else sorted(
+                (row['name'] for row in active if row['id'] != player_id and row['id'] not in played_ids),
+                key=str.casefold,
+            )
     return {
         'player': {**player, 'rank': rank, 'mana_fragments': fragments.balance(player_id)},
         'weekly_missions': missions,

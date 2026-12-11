@@ -684,6 +684,8 @@ footer{border-color:var(--line);color:var(--muted)}.brand-mini,footer a{color:va
 .weekly-mission {display:flex;align-items:flex-start;gap:.65rem;padding:.75rem 0;border-top:1px solid var(--line)}
 .weekly-mission-content {flex:1;min-width:0}
 .weekly-mission-content small {display:block;color:var(--muted);margin:.15rem 0 .4rem}
+.weekly-mission-content .weekly-mission-opponents {margin:.5rem 0 0;overflow-wrap:anywhere}
+.weekly-mission-opponents strong,.weekly-mission-opponents span {display:block}
 .weekly-trophy.platinum {filter:grayscale(1) sepia(1) saturate(3.5) hue-rotate(225deg) brightness(1.15) drop-shadow(0 0 4px #be86ff)}
 .weekly-trophy.silver {filter:grayscale(1) brightness(1.25)}
 .weekly-trophy.bronze {filter:grayscale(1) sepia(1) saturate(2.4) hue-rotate(339deg) brightness(.78)}
@@ -1287,5 +1289,8 @@ button.live-bet-choice:hover:enabled { border-color: var(--live-bet-coral); back
 .achievement-card[data-earned=true] .achievement-status{color:var(--amber-bright)}
 .achievement-progress{margin:.4rem 0 .55rem;padding:0;list-style:none;color:var(--muted);font-size:.77rem}
 .achievement-progress li+li{margin-top:.15rem}
-.achievement-art{align-self:start;display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:.45rem;background:radial-gradient(ellipse,#61417d,#21152f 75%) padding-box;overflow:hidden}
+.achievement-art{position:relative;align-self:start;display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:.45rem;background:radial-gradient(ellipse,#61417d,#21152f 75%) padding-box;overflow:hidden}
+.achievement-art [data-layer^="hair-"]{transform:translateY(30%)}
+.achievement-art [data-layer^="robe-"]{transform:translateY(-26%)}
+.achievement-art [data-layer^="eyes-"]{transform:translateY(24%) scale(3.5);transform-origin:50% 26%}
 .achievement-card[data-earned=false] .achievement-art{opacity:.68}

@@ -148,6 +148,8 @@ class WeeklyMissions:
         for mission in missions:
             if mission['key'] == 'win_5':
                 mission['defeated_ids'] = list(progress.defeated)[:mission['target']]
+            if mission['key'] in ('opponents', 'opponents_3'):
+                mission['played_opponent_ids'] = sorted(progress.opponents)
         if week >= EXPANDED_POOL_START:
             completed = sum(m['completed'] for m in missions)
             missions.append({

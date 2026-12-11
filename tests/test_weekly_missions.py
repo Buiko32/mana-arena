@@ -97,3 +97,41 @@ def test_platinum_starts_with_expanded_pool_and_rewards_once():
     assert bonus['completed']
     assert tracker.balance(player) == 70
     assert not tracker.current(player, now=now + timedelta(days=7))[-1]['completed']
+
+
+def test_opponent_mission_lists_only_active_players_not_yet_faced(tmp_path, monkeypatch):
+    now = datetime(2026, 12, 8, 12, tzinfo=timezone.utc)
+    week = week_start(now)
+    player_id = next(f'p{pid}' for pid in range(1000)
+                     if any(m.key == 'opponents' for m in assigned_missions(f'p{pid}', week)))
+    db = Database(tmp_path)
+    db.initialize()
+    current = WeeklyMissions.current
+    monkeypatch.setattr(WeeklyMissions, 'current', lambda self, pid: current(self, pid, now=now))
+    with db.transaction() as conn:
+        conn.executemany("""
+            INSERT INTO players (id, name, active, created_at) VALUES (?, ?, ?, '2026-12-01 00:00:00')
+        """, [(player_id, 'Profilo', 1), ('a', 'Alba', 1), ('b', 'Bruno', 1),
+              ('c', 'Carla', 1), ('d', 'Dario', 1), ('e', 'Elena', 0)])
+
+        def finish(number, opponent, day=8):
+            conn.execute("""
+                INSERT INTO result_proposals (id, proposer_id, opponent_id, winner_id, status, created_at)
+                VALUES (?, ?, ?, ?, 'confirmed', ?)
+            """, (str(number), player_id, opponent, opponent, f'2026-12-{day:02d} 11:{number:02d}:00'))
+
+        def mission():
+            return next(m for m in player_statistics(conn, player_id)['weekly_missions']
+                        if m['key'] == 'opponents')
+
+        finish(0, 'b', day=6)
+        finish(1, 'a')
+        finish(2, 'a')
+        partial = mission()
+        assert partial['progress'] == 1
+        assert partial['available_opponents'] == ['Bruno', 'Carla', 'Dario']
+        for number, opponent in enumerate(('b', 'c', 'd'), 3):
+            finish(number, opponent)
+        complete = mission()
+        assert complete['completed']
+        assert complete['available_opponents'] == []
