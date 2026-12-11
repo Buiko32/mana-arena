@@ -2,7 +2,9 @@ from datetime import datetime, timedelta, timezone
 
 from app.db import Database
 from app.service import elo_changes, elo_snapshot, global_elo_from_db, player_statistics
-from app.weekly_missions import CATALOG, ORIGINAL_CATALOG, WeeklyMissions, assigned_missions, week_start
+from app.weekly_missions import (
+    CATALOG, HIGH_LIFE_POOL_START, ORIGINAL_CATALOG, WeeklyMissions, assigned_missions, week_start,
+)
 
 
 def test_assignments_are_personal_stable_and_pay_at_most_sixty():
@@ -135,3 +137,19 @@ def test_opponent_mission_lists_only_active_players_not_yet_faced(tmp_path, monk
         complete = mission()
         assert complete['completed']
         assert complete['available_opponents'] == []
+
+
+def test_high_life_mission_threshold_is_stable_and_uses_all_three_values():
+    week = HIGH_LIFE_POOL_START
+    thresholds = set()
+    for pid in map(str, range(100)):
+        missions = assigned_missions(pid, week)
+        assert missions == assigned_missions(pid, week)
+        assert sum(m.reward for m in missions) == 60
+        assert all(m.key != 'win_high_life' for m in assigned_missions(pid, week - timedelta(days=7)))
+        for mission in missions:
+            if mission.key == 'win_high_life':
+                assert mission.reward == 15
+                assert f'almeno {mission.minimum_life} punti vita' in mission.description
+                thresholds.add(mission.minimum_life)
+    assert thresholds == {17, 18, 19}

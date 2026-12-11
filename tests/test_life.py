@@ -90,6 +90,64 @@ def test_life_team_registers_immediately(app_factory):
         assert player.get('/api/player/team-results').json()==[]
 
 
+def test_life_win_at_weekly_threshold_awards_fifteen_fragments_once(app_factory, monkeypatch):
+    from datetime import datetime
+    from uuid import uuid4
+
+    from app.weekly_missions import HIGH_LIFE_POOL_START, WeeklyMissions, assigned_missions
+
+    week = HIGH_LIFE_POOL_START
+    day = week.isoformat()
+    now = datetime.fromisoformat(day + 'T13:00:00+00:00')
+    player_id, mission = next(
+        (pid, mission) for pid in map(str, range(100))
+        for mission in assigned_missions(pid, week) if mission.key == 'win_high_life'
+    )
+    threshold = mission.minimum_life
+    current = WeeklyMissions.current
+    monkeypatch.setattr(WeeklyMissions, 'current', lambda self, pid: current(self, pid, now=now))
+    app = app_factory()
+    people = [(player_id, 'Anna'), ('opponent', 'Luca')]
+    with TestClient(app) as client:
+        with app.state.db.transaction() as conn:
+            conn.executemany("INSERT INTO players (id, name, created_at) VALUES (?, ?, '2026-12-01 00:00:00')", people)
+            conn.execute("""
+                INSERT INTO result_proposals (id, proposer_id, opponent_id, winner_id, status, created_at)
+                VALUES ('manual', ?, 'opponent', ?, 'confirmed', ?)
+            """, (player_id, player_id, f'{day} 10:00:00'))
+        csrf = client.post('/api/player/login', json={'player_id': 'opponent'}).json()['csrf_token']
+        headers = {'X-Player-CSRF': csrf}
+
+        def progress():
+            stats = client.get(f'/api/public/players/{player_id}/statistics').json()
+            return next(m for m in stats['weekly_missions'] if m['key'] == 'win_high_life')
+
+        assert not progress()['completed']
+        for hour, final_life in ((11, threshold - 1), (12, threshold)):
+            body = {
+                'format': 'duel', 'session_id': str(uuid4()), 'starting_life': 20,
+                'started_at': f'{day}T{hour}:00:00Z', 'ended_at': f'{day}T{hour}:02:00Z',
+                'players': [
+                    {'name': name, 'members': [{'id': pid, 'name': name}],
+                     'initial_life': 20, 'final_life': life}
+                    for (pid, name), life in zip(people, (final_life, 0))
+                ],
+                'changes': [
+                    {'at': f'{day}T{hour}:01:00Z', 'player': 'Anna', 'delta': final_life - 20, 'life': final_life},
+                    {'at': f'{day}T{hour}:01:30Z', 'player': 'Luca', 'delta': -20, 'life': 0},
+                ],
+                'winner': 'Anna', 'result_target': {'kind': 'friendly', 'proposer_id': 'opponent'},
+            }
+            response = client.post('/api/life/games', json=body, headers=headers).json()
+            assert response['result_status'] == 'confirmed'
+            assert progress()['completed'] == (final_life == threshold)
+        winner = next(row for row in response['elo_changes'] if row['id'] == player_id)
+        assert winner['mission_fragments_delta'] == 15
+        retry = client.post('/api/life/games', json=body, headers=headers).json()
+        assert retry['result_id'] == response['result_id']
+        assert 'elo_changes' not in retry
+
+
 def test_life_unavailable_tournament_keeps_archive(app_factory):
     from test_api import admin_headers, tournament_with_players
     app=app_factory()

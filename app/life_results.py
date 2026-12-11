@@ -62,6 +62,7 @@ def submit_result(db, game, cookie, csrf):
         if target.proposer_id not in ids:
             return unavailable()
         winner_index = next(i for i, side in enumerate(game.players) if side.name == game.winner)
+        winner_life = dict.fromkeys(sides[winner_index], game.players[winner_index].final_life)
         if target.kind == 'tournament':
             if game.format != 'duel' or not target.tournament_id or not target.match_id:
                 return unavailable()
@@ -84,12 +85,12 @@ def submit_result(db, game, cookie, csrf):
             by_name = {side.name: side.members[0].id for side in game.players}
             placements = [by_name[name] for name in game.placements]
             conn.execute('INSERT INTO ffa_results VALUES (?,?,?)', (rid, json.dumps(placements), played_at))
-            Database.audit(conn, None, 'ffa_friendly_result_recorded', {'match_id': rid})
+            Database.audit(conn, None, 'ffa_friendly_result_recorded', {'match_id': rid, 'winner_life': winner_life})
             kind = 'ffa'
         elif game.format == 'team':
             conn.execute("INSERT INTO team_results(id,proposer_id,winning_team,created_at,status) VALUES(?,?,?,?,'confirmed')",(rid,target.proposer_id,'a' if winner_index==first else 'b',played_at))
             conn.executemany('INSERT INTO team_result_players(result_id,player_id,team) VALUES(?,?,?)',[(rid,pid,'a' if index==first else 'b') for index,side in enumerate(sides) for pid in side])
-            Database.audit(conn, None, 'team_friendly_result_recorded', {'match_id': rid})
+            Database.audit(conn, None, 'team_friendly_result_recorded', {'match_id': rid, 'winner_life': winner_life})
             kind='team'
         else:
             opponent = sides[1-first][0]
@@ -100,9 +101,9 @@ def submit_result(db, game, cookie, csrf):
                          (rid,target.proposer_id,opponent,tid,mid,winner,played_at))
             if tid:
                 conn.execute("UPDATE result_proposals SET status='invalidated' WHERE tournament_id=? AND match_id=? AND status='pending'", (tid, mid))
-                record_tournament_winner(conn, tournament, matches, match, winner)
+                record_tournament_winner(conn, tournament, matches, match, winner, winner_life=winner_life)
             else:
-                Database.audit(conn, None, 'friendly_result_recorded', {'match_id': rid})
+                Database.audit(conn, None, 'friendly_result_recorded', {'match_id': rid, 'winner_life': winner_life})
             kind='single'
         conn.execute('INSERT INTO life_result_links VALUES (?,?,?)',(str(game.session_id),kind,rid))
         if kind == 'single':

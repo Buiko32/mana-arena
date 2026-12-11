@@ -168,10 +168,12 @@ def _elo_inputs(conn):
     ''')]
     # Replay by match date. Audit sequence breaks ties when records share a second.
     events = {}
+    winner_life_by_match = {}
     for row in conn.execute("SELECT id,detail_json,created_at FROM audit WHERE action IN ('match_result_recorded','friendly_result_recorded','team_friendly_result_recorded','ffa_friendly_result_recorded') ORDER BY id"):
         detail = json.loads(row['detail_json'])
         if detail.get('match_id'):
             events[detail['match_id']] = (row['created_at'], row['id'])
+            winner_life_by_match[detail['match_id']] = detail.get('winner_life', {})
     matches = []
     for row in conn.execute("""
         WITH proposals AS (
@@ -202,7 +204,11 @@ def _elo_inputs(conn):
         key = (row['created_at'], event[1] if event else 0, row['id'])
         matches.append((key, {'placements': json.loads(row['placements'])}))
     matches.sort(key=lambda item: item[0])
-    return players, [{**match, 'elo_date': key[0], 'elo_audit_id': key[1], 'elo_match_id': key[2]} for key, match in matches]
+    return players, [
+        {**match, 'elo_date': key[0], 'elo_audit_id': key[1], 'elo_match_id': key[2],
+         'winner_life': winner_life_by_match.get(key[2], {})}
+        for key, match in matches
+    ]
 
 
 def _displayed_elo_delta(rating, change):
@@ -267,6 +273,7 @@ class ManaFragments:
                     won=won, first=first, last=last, tournament=match.get('tournament_match', False),
                     team=bool(match.get('team_a')),
                     podium=len(placements) >= 4 and player_id in placements[:3],
+                    winner_life=match.get('winner_life', {}).get(player_id),
                 )
             earned = placement_rewards.get(player_id, self.PARTICIPATION_REWARD)
             if won:
