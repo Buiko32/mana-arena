@@ -92,7 +92,7 @@ def _advance_completed_round(conn, tournament, entrants, matches):
     _advance_completed_round(conn, tournament, entrants, matches)
 
 
-def record_tournament_winner(conn, tournament, matches, match, winner):
+def record_tournament_winner(conn, tournament, matches, match, winner, *, winner_life=None):
     tid = tournament['id']
     cfg = tournament['frozen_config'] or tournament['config']
     p1_won = winner == match['p1']
@@ -107,7 +107,10 @@ def record_tournament_winner(conn, tournament, matches, match, winner):
     matches[matches.index(match)] = finalized
     _persist_match_rows(conn, tid, matches)
     _bump(conn, tid)
-    Database.audit(conn, tid, 'match_result_recorded', {
+    audit_detail = {
         'match_id': match['id'], 'round': match['round'], 'result': finalized['result'],
-    })
+    }
+    if winner_life is not None:
+        audit_detail['winner_life'] = winner_life
+    Database.audit(conn, tid, 'match_result_recorded', audit_detail)
     _advance_completed_round(conn, tournament, Database.get_entrants(conn, tid), matches)

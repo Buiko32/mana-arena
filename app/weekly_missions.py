@@ -1,5 +1,5 @@
 """Personal weekly missions replayed from finalized results."""
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 from hashlib import sha256
@@ -11,6 +11,7 @@ WEEKLY_LIMIT = 60
 # Earlier results remain outside the mission economy.
 START_DATE = date(2026, 11, 26)
 EXPANDED_POOL_START = date(2026, 12, 7)
+HIGH_LIFE_POOL_START = date(2026, 12, 14)
 PLATINUM_REWARD = 10
 
 
@@ -21,6 +22,7 @@ class Mission:
     description: str
     reward: int
     target: int = 1
+    minimum_life: int | None = None
 
 
 ORIGINAL_CATALOG = (
@@ -42,11 +44,15 @@ CATALOG = ORIGINAL_CATALOG + (
     Mission('win_5_matches', 'Bingo!', 'Vinci 5 partite.', 15, 5),
     Mission('opponents_3', 'Giro di boa', 'Gioca contro 3 avversari diversi.', 10, 3),
 )
+HIGH_LIFE_MISSION = Mission(
+    'win_high_life', 'È tutto qui quello che sai fare?',
+    'Vinci una partita registrata dal Segnavita con almeno {life} punti vita rimanenti.', 15,
+)
+HIGH_LIFE_CATALOG = CATALOG + (HIGH_LIFE_MISSION,)
 
 
-@lru_cache(maxsize=2)
-def mission_sets(expanded=False):
-    catalog = CATALOG if expanded else ORIGINAL_CATALOG
+@lru_cache(maxsize=3)
+def mission_sets(catalog):
     max_size = min(len(catalog), WEEKLY_LIMIT // min(m.reward for m in catalog))
     return tuple(group for size in range(1, max_size + 1)
                  for group in combinations(catalog, size)
@@ -70,12 +76,22 @@ def week_start(value):
 def assigned_missions(player_id, week):
     # Alternating pools ensure even a repeated random draw changes on Monday.
     parity = (week.toordinal() // 7) % 2
-    groups = mission_sets(week >= EXPANDED_POOL_START)[parity::2]
+    catalog = HIGH_LIFE_CATALOG if week >= HIGH_LIFE_POOL_START else (
+        CATALOG if week >= EXPANDED_POOL_START else ORIGINAL_CATALOG
+    )
+    groups = mission_sets(catalog)[parity::2]
     digest = sha256(f'weekly-missions:{player_id}:{week.isoformat()}'.encode()).digest()
     index = int.from_bytes(digest, 'big') % len(groups)
-    if week == EXPANDED_POOL_START and groups[index] == assigned_missions(player_id, week - timedelta(days=7)):
+    if week in (EXPANDED_POOL_START, HIGH_LIFE_POOL_START) and groups[index] == assigned_missions(player_id, week - timedelta(days=7)):
         index = (index + 1) % len(groups)
-    return groups[index]
+    group = groups[index]
+    if HIGH_LIFE_MISSION not in group:
+        return group
+    # A separate draw keeps the threshold stable across requests and result replays.
+    life_draw = sha256(f'weekly-missions:minimum-life:{player_id}:{week.isoformat()}'.encode()).digest()
+    life = 17 + int.from_bytes(life_draw, 'big') % 3
+    return tuple(replace(m, minimum_life=life, description=m.description.format(life=life))
+                 if m == HIGH_LIFE_MISSION else m for m in group)
 
 
 @dataclass
@@ -107,7 +123,7 @@ class WeeklyMissions:
         self.balances = {}
 
     def record(self, timestamp, player_id, opponents, *, won=False, first=None, last=None,
-               tournament=False, team=False, podium=False):
+               tournament=False, team=False, podium=False, winner_life=None):
         day = local_date(datetime.fromisoformat(timestamp))
         if day < START_DATE:
             return
@@ -125,6 +141,11 @@ class WeeklyMissions:
                       'last': last != player_id and last in opponents, 'tournament': tournament,
                       'team': team and won, 'podium': podium}
         progress.milestones.update(key for key, achieved in milestones.items() if achieved)
+        if won and winner_life is not None and any(
+            mission.minimum_life is not None and winner_life >= mission.minimum_life
+            for mission in missions
+        ):
+            progress.milestones.add('win_high_life')
         reward = sum(m.reward for m in incomplete if progress.value(m.key) >= m.target)
         if week >= EXPANDED_POOL_START and incomplete and all(
             progress.value(m.key) >= m.target for m in incomplete
