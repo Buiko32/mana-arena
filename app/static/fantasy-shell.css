@@ -173,12 +173,25 @@
 .arena-hero-frame[data-frame=grove] {--portrait-frame-image:url('/static/fantasy/frame-grove.webp')}
 .arena-hero-frame[data-frame=void] {--portrait-frame-image:url('/static/fantasy/frame-void.webp')}
 
-/* Keep the LIVE artwork and caption flush with the frame. */
+/* Start the card fill under the opaque trim of each border-image. */
 #live .arena-hero.arena-hero-frame {
   --live-frame-width:var(--portrait-frame-width,clamp(12px,3vw,26px));
   --live-frame-clearance:calc(var(--live-frame-width) * .75);
+  --live-frame-top:calc(var(--live-frame-width) * .46);
+  --live-frame-side:calc(var(--live-frame-width) * .47);
+  --live-frame-bottom:calc(var(--live-frame-width) * .61);
   border:0;
+  padding:var(--live-frame-top) var(--live-frame-side) var(--live-frame-bottom);
+  background-clip:content-box;
+  box-shadow:none;
   isolation:isolate;
+}
+#live .arena-hero-frame[data-frame=none] {
+  --live-frame-side:calc(var(--live-frame-width) * .25);
+  --live-frame-bottom:calc(var(--live-frame-width) * .43);
+}
+#live .arena-hero-frame[data-frame=frost] {
+  --live-frame-side:calc(var(--live-frame-width) * .53);
 }
 #live .arena-hero.arena-hero-frame::after {
   content:"";
@@ -190,8 +203,8 @@
   border-image:var(--portrait-frame-image, url('/static/fantasy/frame.webp')) var(--portrait-frame-slice, 23%) stretch;
 }
 #live .arena-hero.arena-hero-frame > .arena-hero-caption {
-  padding-inline:max(.35rem,var(--live-frame-clearance));
-  padding-block-end:max(.35rem,var(--live-frame-clearance));
+  padding-inline:max(.35rem,calc(var(--live-frame-clearance) - var(--live-frame-side)));
+  padding-block-end:max(.35rem,calc(var(--live-frame-clearance) - var(--live-frame-bottom)));
 }
 #live .arena-overview .arena-hero-frame {
   display:flex;
@@ -202,7 +215,7 @@
 }
 #live .arena-compact-battle .arena-hero-frame > .arena-hero-caption {
   padding-block:.35rem;
-  padding-block-start:max(.35rem,var(--live-frame-clearance));
+  padding-block-start:max(.35rem,calc(var(--live-frame-clearance) - var(--live-frame-top)));
 }
 
 .summoner-frame-swatch {
