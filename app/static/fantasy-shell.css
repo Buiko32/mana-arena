@@ -172,6 +172,39 @@
 .arena-hero-frame[data-frame=frost] {--portrait-frame-image:url('/static/fantasy/frame-frost.webp')}
 .arena-hero-frame[data-frame=grove] {--portrait-frame-image:url('/static/fantasy/frame-grove.webp')}
 .arena-hero-frame[data-frame=void] {--portrait-frame-image:url('/static/fantasy/frame-void.webp')}
+
+/* Keep the LIVE artwork and caption flush with the frame. */
+#live .arena-hero.arena-hero-frame {
+  --live-frame-width:var(--portrait-frame-width,clamp(12px,3vw,26px));
+  --live-frame-clearance:calc(var(--live-frame-width) * .75);
+  border:0;
+  isolation:isolate;
+}
+#live .arena-hero.arena-hero-frame::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:5;
+  pointer-events:none;
+  border:var(--live-frame-width) solid transparent;
+  border-image:var(--portrait-frame-image, url('/static/fantasy/frame.webp')) var(--portrait-frame-slice, 23%) stretch;
+}
+#live .arena-hero.arena-hero-frame > .arena-hero-caption {
+  padding-inline:max(.35rem,var(--live-frame-clearance));
+  padding-block-end:max(.35rem,var(--live-frame-clearance));
+}
+#live .arena-overview .arena-hero-frame {
+  display:flex;
+  flex-direction:column;
+}
+#live :is(.arena-overview,.arena-group-members) .arena-hero-frame > .arena-hero-caption {
+  flex:1;
+}
+#live .arena-compact-battle .arena-hero-frame > .arena-hero-caption {
+  padding-block:.35rem;
+  padding-block-start:max(.35rem,var(--live-frame-clearance));
+}
+
 .summoner-frame-swatch {
   --portrait-frame-width:12px;
   display:block;width:min(100%,72px);aspect-ratio:1;
