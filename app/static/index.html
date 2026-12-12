@@ -10,6 +10,11 @@
   <title>Mana Arena — Tornei Magic</title>
   <link rel="icon" type="image/svg+xml" href="/static/mana-arena-mark.svg">
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/profile-overview.css">
+  <link rel="stylesheet" href="/static/live-scoreboard.css">
+  <link rel="stylesheet" href="/static/live-bets.css">
+  <link rel="stylesheet" href="/static/ranking-history.css">
+  <link rel="stylesheet" href="/static/achievements.css">
   <link rel="stylesheet" href="/static/taste/motion.css">
   <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
   <script type="module" src="/static/taste/motion.js"></script>
@@ -18,6 +23,9 @@
   <script src="/static/history.js" defer></script>
   <link rel="stylesheet" href="/static/live-arena.css">
   <script src="/static/live-arena.js" defer></script>
+  <script src="/static/live-scoreboard.js" defer></script>
+  <script src="/static/live-bet-model.js" defer></script>
+  <script src="/static/live-bet-dialog.js" defer></script>
   <script src="/static/live.js" defer></script>
   <link rel="stylesheet" href="/static/store-demo.css">
   <script src="/static/admin-friendlies.js" defer></script>
@@ -26,6 +34,8 @@
   <script src="/static/player-avatar.js" defer></script>
   <script src="/static/elo-history.js" defer></script>
   <script src="/static/result-celebration.js" defer></script>
+  <script src="/static/tournament-graphs.js" defer></script>
+  <script src="/static/admin-dialogs.js" defer></script>
   <script src="/static/app.js" defer></script>
   <script src="/static/player-results.js" defer></script>
   <link rel="stylesheet" href="/static/fantasy-shell.css">
@@ -170,7 +180,7 @@
       </div>
     </section>
   </main>
-  <footer><span class="brand-mini">✦ MANA ARENA</span><span class="app-version">Versione 0.01.85</span><a href="#admin-view" data-view-link="admin">Area organizzatore</a></footer>
+  <footer><span class="brand-mini">✦ MANA ARENA</span><span class="app-version">Versione 2.0.0</span><a href="#admin-view" data-view-link="admin">Area organizzatore</a></footer>
   <dialog id="identity-welcome" class="identity-welcome" aria-labelledby="identity-welcome-title" aria-describedby="identity-welcome-description">
     <p class="identity-welcome-kicker">MANA ARENA</p>
     <h2 id="identity-welcome-title">Chi sta giocando?</h2>

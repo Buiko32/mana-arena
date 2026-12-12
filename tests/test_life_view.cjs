@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const source=fs.readFileSync('app/static/life.js','utf8').replace('  window.openLifeCounter =','  globalThis.viewTest={avatar,change,end,get:()=>game,set:x=>game=x};\n  window.openLifeCounter =');
+const source=require('./helpers/life-source.js').replace('  window.openLifeCounter =','  globalThis.viewTest={avatar,change,end,get:()=>game,set:x=>game=x};\n  window.openLifeCounter =');
 const nodes=new Map(),store=new Map();const mk=()=>({textContent:'',classList:{add(){},remove(){}},setAttribute(){},disabled:false});
 const root={addEventListener(){},classList:{add(){},remove(){}},querySelector:s=>{if(!nodes.has(s))nodes.set(s,mk());return nodes.get(s)},querySelectorAll:()=>[]};
 const ctx={document:{querySelector:()=>root,addEventListener(){},visibilityState:'hidden'},window:{addEventListener(){}},location:{hash:'#life',pathname:'/'},navigator:{onLine:false},localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},setTimeout:()=>1,clearTimeout(){},crypto:{},fetch:()=>{throw Error('offline')},console};
