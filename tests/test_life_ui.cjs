@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const source=fs.readFileSync('app/static/life.js','utf8').replace('  window.openLifeCounter =','  globalThis.testLife={roll,change,get:()=>game,set:x=>game=x};\n  window.openLifeCounter =');
+const source=require('./helpers/life-source.js').replace('  window.openLifeCounter =','  globalThis.testLife={roll,change,get:()=>game,set:x=>game=x};\n  window.openLifeCounter =');
 const nodes=new Map(),root={addEventListener(){},querySelector:s=>{if(!nodes.has(s))nodes.set(s,{textContent:'',classList:{add(){},remove(){}}});return nodes.get(s)},querySelectorAll:()=>[]},storage=new Map();
 const c={document:{querySelector:()=>root,addEventListener(){}},window:{addEventListener(){}},localStorage:{setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)},crypto:{getRandomValues:a=>{a[0]=c.next--;return a}},performance:{now:()=>0},requestAnimationFrame:()=>{},setTimeout:()=>1,clearTimeout:()=>{}};
 vm.runInNewContext(source,c);const t=c.testLife;t.set({sides:[{name:'A',life:20},{name:'B',life:20},{name:'C',life:20}],changes:[],rolls:{eligible:[0,1,2],values:{},done:false}});

@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const source=fs.readFileSync('app/static/life.js','utf8').replace(
+const source=require('./helpers/life-source.js').replace(
   '  window.openLifeCounter =', '  window.testSupport={supportEvents,celebrateSupport,start(sides,format){game={session_id:"match",format,sides};pollSupport();}};\n  window.openLifeCounter =');
 function setup(reduced=false, responses=[]){
   const node=()=>({children:[],style:{setProperty(){}},setAttribute(){},append(...children){this.children.push(...children)},remove(){this.removed=true},

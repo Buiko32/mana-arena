@@ -19,15 +19,13 @@
       `<option value="${esc(player.id)}"${alreadyAtTable(player) ? ' disabled' : ''}>${esc(player.name)}</option>`).join('')
       + '<option value="_guest">Aggiungi ospite</option>';
   }
-  const key='mana-life-draft-v1', outboxKey='mana-life-outbox-v1', rosterKey='mana-life-roster-v1';
+  const rosterKey = 'mana-life-roster-v1';
   let draining=null, storageProblem='', setupGeneration=0, sessionPlayer=null, cachedMatches=[], queueMessage='';
   function reportStorage(message){storageProblem=message;const el=root.querySelector('.life-error');if(el)el.textContent=message;}
-  function write(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch(_){reportStorage('Memoria locale non disponibile o piena: libera spazio e riprova. Non chiudere questa pagina.');return false;}}
-  function read(key,fallback){try{const raw=localStorage.getItem(key);return raw===null?fallback:JSON.parse(raw);}catch(_){reportStorage('Impossibile leggere la memoria locale. Non chiudere questa pagina.');return fallback;}}
-  function persist(){return write(key,game);}
-  function restore(){return read(key,null);}
-  function outbox(){try{const raw=localStorage.getItem(outboxKey),value=raw===null?[]:JSON.parse(raw);if(!Array.isArray(value))throw Error();return value;}catch(_){reportStorage('Coda locale illeggibile: non chiudere questa pagina.');return null;}}
-  function enqueue(payload){const items=outbox();if(!items)return false;const existing=items.find(item=>item.session_id===payload.session_id);if(existing){if(JSON.stringify(existing)===JSON.stringify(payload))return true;reportStorage('La partita è già presente con dati diversi: impossibile sovrascriverla.');return false;}return write(outboxKey,[...items,payload]);}
+  const storage = window.createLifeStorage(reportStorage);
+  const {read, write, restore, outbox, enqueue} = storage;
+  const persist = () => storage.save(game);
+
   function refreshQueueStatus() {
     const status = root.querySelector('[data-queue-status]');
     if (!status) return;
@@ -96,8 +94,7 @@
           continue;
         }
         queueMessage = messages[outcome.result_status] || 'Partita sincronizzata.';
-        const current = outbox();
-        if (!current || !write(outboxKey, current.filter(x => x.session_id !== next.session_id))) return;
+        if (!storage.acknowledge(next.session_id)) return;
         if (outcome.elo_changes?.length) {
           pendingEloResults.push(outcome.elo_changes);
           showPendingEloResults();
@@ -510,57 +507,7 @@
     };
     renderSides();
   }
-  let screenLock = null;
-  let requestingLock = false;
-
-  function updateLockStatus(message) {
-    const status = root.querySelector('[data-screen-status]');
-    if (status) status.textContent = message;
-  }
-
-  function tableVisible() {
-    return (location.hash === '#life' || location.pathname === '/segnavita') && document.visibilityState === 'visible'
-      && Boolean(root.querySelector('.life-table'));
-  }
-
-  async function syncScreenLock() {
-    if (!tableVisible()) {
-      const previous = screenLock;
-      screenLock = null;
-      if (previous) await previous.release().catch(() => {});
-      return;
-    }
-    if (requestingLock || (screenLock && !screenLock.released)) return;
-    if (!navigator.wakeLock) {
-      updateLockStatus(window.isSecureContext ? 'Schermo sempre acceso non disponibile in questo browser.'
-        : 'Per tenere acceso lo schermo, apri Mana Arena in HTTPS.');
-      return;
-    }
-    requestingLock = true;
-    try {
-      const lock = await navigator.wakeLock.request('screen');
-      if (!tableVisible()) {
-        await lock.release();
-        return;
-      }
-      screenLock = lock;
-      updateLockStatus('Schermo sempre acceso');
-      lock.addEventListener('release', () => {
-        if (screenLock !== lock) return;
-        screenLock = null;
-        updateLockStatus('Schermo sempre acceso sospeso dal dispositivo.');
-      });
-    } catch {
-      updateLockStatus('Il dispositivo può spegnere lo schermo per inattività.');
-    } finally {
-      requestingLock = false;
-    }
-  }
-
-  document.addEventListener('visibilitychange', syncScreenLock);
-  window.addEventListener('hashchange', syncScreenLock);
-  window.addEventListener('pageshow', syncScreenLock);
-
+  const {syncScreenLock, tableVisible} = window.createLifeScreen(root);
   const tapFeedback = new Map();
   function readRememberedPlayer() {
     try { return localStorage.getItem('mana-arena-player-id'); }
@@ -574,7 +521,7 @@
     return seats;
   }
 
-  let liveTimer, liveRequest;
+  const publisher = window.createLifePublisher(() => game);
   let supportTimer, supportState;
   function stopSupport(){
     clearTimeout(supportTimer);
@@ -673,43 +620,10 @@
     }
     supportTimer=setTimeout(tick,0);
   }
-  const pendingLive = new Map();
-  function flushLive() {
-    if (liveRequest || !pendingLive.size || navigator.onLine === false) return;
-    const [id, snapshot] = pendingLive.entries().next().value;
-    pendingLive.delete(id);
-    const headers = {'X-Mana-Live':'1'};
-    if (snapshot && snapshot !== 'cancel') headers['Content-Type'] = 'application/json';
-    liveRequest = fetch('/api/life/live/' + encodeURIComponent(id) + (snapshot === 'cancel' ? '?cancel=true' : ''), {
-      method: snapshot && snapshot !== 'cancel' ? 'PUT' : 'DELETE', headers,
-      body: snapshot && snapshot !== 'cancel' ? JSON.stringify(snapshot) : undefined,
-      signal: globalThis.AbortSignal?.timeout?.(7000)
-    }).catch(() => {}).finally(() => {
-      liveRequest = null;
-      flushLive();
-    });
-  }
-  function queueLive(active, cancel = false) {
-    pendingLive.set(game.session_id, active ? {
-      format: game.format, kind: game.kind, tournament_id: game.match?.tournament?.id, match_id: game.match?.id,
-      sides: game.sides.map(({initial, life, members}) => ({
-        initial, life, members: members.map(({id, name}) => ({id, name}))
-      }))
-    } : cancel ? 'cancel' : null);
-    flushLive();
-  }
-  function scheduleLive(delay) {
-    clearTimeout(liveTimer);
-    liveTimer = setTimeout(() => {
-      queueLive(true);
-      scheduleLive(15000);
-    }, delay);
-  }
-
   const rankedTable = () => game.format === 'ffa' && game.sides.length >= 3 && game.sides.length <= 5;
 
   function drawGame(editSeats = false, picked = null) {
-    scheduleLive(0);
+    publisher.schedule(0);
     const seats = mobileSeats(game.sides, game.proposer || readRememberedPlayer());
     const topCount = game.sides.length === 2 ? 1 : 2;
     const hasBottomSeat = [3, 5].includes(game.sides.length);
@@ -760,7 +674,7 @@
     const el=root.querySelector(`[data-feedback="${i}"]`);if(el){el.textContent=total>0?'+'+total:String(total);el.classList.add('is-visible');}
     const timer=setTimeout(()=>{tapFeedback.delete(i);const current=root.querySelector(`[data-feedback="${i}"]`);if(current)current.classList.remove('is-visible');},1100);tapFeedback.set(i,{total,timer});
   }
-  function change(i,delta,undo=false){ if(game.changes.length>=5000){root.querySelector('.life-error').textContent='Limite di 5000 variazioni raggiunto.';return;} const side=game.sides[i];side.life+=delta;game.changes.push({at:stamp(),player:side.name,delta,life:side.life,...(undo?{undo:true}:{})});root.querySelector(`[data-life="${i}"]`).textContent=side.life;showTapFeedback(i,delta);persist();if(game.session_id) scheduleLive(150); }
+  function change(i,delta,undo=false){ if(game.changes.length>=5000){root.querySelector('.life-error').textContent='Limite di 5000 variazioni raggiunto.';return;} const side=game.sides[i];side.life+=delta;game.changes.push({at:stamp(),player:side.name,delta,life:side.life,...(undo?{undo:true}:{})});root.querySelector(`[data-life="${i}"]`).textContent=side.life;showTapFeedback(i,delta);persist();if(game.session_id) publisher.schedule(150); }
   function roll(i) {
     const r=game.rolls; if(r.done || !r.eligible.includes(i) || r.values[i]!==undefined)return;
     const value=crypto.getRandomValues(new Uint32Array(1))[0]%20+1; r.values[i]=value;
@@ -786,14 +700,13 @@
   function cancelGame() {
     if (!game || game.payload || !window.confirm('Annullare la partita in corso? Il risultato non verrà registrato.')) return;
     try {
-      localStorage.removeItem(key);
+      storage.clearDraft();
     } catch (_) {
       reportStorage('Impossibile rimuovere la partita salvata. Riprova.');
       return;
     }
-    clearTimeout(liveTimer);
     stopSupport();
-    queueLive(false, true);
+    publisher.stop(true);
     for (const {timer} of tapFeedback.values()) clearTimeout(timer);
     tapFeedback.clear();
     game = null;
@@ -805,9 +718,8 @@
   }
 
   function end(){
-    clearTimeout(liveTimer);
     stopSupport();
-    queueLive(false);
+    publisher.stop();
     root.classList.remove('life-playing');root.onkeydown=null;
     if (rankedTable()) {
       drawPlacements();
@@ -903,13 +815,13 @@
   function savePending(){
     const finished=game;
     root.innerHTML='<div class="life-shell"><h1>Archivio segnavita</h1><p data-status>Partita conservata su questo dispositivo.</p><p data-queue-status role="status"></p><p class="life-error" role="alert"></p><div class="life-setup-actions"><button type="button" class="button secondary" data-queue-retry hidden>Riprova sincronizzazione</button><button type="button" class="button secondary" data-queue-login hidden>Accedi come proponente e sincronizza</button><button type="button" class="button secondary" data-new>Nuova partita</button></div></div>';
-    root.onclick=e=>{if(e.target.closest('[data-queue-retry]'))drainOutbox();if(e.target.closest('[data-queue-login]'))loginAndDrain();if(e.target.closest('[data-new]')){try{localStorage.removeItem(key);}catch(_){reportStorage('Impossibile aggiornare la memoria locale.');return;}sides=[[],[]];game=null;setup();}};
+    root.onclick=e=>{if(e.target.closest('[data-queue-retry]'))drainOutbox();if(e.target.closest('[data-queue-login]'))loginAndDrain();if(e.target.closest('[data-new]')){try{storage.clearDraft();}catch(_){reportStorage('Impossibile aggiornare la memoria locale.');return;}sides=[[],[]];game=null;setup();}};
     if(finished.payload.result_target)root.querySelector('[data-status]').textContent+=' Il risultato verrà registrato alla sincronizzazione.';
     refreshQueueStatus();showPendingEloResults();drainOutbox();
   }
   window.addEventListener('online',async () => {
-    flushLive();
-    if (game && root.querySelector('.life-table')) scheduleLive(0);
+    publisher.flush();
+    if (game && root.querySelector('.life-table')) publisher.schedule(0);
     await drainOutbox();
     if (!game && root.querySelector('#life-setup')) loadTournamentMatches(sessionPlayer?.player_id);
   });

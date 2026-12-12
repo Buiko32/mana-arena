@@ -224,7 +224,7 @@ def test_offline_counter_caches_only_its_own_versioned_shell(tmp_path):
         urls = re.findall(r'(?:href|src)="(/static/[^"]+)"', shell.text)
         scripts_and_styles = {
             "/static/mana-arena-mark.svg", "/static/style.css", "/static/life.css",
-            "/static/player-avatar.js", "/static/result-celebration.js", "/static/life.js", "/static/life-entry.js",
+            "/static/player-avatar.js", "/static/result-celebration.js", "/static/life-storage.js", "/static/life-screen.js", "/static/life-live.js", "/static/life.js", "/static/life-entry.js",
             "/static/live-arena.css", "/static/live-arena.js",
             "/static/fantasy-shell.css", "/static/fantasy-shell.js",
         }

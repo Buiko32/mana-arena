@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const test = require('node:test');
 
-const source = fs.readFileSync('app/static/life.js','utf8').replace(
+const source = require('./helpers/life-source.js').replace(
   '  window.openLifeCounter =', '  globalThis.setupTest = {setup, enqueue, drainOutbox, refreshQueueStatus};\n  window.openLifeCounter =',
 );
 const profiles = [{id:'a',name:'Ada'},{id:'b',name:'Bruno',photo_url:'/photos/abcd.jpg'},{id:'c',name:'Carla'}];

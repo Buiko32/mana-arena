@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-let source=fs.readFileSync('app/static/life.js','utf8').replace('  window.openLifeCounter =','  globalThis.queueTest={enqueue,drainOutbox,outbox};\n  window.openLifeCounter =');
+let source=require('./helpers/life-source.js').replace('  window.openLifeCounter =','  globalThis.queueTest={enqueue,drainOutbox,outbox};\n  window.openLifeCounter =');
 const store=new Map(),nodes=new Map(),root={addEventListener(){},querySelector:s=>{if(!nodes.has(s))nodes.set(s,{textContent:'',hidden:false});return nodes.get(s)}};
 let fail=true,calls=[];const c={document:{querySelector:()=>root,addEventListener(){}},window:{addEventListener(){}},localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>{if(c.quota)throw Error('quota');store.set(k,v)}},fetch:async (url,opts)=>{calls.push([url,opts]);if(fail)throw Error('offline');return {ok:true,json:async()=>({saved:true,result_status:'stats_only'})}},console};
 vm.runInNewContext(source,c);const q=c.queueTest;

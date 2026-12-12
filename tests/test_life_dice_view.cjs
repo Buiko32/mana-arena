@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const source=fs.readFileSync('app/static/life.js','utf8').replace('  window.openLifeCounter =','  globalThis.api={drawGame,mobileSeats,set:x=>game=x};\n  window.openLifeCounter =');
+const source=require('./helpers/life-source.js').replace('  window.openLifeCounter =','  globalThis.api={drawGame,mobileSeats,set:x=>game=x};\n  window.openLifeCounter =');
 const context2d={clearRect(){},beginPath(){},ellipse(){},fill(){},moveTo(){},lineTo(){},closePath(){},stroke(){},fillText(){}};
 const nodes=new Map();function node(){return {hidden:false,textContent:'',classList:{add(){},remove(){}},getContext:()=>context2d,focus(){}}}const root={classList:{add(){},remove(){}},addEventListener(){},querySelector:s=>{if(!nodes.has(s))nodes.set(s,node());return nodes.get(s)},querySelectorAll:()=>[]};
 const ctx={document:{querySelector:()=>root,addEventListener(){},visibilityState:'hidden'},window:{addEventListener(){}},location:{hash:'#life',pathname:'/'},navigator:{},performance:{now:()=>0},requestAnimationFrame(){},setTimeout(){},clearTimeout(){},localStorage:{getItem(){return null},setItem(){}}};
