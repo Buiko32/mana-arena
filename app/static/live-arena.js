@@ -1,45 +1,83 @@
 (() => {
   'use strict';
-  const themes = {viola:'#bd79ff', turchese:'#47e1e2', rosso:'#ff787d', oro:'#f5c46b', verde:'#75dba3'};
-  const gemHue = {viola:0, turchese:300, rosso:95, oro:145, verde:210};
+  const themes = {viola:'#bd79ff', turchese:'#47e1e2', rosso:'#ff787d', oro:'#f5c46b', verde:'#75dba3', nero:'#100f14'};
+  const gemHue = {viola:0, turchese:300, rosso:95, oro:145, verde:210, nero:0};
   const layerOptions = {
     hair:{none:'Rasato',short:'Corti spettinati',long:'Lunghi mossi',ponytail:'Coda argentata',wild:'Ribelli',waves:'Onde lunghe',high:'Coda alta',crown:'Corona ramata',curly:'Ricci neri',braided:'Treccia platino'},
     eyes:{natural:'Naturali',violet:'Viola',cyan:'Ciano',green:'Verdi',gold:'Dorati',red:'Rossi'},
     robe:{none:'Tunica semplice',arcane:'Abito arcano',crimson:'Mantello cremisi'},
     scarf:{none:'Nessuna',violet:'Sciarpa viola',cyan:'Sciarpa ciano'}
   };
-  const tiles = ['base','hair-short','hair-long','hair-ponytail','hair-wild','hair-waves','hair-high','hair-crown','hair-curly','hair-braided','robe-arcane','robe-crimson','scarf-violet','scarf-cyan','eyes-violet','eyes-cyan'];
+  // Atlas coordinates in pixels: crop edges, left/right pupil and eye line.
+  // Each complete head shares one 512-unit canvas with garments and iris overlays.
+  const heads = {
+    none:     [0,399,0,388,177,255,161],
+    short:    [400,795,0,388,572,647,161],
+    long:     [797,1180,0,388,959,1034,161],
+    ponytail: [1190,1570,0,388,1341,1416,161],
+    wild:     [1580,1983,0,388,1735,1811,161],
+    waves:    [0,398,403,793,178,254,561],
+    high:     [399,795,388,793,588,663,561],
+    crown:    [795,1185,403,793,955,1030,561],
+    curly:    [1190,1572,403,793,1343,1419,561],
+    braided:  [1575,1983,403,793,1736,1813,561]
+  };
+  const eyeColors = {natural:'#785237',violet:'#a66ced',cyan:'#00bccb',green:'#399640',gold:'#eca72b',red:'#dd322b'};
   const layerDefaults = {hair:'short',eyes:'natural',robe:'arcane',scarf:'none'};
   function layerSettings(saved={}) {
     return Object.fromEntries(Object.keys(layerOptions).map(key=>[key,Object.hasOwn(layerOptions[key],saved[key])?saved[key]:layerDefaults[key]]));
   }
-  function layerImage(key, hue=0) {
-    const index=tiles.indexOf(key);
+  // 1536 × 1024 garment atlas. Each entry registers the neckline to the
+  // same 512-unit square as the face: source centre, top, scale X/Y, target Y.
+  const garments = {
+    base:            [265, 149, 1.08, .86, 310],
+    'robe-arcane':   [769, 125, 1.08, .95, 268],
+    'robe-crimson':  [1281, 146, 1.06, .84, 300],
+    'scarf-violet':  [267, 550, .54, .51, 303],
+    'scarf-cyan':    [755, 550, .54, .52, 303]
+  };
+  function layerImage(key) {
     const image=el('span',undefined,'summoner-layer');
     image.dataset.layer=key;
-    image.style.setProperty('--tile-x',(index%4*100/3)+'%');
-    image.style.setProperty('--tile-y',(Math.floor(index/4)*100/3)+'%');
-    if(hue)image.style.setProperty('--layer-hue',hue+'deg');
+    if(garments[key]){
+      const [cx,top,sx,sy,y]=garments[key];
+      const pct=n=>n*100/512+'%';
+      image.style.setProperty('background-size',pct(1536*sx)+' '+pct(1024*sy));
+      image.style.setProperty('background-position',((256-cx*sx)*100/(512-1536*sx))+'% '+((y-top*sy)*100/(512-1024*sy))+'%');
+      if(key.startsWith('scarf-')){
+        const start=key==='scarf-violet'?0:512;
+        const x=256+(start-cx)*sx;
+        image.style.setProperty('clip-path',`inset(55% ${pct(512-x-512*sx)} 0 ${pct(x)})`);
+      }
+    }
     return image;
   }
-  function cosmeticLayer(group, value) {
-    if (group === 'eyes') {
-      const hue = {green:-55,gold:-135,red:175}[value] || 0;
-      return layerImage(value === 'violet' ? 'eyes-violet' : 'eyes-cyan', hue);
-    }
-    return layerImage(group + '-' + value);
+  function headLayer(hair,art) {
+    const [left,right,top,bottom,a,b,y]=heads[hair];
+    const x0=(a+b)/2-256, y0=y-182;
+    const pct=n=>n*100/512+'%';
+    const layer=layerImage('hair-'+hair);
+    layer.style.setProperty('background-position',x0*100/(1983-512)+'% '+y0*100/(793-512)+'%');
+    layer.style.setProperty('clip-path',`inset(${pct(top-y0)} ${pct(512-right+x0)} ${pct(512-bottom+y0)} ${pct(left-x0)})`);
+    art.style.setProperty('--iris-left',pct(a-x0));
+    art.style.setProperty('--iris-right',pct(b-x0));
+    return layer;
   }
   function avatarArt(s) {
     const art=el('div',undefined,'summoner-stack');
     art.setAttribute('aria-hidden','true');
     const config=layerSettings(s);
+    art.style.setProperty('--iris',eyeColors[config.eyes]);
+    art.dataset.theme=Object.hasOwn(themes,s?.theme)?s.theme:'viola';
+    art.style.setProperty('--energy',themes[art.dataset.theme]);
     art.append(layerImage('base'));
-    if(config.eyes!=='natural')art.append(cosmeticLayer('eyes',config.eyes));
-    if(config.robe!=='none')art.append(cosmeticLayer('robe',config.robe));
-    if(config.scarf!=='none')art.append(cosmeticLayer('scarf',config.scarf));
-    if(config.hair!=='none')art.append(cosmeticLayer('hair',config.hair));
+    for(const key of ['eyes','robe','scarf']){
+      if(config[key]!==layerDefaultsForArt[key])art.append(layerImage(key+'-'+config[key]));
+    }
+    art.append(headLayer(config.hair,art));
     return art;
   }
+  const layerDefaultsForArt={eyes:'natural',robe:'none',scarf:'none'};
   const frames = {
     none: 'Cornice base',
     ember: 'Brace imperiale',
@@ -146,6 +184,7 @@
       gem.style.setProperty('--mid-y', dy * .7 - 20 + 'px');
       gem.style.setProperty('--spread', (i % 5 - 2) * 11 + 'px');
       gem.style.setProperty('--delay', (i * 34) + 'ms');
+      gem.dataset.theme=target.dataset.theme;
       gem.style.setProperty('--energy', target.style.getPropertyValue('--energy') || themes.viola);
       gem.style.setProperty('--gem-hue', target.style.getPropertyValue('--gem-hue') || '0deg');
       tray.append(gem);
@@ -216,7 +255,9 @@
     const stats=el('div',undefined,'arena-distribution'),bar=el('div',undefined,'arena-distribution-bar');
     bar.setAttribute('role','img');
     const statNodes=ids.map((id,i)=>{
-      const side=el('div',undefined,'arena-distribution-side'), color=themes[settings(id,summoners,i).theme];
+      const side=el('div',undefined,'arena-distribution-side');
+      side.dataset.theme=settings(id,summoners,i).theme;
+      const color=themes[side.dataset.theme];
       side.style.setProperty('--energy',color);
       const pct=el('strong'),detail=el('small'),part=el('span');
       side.append(pct,el('span',names[i]),detail);stats.append(side);bar.append(part);
@@ -385,5 +426,5 @@
     }
     if(game&&previous&&!stale&&!marketStale)ids.forEach((id,i)=>burst(host,i,Math.max(0,totals[i]-n(previous[id]))));
   }
-  window.ManaLiveArena = {render,settings,portrait,avatarArt,cosmeticLayer,layerOptions,themes,frames,clear:()=>memory.clear()};
+  window.ManaLiveArena = {render,settings,portrait,avatarArt,eyeColors,layerOptions,themes,frames,clear:()=>memory.clear()};
 })();

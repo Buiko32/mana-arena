@@ -223,7 +223,7 @@ def test_offline_counter_caches_only_its_own_versioned_shell(tmp_path):
 
         urls = re.findall(r'(?:href|src)="(/static/[^"]+)"', shell.text)
         scripts_and_styles = {
-            "/static/mana-arena-mark.svg", "/static/style.css", "/static/life.css",
+            "/static/mana-arena-mark.svg", "/static/style.css", "/static/life.css", "/static/grimorio.css",
             "/static/player-avatar.js", "/static/result-celebration.js", "/static/life-storage.js", "/static/life-screen.js", "/static/life-live.js", "/static/life.js", "/static/life-entry.js",
             "/static/live-arena.css", "/static/live-arena.js",
             "/static/fantasy-shell.css", "/static/fantasy-shell.js",
@@ -235,17 +235,22 @@ def test_offline_counter_caches_only_its_own_versioned_shell(tmp_path):
         )} | {f"/static/live-art/{name}.webp" for name in (
             "arcano", "custode", "ombra", "elementale",
         )}
-        raster_assets.add("/static/fantasy/summoner-layers.webp?v=3")
+        raster_assets.update({"/static/grimorio/heads.webp", "/static/grimorio/vestments.webp"})
+        artwork = {"/static/" + path for path in re.findall(
+            r"url\((grimorio/[^)]+\.(?:svg|ttf))\)", client.get("/static/grimorio.css").text)}
+        assert len(artwork) == 7
         assert {url.split("?", 1)[0] for url in urls} == scripts_and_styles
         assert 'id="arena-summoner-open"' not in shell.text
         assert 'id="fantasy-mana-amount" aria-hidden="true"></span>' in shell.text.split('</header>', 1)[0]
         cached = json.loads(re.search(r"const assets = (\[.*?\]);", worker.text).group(1))
-        assert set(cached) == {url for url in urls if "?v=" in url} | raster_assets
-        assert {url.split("?", 1)[0] for url in cached} == scripts_and_styles | {url.split("?", 1)[0] for url in raster_assets}
+        assert set(cached) == {url for url in urls if "?v=" in url} | raster_assets | artwork
+        assert {url.split("?", 1)[0] for url in cached} == scripts_and_styles | {url.split("?", 1)[0] for url in raster_assets} | artwork
         for url in cached:
             response = client.get(url)
             assert response.status_code == 200
-            if url in raster_assets:
+            if url in artwork:
+                assert response.content.startswith(b"<svg" if url.endswith(".svg") else b"\x00\x01")
+            elif url in raster_assets:
                 assert response.content[:4] == b"RIFF" and response.content[8:12] == b"WEBP"
             else:
                 assert re.search(r"\?v=[0-9a-f]{12}$", url)

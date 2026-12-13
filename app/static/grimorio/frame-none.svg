@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" stroke="#291c18" stroke-linejoin="round" stroke-width="3">
+<defs>
+<linearGradient id="metal" x2="0" y2="1">
+ <stop stop-color="#66331c"/><stop offset=".18" stop-color="#ffe1a0"/><stop offset=".3" stop-color="#b38548"/>
+ <stop offset=".75" stop-color="#66331c"/><stop offset=".92" stop-color="#b38548"/><stop offset="1" stop-color="#ffe1a0"/>
+</linearGradient>
+<g id="edge">
+<path d="M1 1H511L464 48H48Z" fill="url(#metal)"/>
+<path d="M55 15H457M55 39H457" stroke="#f8d187" fill="none"/>
+<path d="M80 27H432" stroke="#ce9d59" stroke-dasharray="4 7" stroke-width="7"/>
+</g>
+<g id="cap"><path d="M3 3H100L68 20 85 43 47 47 43 85 20 68 3 100Z" fill="#723e23"/>
+<path d="M9 10Q65 15 62 43T43 62Q15 65 9 10Z" fill="#bc8a45" stroke="#f4da98"/>
+<path d="M20 20L52 33 49 49 33 52Z" fill="#532f24"/></g>
+</defs>
+<use href="#edge" transform="rotate(0 256 256)"/>
+<use href="#edge" transform="rotate(90 256 256)"/>
+<use href="#edge" transform="rotate(180 256 256)"/>
+<use href="#edge" transform="rotate(270 256 256)"/>
+<use href="#cap" transform="rotate(0 256 256)"/>
+<use href="#cap" transform="rotate(90 256 256)"/>
+<use href="#cap" transform="rotate(180 256 256)"/>
+<use href="#cap" transform="rotate(270 256 256)"/>
+</svg>

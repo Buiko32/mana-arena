@@ -1,0 +1,200 @@
+@font-face{font-family:Charm;src:url(grimorio/charm-Charm-Regular.ttf) format('truetype');font-display:swap}
+@font-face{font-family:Alegreya;src:url(grimorio/alegreya-variable.ttf) format('truetype');font-weight:400 900;font-display:swap}
+:root[data-fantasy-ui]{
+  color-scheme:light;
+  --bg:#efe3c4;--panel:#f8efd6;--panel-2:#ebdbb8;--line:#b79c72;
+  --text:#281e19;--muted:#604b38;--amber:#885521;--amber-bright:#7d251e;
+  --blue:#193a4c;--red:#7d251e;--green:#285738;--radius:3px;
+  --shadow:0 4px 12px #532e1414;
+  --script:Charm,Georgia,serif;--serif:Alegreya,Georgia,serif;
+  font-family:var(--serif);font-variant-numeric:lining-nums tabular-nums;
+  --paper:radial-gradient(ellipse at 60% 19%,#fff9e4b5,transparent 71%),
+    linear-gradient(90deg,#9e753941,transparent 6%,transparent 94%,#9e753948),#efe3c4;
+}
+html[data-fantasy-ui] body{background:var(--paper);color:var(--text);font-family:var(--serif)}
+html[data-fantasy-ui] :is(.topbar,.life-site-header,.main-nav,footer){
+  background:#f2e7cb;color:var(--text);border-color:#95764c;box-shadow:none
+}
+html[data-fantasy-ui] :is(.topbar,.life-site-header){border-bottom:4px double #95764c}
+html[data-fantasy-ui] .brand{
+  display:flex;align-items:center;width:auto;background:none;gap:.45rem;
+  font:400 clamp(1.3rem,2.1vw,2rem)/1.3 var(--script);white-space:nowrap
+}
+html[data-fantasy-ui] .brand :is(.brand-logo,.brand-name){display:none}
+html[data-fantasy-ui] .brand::before{
+  content:"M";display:grid;place-items:center;width:1.55em;aspect-ratio:1;
+  background:radial-gradient(circle at 35% 20%,#b14b32,#721d17 67%,#471810);
+  color:#f6daa0;border:3px double #c98d5e;border-radius:49% 53% 45% 51%;
+  transform:rotate(-8deg);box-shadow:0 2px 3px #50271166,inset 0 0 0 2px #79251b
+}
+html[data-fantasy-ui] .brand::after{content:"Mana Arena"}
+html[data-fantasy-ui] .topbar .main-nav a{
+  color:var(--text);font:600 clamp(.83rem,1.15vw,1.1rem)/1.15 var(--serif);
+  padding-inline:.45rem;border-radius:0;background:none;box-shadow:none;border:0
+}
+html[data-fantasy-ui] .topbar .main-nav a:is([aria-current=page],:hover){
+  color:var(--red);box-shadow:inset 0 -2px var(--red)
+}
+html[data-fantasy-ui] .fantasy-mana{background:none;color:var(--blue);border-color:var(--line)}
+html[data-fantasy-ui] .shell{max-width:1390px}
+html[data-fantasy-ui] :is(h1,h2,.section-heading h2,.tournament-card h4,.manager-top h2,.profile-header h1,#arena-summoner-title){
+  font-family:var(--script);font-weight:400;line-height:1.28;letter-spacing:0;
+  color:var(--text);text-shadow:none;text-transform:none;font-synthesis:none
+}
+html[data-fantasy-ui] .section-kicker{color:var(--red);font:700 .82rem var(--serif);letter-spacing:.16em;text-transform:uppercase}
+.codex-front{
+  position:relative;isolation:isolate;display:flex;align-items:center;min-height:clamp(20rem,31vw,29rem);
+  margin-block:1rem 2rem;border-bottom:4px double #a98756
+}
+.codex-front>img{position:absolute;right:0;bottom:0;width:54%;height:100%;object-fit:contain;object-position:right bottom;mix-blend-mode:multiply;pointer-events:none}
+.codex-front>div{width:49%;padding:1.3rem 0 2rem 3%}
+#codex-title{font-size:clamp(3rem,6.6vw,6.4rem);line-height:1.2;margin:.12em 0;overflow-wrap:anywhere}
+#codex-title::first-letter{color:var(--red);font-size:1.15em}
+.codex-front svg{color:#8e572b;max-width:80%}
+#codex-record{color:var(--blue);font-size:clamp(1rem,1.6vw,1.32rem);margin:.55rem 0 1.2rem}
+.codex-front .button{margin:.2rem .25rem .2rem 0}
+html[data-fantasy-ui] :is(.button.quiet,.button.secondary,.preset-button,.admin-tabs button,.detail-tabs button,.manager-subnav button,.live-open,.profile-back,.tournament-card .open-card){
+  color:var(--blue);background:#f6ebce;border-color:#967549;border-radius:3px;box-shadow:none
+}
+html[data-fantasy-ui] :is(.button.primary,.results-fab-group .results-fab,.button[aria-selected=true],.button[aria-pressed=true],.button:hover,.admin-tabs button.active,.detail-tabs button.active){
+  color:#fff5da;background:#79261f;border-color:#572017;box-shadow:inset 0 0 0 2px #79261f,inset 0 0 0 3px #c49258;border-radius:3px
+}
+html[data-fantasy-ui] .results-fab-group .results-fab{border-radius:50%}
+html[data-fantasy-ui] :is(input,textarea,select,.session-area select){color:var(--text);border-color:#a08359;background-color:#fff6de}
+html[data-fantasy-ui] :focus-visible{outline:3px solid #347093;outline-offset:3px}
+html[data-fantasy-ui] :is(.tournament-card,.tournament-card.is-active-tournament,.personal-match,.detail-panel,.loading-card,.empty-card,.login-card,.form-card,.manager-panel,.backup-card,.admin-toolbar,.admin-event,.admin-event-row,.player-list-row,.manager-box,.round-card,.history-match,.history-month-panel,.history-filters,.profile-chart,.profile-metrics div,.profile-key-metrics div,.profile-best-win,.achievement-card,.live-receipt,.live-ticket-group,.live-market,.table-wrap,.match-row,.graph-player-row,.entrant-option,.audit-item,.admin-section,.manager-content,.identity-welcome,.profile-panel,dialog){
+  color:var(--text);border-color:var(--line);background:var(--panel);box-shadow:var(--shadow);border-radius:var(--radius)
+}
+html[data-fantasy-ui] :is(th,.count-pill,.global-table .ranking-own-row td,.tournament-archive summary,.history-match summary,.profile-placement){background:var(--panel-2);color:var(--blue);border-color:var(--line)}
+html[data-fantasy-ui] .tournament-card.is-active-tournament{border-left:4px solid var(--red)}
+html[data-fantasy-ui] .tournament-card.is-active-tournament::after{display:none}
+html[data-fantasy-ui] :is(.tournament-card .state-tag,.achievement-reward,.profile-key-metrics dd,.ranking-name,.rank,.tournament-count-label,.profile-metrics dd){color:var(--red);text-shadow:none}
+html[data-fantasy-ui] :is(.muted,.profile-key-metrics dt,.profile-metrics dt,.achievement-status,.tournament-meta){color:var(--muted)}
+html[data-fantasy-ui] .life-page:not(:has(.life-playing)) :is(.life-side,.life-setup,.life-panel,.life-card,.life-config,.life-controls,fieldset){background:var(--panel);border-color:var(--line);color:var(--text)}
+/* Dark ink on the table preserves the seat and status colour coding. */
+html[data-fantasy-ui] :is(#life.life-playing,#live .arena-battle,#live-bet-dialog,#admin-store){
+  --panel:#182c38;--panel-2:#263f49;--text:#fff3d4;--muted:#e4d7c0;--amber:#e3b46e;
+  --amber-bright:#ffda90;--green:#97deb3;--red:#ff958c;--blue:#b2d8fa;color:var(--text);color-scheme:dark
+}
+html[data-fantasy-ui] :is(#life.life-playing,#live-bet-dialog,#admin-store) :is(select,input,textarea,.button.quiet,.button.secondary){background-color:var(--panel);color:var(--text)}
+html[data-fantasy-ui] #live .arena-battle{background:#193542;border-color:#93642e}
+html[data-fantasy-ui] #live-bet-dialog{background:#182c38}
+.codex-identity{min-width:0}
+#profile-heading .codex-identity .avatar{width:3.4rem;height:3.4rem;border:3px double #946933}
+#profile-heading .codex-identity h1{overflow-wrap:anywhere}
+@media(max-width:720px){
+  html[data-fantasy-ui] .brand::after{display:none}
+  html[data-fantasy-ui] .topbar .main-nav a{font-size:clamp(.65rem,2.9vw,.84rem);padding-inline:.1rem}
+  .codex-front{min-height:0;margin-block:.6rem 1.25rem}
+  .codex-front>div{width:100%;padding:1rem 0}
+  .codex-front>img{width:50%;height:75%;top:0;object-position:right center}
+  #codex-title{font-size:clamp(2rem,7.8vw,3.55rem);max-width:53%}
+  .codex-front .section-kicker{max-width:51%;font-size:.68rem}
+  .codex-front svg{max-width:45%}
+  #codex-record{max-width:50%;margin-bottom:.75rem}
+}
+
+/* The atlas is drawn at native proportions inside a 512 × 512 square. */
+.summoner-stack,.summoner-option .summoner-stack{
+  background:radial-gradient(circle at 50% 40%,#fff5d9 35%,#9f773d 35.4%,#f6db95 36%,#976430 36.5%,transparent 37%),
+    repeating-conic-gradient(from 2deg at 50% 40%,#91662a4d 0deg .45deg,transparent .6deg 6deg),
+    radial-gradient(circle,#fff6dd 35%,color-mix(in srgb,var(--energy) 32%,#f1deb3));
+  border-radius:0
+}
+.summoner-stack .summoner-layer{background:none center/100% 100% no-repeat;filter:none;transform:none;pointer-events:none}
+.summoner-stack [data-layer^="hair-"]{background-image:url(grimorio/heads.webp);background-size:387.3046875% 154.8828125%;mix-blend-mode:multiply}
+.summoner-stack [data-layer^="eyes-"]{z-index:2}
+.summoner-stack [data-layer^="eyes-"]::before,.summoner-stack [data-layer^="eyes-"]::after{
+  content:"";position:absolute;top:35.546875%;left:var(--iris-left);width:3%;height:2.65%;
+  transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(circle at 32% 25%,#fff 6%,transparent 16%),radial-gradient(circle,#25170e 22%,var(--iris) 38%,var(--iris) 53%,#442a21 72%)
+}
+.summoner-stack [data-layer^="eyes-"]::after{left:var(--iris-right)}
+.summoner-stack :is([data-layer=base],[data-layer^="robe-"],[data-layer^="scarf-"]){
+  background-image:url(grimorio/vestments.webp);z-index:3
+}
+.summoner-stack:has([data-layer^="robe-"]) [data-layer=base]{display:none}
+.summoner-stack [data-layer^="scarf-"]{z-index:4}
+.summoner-stack[data-theme=nero]{
+  background:radial-gradient(circle at 50% 40%,#fff5d9 35%,#9f773d 35.4%,#f6db95 36%,#976430 36.5%,transparent 37%),
+    repeating-conic-gradient(from 2deg at 50% 40%,#edcb844d 0deg .45deg,transparent .6deg 6deg),
+    radial-gradient(circle at 50% 40%,#f7e5b7 37%,#39333a 58%,var(--energy) 73%)
+}
+#live .arena-distribution-side[data-theme=nero] strong{color:#f6e8d1}
+#live [data-theme=nero] :is(.arena-ambient-gem,.arena-hero-emblem,.arena-support-crystal),
+#live .arena-gem[data-theme=nero]{filter:grayscale(1) brightness(.32) contrast(1.45) drop-shadow(0 0 2px #efdebc)}
+html .arena-hero-frame[data-frame]{--portrait-frame-image:url(grimorio/frame-none.svg)}
+html .arena-hero-frame[data-frame=ember]{--portrait-frame-image:url(grimorio/frame-ember.svg)}
+html .arena-hero-frame[data-frame=frost]{--portrait-frame-image:url(grimorio/frame-frost.svg)}
+html .arena-hero-frame[data-frame=grove]{--portrait-frame-image:url(grimorio/frame-grove.svg)}
+html .arena-hero-frame[data-frame=void]{--portrait-frame-image:url(grimorio/frame-void.svg)}
+html[data-fantasy-ui] :is(#live,#profile-heading,#arena-summoner-dialog) .arena-hero.arena-hero-frame,
+html[data-fantasy-ui] #live .arena-hero .arena-hero-art,.summoner-frame-swatch.arena-hero-frame{
+  background:#ebd5a5;border-radius:0
+}
+html[data-fantasy-ui] :is(#live,#arena-summoner-dialog) .arena-hero .arena-hero-caption{
+  background:#193542;color:#fff4d8;text-shadow:none
+}
+html[data-fantasy-ui] #arena-summoner-dialog{background:var(--paper);border:4px double #956637}
+#arena-summoner-title{margin:0 0 .6rem;font-size:1.9rem}
+#arena-summoner-dialog .fantasy-editor-preview{background:var(--panel)}
+#arena-summoner-dialog .summoner-option-group{border:1px solid var(--line);border-radius:2px}
+#arena-summoner-dialog legend{color:var(--red);font-size:1.12rem}
+html #arena-summoner-dialog .summoner-option{background:var(--panel);color:var(--text);border-color:var(--line);border-radius:2px;font-size:.92rem;line-height:1.18}
+html #arena-summoner-dialog .summoner-option:has(input:checked){outline:2px solid var(--red);background:#e8cf99!important}
+html #arena-summoner-dialog .summoner-option:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:1px}
+#arena-summoner-dialog .summoner-option-lock{font-size:.8rem;color:var(--red)}
+.codex-swatch{display:block;width:min(100%,82px)}
+#arena-summoner-dialog .summoner-editor-actions{position:sticky;bottom:0;background:var(--panel);padding:.45rem;z-index:2}
+#arena-summoner-dialog .summoner-editor-actions button{min-width:6rem}
+@media(max-width:600px){
+  #arena-summoner-dialog .fantasy-editor-preview .arena-hero{max-width:min(42vw,24dvh)}
+  #arena-summoner-dialog .fantasy-editor-preview .arena-hero-art{aspect-ratio:1}
+  #arena-summoner-dialog .fantasy-editor-preview .arena-hero-caption{display:none}
+  #arena-summoner-dialog .summoner-editor-actions button{min-width:0;padding-inline:.35rem}
+}
+#arena-summoner-dialog .summoner-editor-actions .arena-form-status{flex-basis:100%;margin:0;color:var(--red)}
+#arena-summoner-dialog .arena-form-status:empty{display:none}
+#arena-summoner-dialog .summoner-option:has([data-locked]){border-style:dashed}
+#arena-summoner-dialog button:disabled{opacity:.6;cursor:not-allowed}
+html[data-fantasy-ui] #life:not(.life-playing) :is(input,select,button:not(.button)){
+  background:#fff6de;color:var(--text);border-color:#95764c
+}
+html[data-fantasy-ui] #life:not(.life-playing) button[aria-pressed=true],
+html[data-fantasy-ui] .history-month-panel .history-grid button[aria-pressed=true]{color:#fff3d4;background:var(--red)}
+html[data-fantasy-ui] :is(.life-kicker,.life-error,#profile-status,.weekly-check,.elo-mission-reward,.weekly-missions summary){color:var(--red)}
+html[data-fantasy-ui] :is(.weekly-missions summary,.identity-player,.identity-player:has(input:checked),.identity-bar,.weekly-mission,.history-grid button,.profile-match-outcome:not(.win,.loss)){
+  color:var(--text);background:var(--panel-2);border-color:var(--line)
+}
+html[data-fantasy-ui] .identity-player:has(input:checked){outline:2px solid var(--red)}
+html[data-fantasy-ui] #live .arena-preview-panel{background:#193542;color:#fff4d8;border-color:#967549;border-radius:3px}
+html[data-fantasy-ui] #live .arena-stage::before,html[data-fantasy-ui] #live .arena-hero-art::after{background:none}
+html[data-fantasy-ui] #live .arena-hero-caption strong{font-family:var(--serif)}
+html[data-fantasy-ui] :is(.graph-match-card,.preset-row,.stat-chip,.player-chip,.elo-podium-row,.ffa-result-featured li[data-placement],.result-review-winner,.seed-row){
+  background:var(--panel-2);color:var(--text);border-color:var(--line)
+}
+html[data-fantasy-ui] :is(.format-tag,.mana-balance,.state-tag,.results-error,.match-card-elo[data-direction="-1"]){color:var(--red)}
+html[data-fantasy-ui] :is(.graph-player-row.is-winner,.match-row .is-match-winner,.match-card-elo[data-direction="1"],.match-row .is-match-winner::after){
+  color:#204629;background:#d8e2c5
+}
+html[data-fantasy-ui] :is(tr.is-me td,.player-chip.is-me,.graph-player-row.is-me,.match-row .is-me){
+  background:#e1d3ac;color:#193a4c;outline-color:#946239
+}
+html[data-fantasy-ui] :is(.detail-tabs,.admin-tabs,.manager-subnav) button[aria-selected=true],
+html[data-fantasy-ui] .result-type-switch [aria-pressed=true]{color:#fff3d4;background:#193a4c;border-color:#967549}
+html[data-fantasy-ui] .reset-area{background:#f4ddbc;color:var(--text)}
+html[data-fantasy-ui] .reset-area p{color:var(--red)}
+
+/* Give the silhouettes room in the fitting room, even on a narrow phone. */
+#arena-summoner-dialog :is([data-group=frame],[data-group=robe],[data-group=scarf]) .summoner-option-grid{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr))
+}
+#arena-summoner-dialog :is([data-group=robe],[data-group=scarf]) .codex-swatch,
+#arena-summoner-dialog .codex-swatch .summoner-stack{width:100%;max-width:126px}
+#arena-summoner-dialog .fantasy-editor-preview .arena-hero{--portrait-frame-width:clamp(15px,3.3vw,35px)}
+#arena-summoner-dialog .summoner-frame-swatch{--portrait-frame-width:clamp(11px,2vw,14px)}
+#arena-summoner-dialog .summoner-frame-swatch .summoner-stack{max-width:none}
+.achievement-art.summoner-frame-swatch{--portrait-frame-width:10px}
+@media(max-width:600px){
+  #arena-summoner-dialog .fantasy-editor-preview .arena-hero{--portrait-frame-width:min(4.5vw,2.5dvh)}
+}

@@ -74,7 +74,8 @@ def register_pages(application: FastAPI, db):
         urls.extend(f"/static/live-art/{name}.webp" for name in (
             "arcano", "custode", "ombra", "elementale",
         ))
-        urls.append("/static/fantasy/summoner-layers.webp?v=3")
+        urls.extend(f"/static/grimorio/{path.name}" for path in sorted((STATIC_DIR / "grimorio").iterdir())
+                    if path.suffix in {".svg", ".ttf"} or path.name in {"heads.webp", "vestments.webp"})
         return html, urls
 
     @application.get("/segnavita", response_class=HTMLResponse)

@@ -49,20 +49,25 @@
     form.append(sample,fields);
     const modular=el('div',undefined,'summoner-editor-options');
     const layerInputs={};
+    const status=el('p','','arena-form-status');status.setAttribute('role','status');
+    const save=el('button','Salva evocatore','button primary');save.type='submit';
+    let saving=false;
     const labels={hair:'Capelli',eyes:'Colore occhi',robe:'Vestiti',scarf:'Sciarpa',frame:'Cornice',theme:'Colore energia'};
-    const eyeColors={natural:'#785237',violet:'#b584ff',cyan:'#40d5e5',green:'#56d680',gold:'#f9c84e',red:'#fa5860'};
+    const previews=[];
+    const eyeColors=arena().eyeColors;
     const themes=Object.fromEntries(Object.keys(arena().themes).map(value=>[value,value[0].toUpperCase()+value.slice(1)]));
     for(const [key,options] of Object.entries({frame:arena().frames,...arena().layerOptions,theme:themes})){
       const group=el('fieldset',undefined,'summoner-option-group');
+      group.dataset.group=key;
       group.append(el('legend',labels[key]));
       const grid=el('div',undefined,'summoner-option-grid');
       layerInputs[key]=[];
       for(const [value,title] of Object.entries(options)){
         const permission=profile.options?.[key]?.[value];
-        if(profile.options&&!permission)continue;
+        const locked=profile.options && !permission?.available;
         const option=el('label',undefined,'summoner-option');
         const radio=el('input');radio.type='radio';radio.name='summoner-'+key;radio.value=value;radio.checked=saved[key]===value;
-        radio.disabled=permission?.available===false;
+        if(locked)radio.dataset.locked=permission?.achievement || 'Edizione precedente';
         layerInputs[key].push(radio);
         option.append(radio);
         if(key==='eyes'||key==='theme'){
@@ -72,30 +77,51 @@
           const preview=el('span',undefined,'summoner-frame-swatch arena-hero-frame');
           preview.dataset.frame=value;
           preview.setAttribute('aria-hidden','true');
+          previews.push({key,value,preview});
           option.append(preview);
         } else {
-          const preview={...saved,hair:'none',eyes:'natural',robe:'none',scarf:'none',[key]:value};
-          if(key==='hair')preview.robe='arcane';
-          option.append(arena().avatarArt(preview));
+          const preview=el('span',undefined,'codex-swatch');
+          previews.push({key,value,preview});
+          option.append(preview);
         }
         option.append(el('span',title));
-        if(radio.disabled)option.append(el('small','🔒 '+permission.achievement,'summoner-option-lock'));
+        if(locked)option.append(el('small','Solo prova · '+radio.dataset.locked,'summoner-option-lock'));
         grid.append(option);
       }
       group.append(grid);modular.append(group);
     }
     fields.append(modular);
     const values=()=>Object.fromEntries(Object.entries(layerInputs).map(([key,inputs])=>[key,inputs.find(input=>input.checked)?.value||saved[key]]));
-    const draw=()=>sample.replaceChildren(arena().portrait(viewer.id,viewer.name,{[viewer.id]:values()},0));
+    const lockedSelection=()=>Object.values(layerInputs).some(inputs=>inputs.some(input=>input.checked&&input.dataset.locked));
+    const draw=()=>{
+      const locked=lockedSelection();
+      save.disabled=saving||locked;
+      status.textContent=locked?'Solo anteprima. Scegli elementi disponibili per salvare.':'';
+      const selection=values();
+      sample.replaceChildren(arena().portrait(viewer.id,viewer.name,{[viewer.id]:selection},0));
+      for(const {key,value,preview} of previews){
+        preview.replaceChildren(arena().avatarArt({...selection,[key]:value}));
+      }
+    };
     form.addEventListener('input',draw);draw();
-    const status=el('p','','arena-form-status');status.setAttribute('role','status');
-    const save=el('button','Salva evocatore','button primary');save.type='submit';
     const cancel=el('button','Annulla','button quiet');cancel.type='button';cancel.onclick=()=>dialog.close();
-    const actions=el('div',undefined,'summoner-editor-actions');actions.append(save,cancel);fields.append(status,actions);
+    const actions=el('div',undefined,'summoner-editor-actions');
+    const reset=el('button','Ripristina','button quiet');
+    reset.type='button';
+    reset.onclick=()=>{
+      for(const [key,inputs] of Object.entries(layerInputs)){
+        for(const input of inputs)input.checked=input.value===saved[key];
+      }
+      draw();
+    };
+    actions.append(status,save,reset,cancel);
+    fields.append(actions);
     form.onsubmit=async event=>{
       event.preventDefault();
+      if(saving||lockedSelection())return;
       if(profile?.viewer?.id!==viewer.id){dialog.close();return;}
-      save.disabled=true;status.textContent='';
+      saving=true;save.disabled=true;status.textContent='';
+      reset.disabled=true;cancel.disabled=true;modular.inert=true;
       try {
         const response=await fetch('/api/player/summoner',{method:'PUT',headers:{'Content-Type':'application/json','X-Player-CSRF':viewer.csrf},body:JSON.stringify(values())});
         if(!response.ok){
@@ -107,7 +133,9 @@
         profile={...profile,summoner};
         dialog.close();
         document.dispatchEvent(new CustomEvent('fantasy-summoner-changed',{detail:summoner}));
-      }catch(error){status.textContent=error.message;}finally{save.disabled=false;}
+      }catch(error){status.textContent=error.message;}finally{
+        saving=false;save.disabled=false;reset.disabled=false;cancel.disabled=false;modular.inert=false;
+      }
     };
     dialog.replaceChildren(heading,form);dialog.showModal();
   }

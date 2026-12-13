@@ -162,3 +162,15 @@ def test_achievements_are_locked_until_activation_and_do_not_count_older_results
     db.initialize()
     with db.transaction() as conn:
         assert tuple(conn.execute('SELECT starts_at,audit_id FROM summoner_achievement_launch').fetchone()) == launch
+
+
+def test_black_energy_available_at_start_and_persisted_across_views(client):
+    pid = player(client, admin_headers(client), 'Anna')['id']
+    login = client.post('/api/player/login', json={'player_id': pid}).json()
+    token = {'X-Player-CSRF': login['csrf_token']}
+    url = '/api/player/summoner'
+    assert client.get(url).json()['options']['theme']['nero']['available']
+    assert client.put(url, json={'theme': 'nero'}, headers=token).status_code == 200
+    assert client.get(url).json()['summoner']['theme'] == 'nero'
+    assert client.get(f'/api/public/players/{pid}/statistics').json()['summoner']['theme'] == 'nero'
+    assert client.get('/api/public/live-markets').json()['summoners'][pid]['theme'] == 'nero'

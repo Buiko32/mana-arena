@@ -29,5 +29,8 @@ test('ranking and avatar retain their DOM when the server returns the same data'
   window.renderRankingForTest([{...player,rating:1515}]);
   assert.equal(writes.get('#ranking-list'),2);
   assert.equal(writes.get('#profile-open'),1);
+  assert.equal(elements.get('#codex-title').textContent,'Ada');
+  assert.match(elements.get('#codex-record').textContent,/1515 Elo/);
+  assert.match(elements.get('#profile-open').markup,/photos\/abc.jpg/);
   assert.match(elements.get('#ranking-list').markup,/>1515</);
 });

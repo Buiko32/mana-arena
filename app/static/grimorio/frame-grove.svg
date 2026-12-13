@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" stroke="#291c18" stroke-linejoin="round" stroke-width="3">
+<defs>
+<linearGradient id="metal" x2="0" y2="1">
+ <stop stop-color="#1d3921"/><stop offset=".18" stop-color="#ceb768"/><stop offset=".3" stop-color="#5a783e"/>
+ <stop offset=".75" stop-color="#1d3921"/><stop offset=".92" stop-color="#5a783e"/><stop offset="1" stop-color="#ceb768"/>
+</linearGradient>
+<g id="edge">
+<path d="M1 1H511L441 71H71Z" fill="url(#metal)"/>
+<path d="M75 41Q106 5 157 45T256 42T355 45T437 41" fill="none" stroke="#d1af63" stroke-width="7"/>
+<path d="M119 28Q178 17 195 74Q135 79 119 28ZM393 28Q334 17 317 74Q377 79 393 28ZM228 45Q250 9 284 45L256 95Z" fill="#789146" stroke="#283819"/>
+<path d="M119 28L195 74M393 28L317 74M256 27V92" stroke="#f6db94"/>
+</g>
+<g id="cap"><path d="M10 10Q118 8 101 63Q62 44 42 39Q63 98 50 108Q7 89 10 10Z" fill="#9fae55" stroke="#354520"/>
+<path d="M37 37Q100 36 100 101Q34 98 37 37Z" fill="#406533" stroke="#e1bf72" stroke-width="4"/>
+<path d="M12 12L97 98 M52 52L71 49M67 68L64 84" stroke="#dfcf86"/>
+<circle cx="32" cy="33" r="15" fill="#a53c20"/><circle cx="27" cy="27" r="5" fill="#ffd49a" stroke="none"/></g>
+</defs>
+<use href="#edge" transform="rotate(0 256 256)"/>
+<use href="#edge" transform="rotate(90 256 256)"/>
+<use href="#edge" transform="rotate(180 256 256)"/>
+<use href="#edge" transform="rotate(270 256 256)"/>
+<use href="#cap" transform="rotate(0 256 256)"/>
+<use href="#cap" transform="rotate(90 256 256)"/>
+<use href="#cap" transform="rotate(180 256 256)"/>
+<use href="#cap" transform="rotate(270 256 256)"/>
+</svg>

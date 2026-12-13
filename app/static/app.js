@@ -12,6 +12,14 @@
   function renderProfileButton(rows) {
     const button = $('#profile-open');
     const player = rows.find(person => person.id === savedPlayer());
+    const title = $('#codex-title');
+    if (title) {
+      title.textContent = player?.name || 'Mana Arena';
+      $('#codex-profile').href = player ? `/profilo/${encodeURIComponent(player.id)}` : '/profilo';
+      $('#codex-record').textContent = player
+        ? `${player.rating} Elo · ${player.matches} ${player.matches === 1 ? 'partita' : 'partite'} · ${player.wins} ${player.wins === 1 ? 'vittoria' : 'vittorie'}`
+        : 'Scegli il tuo nome per consultare i tuoi risultati.';
+    }
     const snapshot = JSON.stringify(player ? [player.id,player.name,player.photo_url,player.avatar_hue,player.avatar_color] : null);
     if (snapshot === profileSnapshot) return;
     profileSnapshot = snapshot;
@@ -20,6 +28,7 @@
     const label = player ? `Apri il profilo di ${player.name}` : 'Apri il tuo profilo';
     button.setAttribute('aria-label',label);
     button.title = label;
+
   }
   function rankingMovement(movement, key) {
     const change = movement?.[key];

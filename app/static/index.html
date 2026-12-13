@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="page-type" content="software">
   <meta name="site-kind" content="software">
-  <meta name="theme-color" content="#0c1320">
+  <meta name="theme-color" content="#efe3c4">
   <meta name="description" content="Mana Arena — tornei Magic: The Gathering">
   <title>Mana Arena — Tornei Magic</title>
   <link rel="icon" type="image/svg+xml" href="/static/mana-arena-mark.svg">
@@ -40,6 +40,7 @@
   <script src="/static/player-results.js" defer></script>
   <link rel="stylesheet" href="/static/fantasy-shell.css">
   <script src="/static/fantasy-shell.js"></script>
+  <link rel="stylesheet" href="/static/grimorio.css">
 </head>
 <body class="arena-page">
   <a class="skip-link" href="#main-content">Salta al contenuto</a>
@@ -61,6 +62,19 @@
   <main id="main-content" class="shell">
     <div id="public-view" class="view">
       <div id="tournament-home">
+      <section class="codex-front wrap" aria-labelledby="codex-title">
+        <img src="/static/grimorio/mage.webp" alt="" fetchpriority="high">
+        <div>
+          <p class="section-kicker">Il grimorio dell’arena</p>
+          <h1 id="codex-title">Mana Arena</h1>
+          <svg width="250" height="22" viewBox="0 0 250 22" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d="M1 14Q76 1 199 11T207 6Q81 6 46 20M111 12l8-10 3 9-9 9Z"/>
+          </svg>
+          <p id="codex-record">Scegli il tuo nome per consultare i tuoi risultati.</p>
+          <a class="button primary" href="/segnavita">Segnavita</a>
+          <a class="button quiet" id="codex-profile" href="/profilo">Il tuo profilo</a>
+        </div>
+      </section>
       <section id="personal-matches" class="wrap personal-matches" aria-labelledby="personal-matches-title" hidden>
         <h2 id="personal-matches-title">Il tuo incontro</h2>
         <div id="personal-match-list" aria-live="polite"></div>

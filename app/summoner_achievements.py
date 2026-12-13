@@ -7,7 +7,7 @@ import json
 STARTER = {
     'hair': ('none', 'short', 'long'), 'eyes': ('natural', 'violet'),
     'robe': ('none', 'arcane'), 'scarf': ('none', 'violet'),
-    'theme': ('viola', 'turchese'), 'frame': ('none', 'frost'),
+    'theme': ('viola', 'turchese', 'nero'), 'frame': ('none', 'frost'),
 }
 CATALOG = (
     ('revenge', 'Rivincita', 'Batti in duello un avversario che ti ha già sconfitto dal lancio.',

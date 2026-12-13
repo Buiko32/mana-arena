@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" stroke="#291c18" stroke-linejoin="round" stroke-width="3">
+<defs>
+<linearGradient id="metal" x2="0" y2="1">
+ <stop stop-color="#130f1d"/><stop offset=".18" stop-color="#bea2d7"/><stop offset=".3" stop-color="#542e69"/>
+ <stop offset=".75" stop-color="#130f1d"/><stop offset=".92" stop-color="#542e69"/><stop offset="1" stop-color="#bea2d7"/>
+</linearGradient>
+<g id="edge">
+<path d="M1 1H511L441 71H71Z" fill="url(#metal)"/>
+<path d="M65 19H447L418 52 328 34 256 85 184 34 94 52Z" fill="#120f19" stroke="#b090af"/>
+<path d="M146 24L208 57 233 20 256 73 279 20 304 57 366 24 299 76 256 91 213 76Z" fill="#663582" stroke="#ddb971"/>
+<path d="M256 5L284 47 256 105 228 47Z" fill="#201129" stroke="#d5b3e3"/>
+<path d="M256 12L278 48 256 95Z" fill="#9455b7"/>
+</g>
+<g id="cap"><path d="M4 4L109 12 65 44 99 99 44 65 12 109Z" fill="#20102e" stroke="#b198c4" stroke-width="4"/>
+<circle cx="47" cy="47" r="34" fill="#c6a9dc"/><circle cx="57" cy="39" r="28" fill="#150e21" stroke="none"/>
+<path d="M58 14L63 37 78 41 63 45 58 65 53 45 38 41 53 37Z" fill="#ffd587" stroke="none"/></g>
+</defs>
+<use href="#edge" transform="rotate(0 256 256)"/>
+<use href="#edge" transform="rotate(90 256 256)"/>
+<use href="#edge" transform="rotate(180 256 256)"/>
+<use href="#edge" transform="rotate(270 256 256)"/>
+<use href="#cap" transform="rotate(0 256 256)"/>
+<use href="#cap" transform="rotate(90 256 256)"/>
+<use href="#cap" transform="rotate(180 256 256)"/>
+<use href="#cap" transform="rotate(270 256 256)"/>
+</svg>
