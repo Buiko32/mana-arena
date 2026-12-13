@@ -383,7 +383,7 @@ def live_markets(request: Request, response: Response):
 
 class SummonerSettings(BaseModel):
     archetype: Literal["custom"] = "custom"
-    theme: Literal["viola", "turchese", "rosso", "oro", "verde"] = "viola"
+    theme: Literal["viola", "turchese", "rosso", "oro", "verde", "nero"] = "viola"
     frame: Literal["none", "ember", "frost", "grove", "void"] = "none"
     hair: Literal["none", "short", "long", "ponytail", "wild", "waves", "high", "crown", "curly", "braided"] = "short"
     eyes: Literal["natural", "violet", "cyan", "green", "gold", "red"] = "natural"

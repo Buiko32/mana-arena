@@ -157,7 +157,11 @@
     const heading = document.createElement('h1');
     heading.textContent = player.name;
     const portrait = summonerPortrait(player, stats.summoner);
-    $('#profile-heading').replaceChildren(portrait, heading);
+    const identity = document.createElement('div');
+    identity.className = 'codex-identity';
+    identity.innerHTML = window.renderPlayerAvatar(player);
+    identity.append(heading);
+    $('#profile-heading').replaceChildren(portrait, identity);
     const summary = $('#profile-summary');
     const open = new Set([...summary.querySelectorAll('details[open]')].map(item => item.id));
     const disclosure = (id, title, body) => `<details id="${id}" class="profile-disclosure"${open.has(id) ? ' open' : ''}><summary>${title}</summary><div>${body}</div></details>`;
@@ -197,7 +201,7 @@
         art.classList.add('summoner-frame-swatch','arena-hero-frame');
         art.dataset.frame = value;
       } else {
-        art.append(arena.cosmeticLayer(group, value));
+        art.append(arena.avatarArt({[group]: value}));
       }
     });
   }

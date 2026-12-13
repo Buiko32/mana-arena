@@ -67,7 +67,8 @@ test('all frame styles border the card containing the artwork and caption',()=>{
   const {arena}=setup();
   const path=require('node:path');
   const css=fs.readFileSync(path.join(__dirname,'../app/static/fantasy-shell.css'),'utf8');
-  assert.match(css,/\.arena-hero-frame\s*\{[^}]*border:[^}]*solid transparent;[^}]*border-image:var\(--portrait-frame-image, url\('\/static\/fantasy\/frame\.webp'\)\)/);
+  const theme=fs.readFileSync(path.join(__dirname,'../app/static/grimorio.css'),'utf8');
+  assert.match(css,/\.arena-hero-frame::after\s*\{[^}]*border:[^}]*solid transparent;[^}]*border-image:var\(--portrait-frame-image\)/);
   assert.deepEqual(Object.keys(arena.frames),['none','ember','frost','grove','void']);
   for(const frame of Object.keys(arena.frames)){
     const card=arena.portrait('a','Anna',{a:{theme:'verde',frame}},0,20);
@@ -80,11 +81,9 @@ test('all frame styles border the card containing the artwork and caption',()=>{
     assert.ok(caption.querySelector('.arena-vitality'));
     assert.deepEqual(card.children,[art,caption]);
     assert.equal(card.dataset.theme,'verde');
-    if(frame==='none')continue;
-    assert.ok(css.includes('frame-'+frame+'.webp'));
-    const bytes=fs.readFileSync(path.join(__dirname,'../app/static/fantasy/frame-'+frame+'.webp'));
-    assert.equal(bytes.subarray(0,4).toString('ascii'),'RIFF');
-    assert.equal(bytes.subarray(8,12).toString('ascii'),'WEBP');
+    assert.ok(theme.includes('frame-'+frame+'.svg'));
+    const svg=fs.readFileSync(path.join(__dirname,'../app/static/grimorio/frame-'+frame+'.svg'),'utf8');
+    assert.match(svg,/^<svg .*viewBox="0 0 512 512"/);
   }
 });
 test('all generated artwork is shipped in the static directory as WebP',()=>{
@@ -132,7 +131,7 @@ test('modular portraits stack aligned eyes, outfit, scarf and hair with safe def
   assert.equal(fallback.hair,'short');assert.equal(fallback.eyes,'natural');
   arena.render(host,market,game,{a:custom},id=>id);
   assert.equal(host.querySelectorAll('.summoner-stack').length,2);
-  const bytes=fs.readFileSync(require('node:path').join(__dirname,'../app/static/fantasy/summoner-layers.webp'));
+  const bytes=fs.readFileSync(require('node:path').join(__dirname,'../app/static/grimorio/heads.webp'));
   assert.equal(bytes.subarray(0,4).toString('ascii'),'RIFF');
   assert.equal(bytes.subarray(8,12).toString('ascii'),'WEBP');
 });
@@ -328,4 +327,96 @@ test('direct betting quotes follow player IDs and update without replacing live 
   arena.render(host,null,game,{},id=>id,false,false,betting);
   assert.equal(host.querySelector('.arena-hero-quote').hidden,true);
   assert.equal(host.querySelector('.arena-bet-target').disabled,true);
+});
+
+test('all summoner combinations share a registered head, eyes and the selected outfit',()=>{
+  const {arena}=setup();
+  let count=0;
+  for(const hair of Object.keys(arena.layerOptions.hair))
+  for(const eyes of Object.keys(arena.layerOptions.eyes))
+  for(const robe of Object.keys(arena.layerOptions.robe))
+  for(const scarf of Object.keys(arena.layerOptions.scarf))
+  for(const theme of Object.keys(arena.themes))
+  for(const frame of Object.keys(arena.frames)){
+    const card=arena.portrait('a','Anna',{a:{hair,eyes,robe,scarf,theme,frame}},0);
+    const art=card.querySelector('.summoner-stack');
+    const layers=art.children.map(n=>n.dataset.layer);
+    assert.deepEqual(layers,['base',eyes!=='natural'&&'eyes-'+eyes,robe!=='none'&&'robe-'+robe,
+      scarf!=='none'&&'scarf-'+scarf,'hair-'+hair].filter(Boolean));
+    const left=parseFloat(art.style.getPropertyValue('--iris-left'));
+    const right=parseFloat(art.style.getPropertyValue('--iris-right'));
+    assert.equal(left+right,100);
+    assert.ok(left>42 && left<43);
+    assert.equal(art.style.getPropertyValue('--iris'),arena.eyeColors[eyes]);
+    assert.equal(art.style.getPropertyValue('--energy'),arena.themes[theme]);
+    assert.equal(art.dataset.theme,theme);
+    for(const layer of art.children.filter(n=>/^(base|robe-|scarf-)/.test(n.dataset.layer))){
+      const size=layer.style.getPropertyValue('background-size');
+      const position=layer.style.getPropertyValue('background-position');
+      assert.match(size,/^[0-9.]+% [0-9.]+%$/);
+      assert.match(position,/^[-0-9.]+% [-0-9.]+%$/);
+      if(layer.dataset.layer.startsWith('scarf-'))assert.match(layer.style.getPropertyValue('clip-path'),/^inset/);
+    }
+    assert.equal(card.dataset.frame,frame);
+    count++;
+  }
+  assert.equal(count,16200);
+});
+
+test('editor previews locked items, resets and only sends available combinations with CSRF',async()=>{
+  const {arena}=setup();
+  const events={},nodes={},requests=[];
+  class Control extends Node {
+    addEventListener(type,fn){this[type]=fn}
+    showModal(){this.open=true}
+    close(){this.open=false}
+    get controls(){return [this,...this.children.flatMap(n=>n.controls||[])]}
+  }
+  const document={
+    addEventListener(type,fn){events[type]=fn},
+    createElement:tag=>new Control(tag),
+    getElementById:id=>nodes[id],
+    dispatchEvent(event){this.updated=event.detail}
+  };
+  const button=nodes['arena-summoner-open']=new Control('button');
+  const dialog=nodes['arena-summoner-dialog']=new Control('dialog');
+  const options={};
+  for(const [key,value] of Object.entries(arena.settings('a',{})))options[key]={[value]:{available:true}};
+  options.hair.long={available:true};
+  options.hair.wild={available:false,achievement:'Rivincita'};
+  const fetch=async(url,request)=>{
+    assert.equal(url,'/api/player/summoner');
+    if(request.method==='PUT'){
+      requests.push(request);
+      return {ok:true,json:async()=>JSON.parse(request.body)};
+    }
+    return {ok:true,json:async()=>({viewer:{id:'a',name:'Ada',csrf:'csrf'},options})};
+  };
+  const source=fs.readFileSync('app/static/fantasy-shell.js','utf8');
+  vm.runInNewContext(source,{window:{ManaLiveArena:arena},document,location:{pathname:'/profilo/a'},fetch,
+    CustomEvent:class{constructor(type,init){this.detail=init.detail}}});
+  events.DOMContentLoaded();
+  await new Promise(resolve=>setImmediate(resolve));
+  button.click();
+  const form=dialog.children[1], submit=()=>form.onsubmit({preventDefault(){}});
+  const save=form.controls.find(n=>n.type==='submit');
+  const pick=hair=>{
+    for(const n of form.controls)if(n.name==='summoner-hair')n.checked=n.value===hair;
+    form.input();
+    assert.equal(form.children[0].querySelector('.summoner-stack').children.at(-1).dataset.layer,'hair-'+hair);
+  };
+  for(const key of ['wild','high']){
+    pick(key);
+    assert.equal(save.disabled,true);
+    await submit();
+    assert.equal(requests.length,0);
+    form.controls.find(n=>n.textContent==='Ripristina').onclick();
+    assert.equal(save.disabled,false);
+  }
+  pick('long');
+  await submit();
+  assert.equal(requests.length,1);
+  assert.equal(requests[0].headers['X-Player-CSRF'],'csrf');
+  assert.equal(document.updated.hair,'long');
+  assert.equal(dialog.open,false);
 });
