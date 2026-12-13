@@ -161,3 +161,5 @@ html[data-fantasy-ui] #live :is(#live-games,#live-upcoming)>.arena-enhanced{
   #live :is(#live-games,#live-upcoming) .arena-distribution-side small{font-size:.8rem}
   #live #live-games .arena-battle-heading>strong{display:none}
 }
+html[data-appearance=dark] #live #live-games .arena-group-members .arena-hero-caption{background:#193542}
+html[data-appearance=dark] #live :is(#live-games,#live-upcoming) .arena-bet-target:enabled:is(:hover,:focus-visible){background:#43352e}

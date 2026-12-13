@@ -264,7 +264,7 @@
     const statNodes=ids.map((id,i)=>{
       const side=el('div',undefined,'arena-distribution-side');
       side.dataset.theme=settings(id,summoners,i).theme;
-      const color=i===0?'#842f25':'#214b5f';
+      const color=i===0?'var(--red)':'var(--blue)';
       side.style.setProperty('--energy',color);
       const pct=el('strong'),detail=el('small'),part=el('span');
       side.append(pct,el('span',names[i]),detail);stats.append(side);bar.append(part);
@@ -413,7 +413,7 @@
       scene.statNodes.forEach(({pct,detail,part,color},i)=>{
         pct.textContent=hasMarket?percentages[i]+'%':'—';
         detail.textContent=hasMarket?number(totals[i])+' frammenti · '+number(counts[i])+(counts[i]===1?' puntata':' puntate'):'Nessun mercato';
-        part.style.width=(total?percentages[i]:50)+'%';part.style.background=total?color:'#c7b38f';
+        part.style.width=(total?percentages[i]:50)+'%';part.style.background=total?color:'var(--line)';
       });
       const leader=totals[0]===totals[1]?null:totals[0]>totals[1]?0:1;
       const message=!hasMarket?'Puntate non disponibili':!total?'Nessuna puntata registrata':leader===null?'Sostegno in equilibrio':'STS sostiene '+names[leader]+'!';

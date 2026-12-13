@@ -6,6 +6,8 @@
   <meta name="page-type" content="software">
   <meta name="site-kind" content="software">
   <meta name="theme-color" content="#efe3c4">
+  <script src="/static/theme.js"></script>
+
   <meta name="description" content="Mana Arena — tornei Magic: The Gathering">
   <title>Mana Arena — Tornei Magic</title>
   <link rel="icon" type="image/webp" href="/static/grimorio/seal.webp">
@@ -58,6 +60,7 @@
       <a href="#admin-view" data-view-link="admin"><svg class="mobile-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14M8 4v4m8 2v4m-6 2v4"/></svg>Organizza</a>
     </nav>
     <div class="session-area" id="session-area"><label class="visually-hidden" for="player-identity">Il tuo nome</label><select id="player-identity"><option value="">Scegli il tuo nome</option></select><a href="/profilo" id="profile-open" class="button quiet" aria-label="Apri il tuo profilo" title="Apri il tuo profilo">Profilo</a></div>
+  <button id="theme-switch" type="button" role="switch" aria-label="Modalità scura" aria-checked="false"></button>
   <div class="fantasy-account"><span id="fantasy-mana" class="fantasy-mana" hidden><span class="visually-hidden"></span><span id="fantasy-mana-amount" aria-hidden="true"></span></span></div>
   </header>
   <main id="main-content" class="shell">
