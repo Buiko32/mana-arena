@@ -28,3 +28,18 @@ def test_asset_cache_reuses_digest_and_invalidates_changed_file(tmp_path, monkey
     assert pages._asset_version.cache_info().hits > hits
     script.write_text("second")
     assert pages.render_page("test.html") != before
+
+
+def test_grimorio_home_and_brand_have_transparent_backgrounds():
+    from PIL import Image
+
+    for name in ('mage.webp', 'seal.webp'):
+        with Image.open(pages.STATIC_DIR / 'grimorio' / name) as image:
+            alpha = image.getchannel('A')
+            histogram = alpha.histogram()
+            pixels = image.width * image.height
+            # Retain soft engraving edges while rejecting flat or empty images.
+            assert sum(histogram[:10]) > pixels * .20
+            assert sum(histogram[245:]) > pixels * .40
+            assert all(alpha.getpixel((x, y)) < 10
+                       for x in (0, image.width - 1) for y in (0, image.height - 1))

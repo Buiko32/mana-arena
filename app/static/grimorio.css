@@ -20,14 +20,14 @@ html[data-fantasy-ui] .brand{
   display:flex;align-items:center;width:auto;background:none;gap:.45rem;
   font:400 clamp(1.3rem,2.1vw,2rem)/1.3 var(--script);white-space:nowrap
 }
-html[data-fantasy-ui] .brand :is(.brand-logo,.brand-name){display:none}
-html[data-fantasy-ui] .brand::before{
-  content:"M";display:grid;place-items:center;width:1.55em;aspect-ratio:1;
-  background:radial-gradient(circle at 35% 20%,#b14b32,#721d17 67%,#471810);
-  color:#f6daa0;border:3px double #c98d5e;border-radius:49% 53% 45% 51%;
-  transform:rotate(-8deg);box-shadow:0 2px 3px #50271166,inset 0 0 0 2px #79251b
+html[data-fantasy-ui] .brand .brand-logo{
+  display:block;visibility:visible;width:clamp(38px,3.8vw,56px);height:auto;filter:drop-shadow(0 2px 2px #4e291344)
 }
-html[data-fantasy-ui] .brand::after{content:"Mana Arena"}
+html[data-fantasy-ui] .brand .brand-name{
+  display:inline;visibility:visible;font:inherit;letter-spacing:.025em;text-transform:none;color:#381d16
+}
+html[data-fantasy-ui] .life-page:has(#life.life-playing) .life-site-header .brand{background:none}
+html[data-fantasy-ui] .life-page:has(#life.life-playing) .brand .brand-name{display:none}
 html[data-fantasy-ui] .topbar .main-nav a{
   color:var(--text);font:600 clamp(.83rem,1.15vw,1.1rem)/1.15 var(--serif);
   padding-inline:.45rem;border-radius:0;background:none;box-shadow:none;border:0
@@ -46,7 +46,7 @@ html[data-fantasy-ui] .section-kicker{color:var(--red);font:700 .82rem var(--ser
   position:relative;isolation:isolate;display:flex;align-items:center;min-height:clamp(20rem,31vw,29rem);
   margin-block:1rem 2rem;border-bottom:4px double #a98756
 }
-.codex-front>img{position:absolute;right:0;bottom:0;width:54%;height:100%;object-fit:contain;object-position:right bottom;mix-blend-mode:multiply;pointer-events:none}
+.codex-front>img{position:absolute;right:0;bottom:0;width:54%;height:100%;object-fit:contain;object-position:right bottom;pointer-events:none}
 .codex-front>div{width:49%;padding:1.3rem 0 2rem 3%}
 #codex-title{font-size:clamp(3rem,6.6vw,6.4rem);line-height:1.2;margin:.12em 0;overflow-wrap:anywhere}
 #codex-title::first-letter{color:var(--red);font-size:1.15em}
@@ -72,18 +72,17 @@ html[data-fantasy-ui] :is(.tournament-card .state-tag,.achievement-reward,.profi
 html[data-fantasy-ui] :is(.muted,.profile-key-metrics dt,.profile-metrics dt,.achievement-status,.tournament-meta){color:var(--muted)}
 html[data-fantasy-ui] .life-page:not(:has(.life-playing)) :is(.life-side,.life-setup,.life-panel,.life-card,.life-config,.life-controls,fieldset){background:var(--panel);border-color:var(--line);color:var(--text)}
 /* Dark ink on the table preserves the seat and status colour coding. */
-html[data-fantasy-ui] :is(#life.life-playing,#live .arena-battle,#live-bet-dialog,#admin-store){
+html[data-fantasy-ui] :is(#life.life-playing,#live-bet-dialog,#admin-store){
   --panel:#182c38;--panel-2:#263f49;--text:#fff3d4;--muted:#e4d7c0;--amber:#e3b46e;
   --amber-bright:#ffda90;--green:#97deb3;--red:#ff958c;--blue:#b2d8fa;color:var(--text);color-scheme:dark
 }
 html[data-fantasy-ui] :is(#life.life-playing,#live-bet-dialog,#admin-store) :is(select,input,textarea,.button.quiet,.button.secondary){background-color:var(--panel);color:var(--text)}
-html[data-fantasy-ui] #live .arena-battle{background:#193542;border-color:#93642e}
 html[data-fantasy-ui] #live-bet-dialog{background:#182c38}
 .codex-identity{min-width:0}
 #profile-heading .codex-identity .avatar{width:3.4rem;height:3.4rem;border:3px double #946933}
 #profile-heading .codex-identity h1{overflow-wrap:anywhere}
 @media(max-width:720px){
-  html[data-fantasy-ui] .brand::after{display:none}
+  html[data-fantasy-ui] .brand .brand-name{display:none}
   html[data-fantasy-ui] .topbar .main-nav a{font-size:clamp(.65rem,2.9vw,.84rem);padding-inline:.1rem}
   .codex-front{min-height:0;margin-block:.6rem 1.25rem}
   .codex-front>div{width:100%;padding:1rem 0}
@@ -120,7 +119,6 @@ html[data-fantasy-ui] #live-bet-dialog{background:#182c38}
     repeating-conic-gradient(from 2deg at 50% 40%,#edcb844d 0deg .45deg,transparent .6deg 6deg),
     radial-gradient(circle at 50% 40%,#f7e5b7 37%,#39333a 58%,var(--energy) 73%)
 }
-#live .arena-distribution-side[data-theme=nero] strong{color:#f6e8d1}
 #live [data-theme=nero] :is(.arena-ambient-gem,.arena-hero-emblem,.arena-support-crystal),
 #live .arena-gem[data-theme=nero]{filter:grayscale(1) brightness(.32) contrast(1.45) drop-shadow(0 0 2px #efdebc)}
 html .arena-hero-frame[data-frame]{--portrait-frame-image:url(grimorio/frame-none.svg)}
@@ -128,11 +126,11 @@ html .arena-hero-frame[data-frame=ember]{--portrait-frame-image:url(grimorio/fra
 html .arena-hero-frame[data-frame=frost]{--portrait-frame-image:url(grimorio/frame-frost.svg)}
 html .arena-hero-frame[data-frame=grove]{--portrait-frame-image:url(grimorio/frame-grove.svg)}
 html .arena-hero-frame[data-frame=void]{--portrait-frame-image:url(grimorio/frame-void.svg)}
-html[data-fantasy-ui] :is(#live,#profile-heading,#arena-summoner-dialog) .arena-hero.arena-hero-frame,
-html[data-fantasy-ui] #live .arena-hero .arena-hero-art,.summoner-frame-swatch.arena-hero-frame{
+html[data-fantasy-ui] :is(#profile-heading,#arena-summoner-dialog) .arena-hero.arena-hero-frame,
+.summoner-frame-swatch.arena-hero-frame{
   background:#ebd5a5;border-radius:0
 }
-html[data-fantasy-ui] :is(#live,#arena-summoner-dialog) .arena-hero .arena-hero-caption{
+html[data-fantasy-ui] #arena-summoner-dialog .arena-hero .arena-hero-caption{
   background:#193542;color:#fff4d8;text-shadow:none
 }
 html[data-fantasy-ui] #arena-summoner-dialog{background:var(--paper);border:4px double #956637}
@@ -167,9 +165,6 @@ html[data-fantasy-ui] :is(.weekly-missions summary,.identity-player,.identity-pl
   color:var(--text);background:var(--panel-2);border-color:var(--line)
 }
 html[data-fantasy-ui] .identity-player:has(input:checked){outline:2px solid var(--red)}
-html[data-fantasy-ui] #live .arena-preview-panel{background:#193542;color:#fff4d8;border-color:#967549;border-radius:3px}
-html[data-fantasy-ui] #live .arena-stage::before,html[data-fantasy-ui] #live .arena-hero-art::after{background:none}
-html[data-fantasy-ui] #live .arena-hero-caption strong{font-family:var(--serif)}
 html[data-fantasy-ui] :is(.graph-match-card,.preset-row,.stat-chip,.player-chip,.elo-podium-row,.ffa-result-featured li[data-placement],.result-review-winner,.seed-row){
   background:var(--panel-2);color:var(--text);border-color:var(--line)
 }
