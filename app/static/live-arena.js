@@ -237,7 +237,14 @@
       quote:hero.querySelector('.arena-hero-quote')
     }));
     const particles=el('div',undefined,'arena-particles');particles.setAttribute('aria-hidden','true');
-    const versus=el('span','VS','arena-versus');
+    const versus=el('span',game?undefined:'VS','arena-versus');
+    const scores=[];
+    if(game){
+      // The original life meters remain accessible and handle the change animations.
+      versus.setAttribute('aria-hidden','true');
+      scores.push(el('span'),el('span'));
+      versus.append(scores[0],el('span','–'),scores[1]);
+    }
     stage.append(heroes[0],versus,heroes[1],particles);
     if(game){
       heroes.forEach(hero=>{
@@ -257,7 +264,7 @@
     const statNodes=ids.map((id,i)=>{
       const side=el('div',undefined,'arena-distribution-side');
       side.dataset.theme=settings(id,summoners,i).theme;
-      const color=themes[side.dataset.theme];
+      const color=i===0?'#842f25':'#214b5f';
       side.style.setProperty('--energy',color);
       const pct=el('strong'),detail=el('small'),part=el('span');
       side.append(pct,el('span',names[i]),detail);stats.append(side);bar.append(part);
@@ -285,7 +292,7 @@
       battle.append(support);
       root=battle;
     }
-    return {root,heroes,choices,poolValue,poolStatus,bar,statNodes,predictionText,communityText,staleText,recent,rows,badge,marketStatus,audience,life:[],recentKey:null,totalsKey:null};
+    return {root,heroes,scores,choices,poolValue,poolStatus,bar,statNodes,predictionText,communityText,staleText,recent,rows,badge,marketStatus,audience,life:[],recentKey:null,totalsKey:null};
   }
   function renderGroup(host, game, summoners, stale, market, marketStale) {
     const structure=JSON.stringify(['group',game.id,game.format,game.sides.map((side,i)=>side.members.map(member=>[member.id,member.name,settings(member.id,summoners,i%2)]))]);
@@ -382,6 +389,7 @@
     }
     if(game){
       game.sides.forEach((side,i)=>{
+        scene.scores[i].textContent=String(side.life);
         updateLife(scene.heroes[i],side,scene.life[i],!stale);
         ambient(scene.heroes[i],total?totals[i]/total:0,total,stale||marketStale);
       });
@@ -405,7 +413,7 @@
       scene.statNodes.forEach(({pct,detail,part,color},i)=>{
         pct.textContent=hasMarket?percentages[i]+'%':'—';
         detail.textContent=hasMarket?number(totals[i])+' frammenti · '+number(counts[i])+(counts[i]===1?' puntata':' puntate'):'Nessun mercato';
-        part.style.width=(total?percentages[i]:50)+'%';part.style.background=total?color:'#51465f';
+        part.style.width=(total?percentages[i]:50)+'%';part.style.background=total?color:'#c7b38f';
       });
       const leader=totals[0]===totals[1]?null:totals[0]>totals[1]?0:1;
       const message=!hasMarket?'Puntate non disponibili':!total?'Nessuna puntata registrata':leader===null?'Sostegno in equilibrio':'STS sostiene '+names[leader]+'!';

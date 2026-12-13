@@ -420,3 +420,24 @@ test('editor previews locked items, resets and only sends available combinations
   assert.equal(document.updated.hair,'long');
   assert.equal(dialog.open,false);
 });
+
+test('Grimorio updates central life in side order and retains the scheduled portraits and quotes',()=>{
+  const {arena,host}=setup(true);
+  const match={...market,quotes:[200,163],totals:[0,40]};
+  const outfits={a:{hair:'short'},b:{frame:'void',hair:'braided',robe:'crimson'}};
+  arena.render(host,match,null,outfits,id=>id);
+  assert.equal(host.querySelector('.arena-versus').text,'VS');
+  assert.match(host.text,/Anna.*2,00×.*VS.*Bruno.*1,63×/);
+  const check=values=>{
+    assert.deepEqual(host.querySelector('.arena-versus').children.map(n=>n.textContent),values);
+    const first=host.querySelector('.arena-hero');
+    assert.equal(first.dataset.frame,'void');
+    assert.equal(first.querySelector('.summoner-stack').children.at(-1).dataset.layer,'hair-braided');
+    assert.equal(first.querySelector('.arena-hero-quote').textContent,'1,63×');
+  };
+  arena.render(host,match,game,outfits,id=>id);
+  check(['17','–','20']);
+  const next={...game,sides:game.sides.map((s,i)=>({...s,life:i?34:0}))};
+  arena.render(host,match,next,outfits,id=>id);
+  check(['0','–','34']);
+});
