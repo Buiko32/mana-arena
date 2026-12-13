@@ -193,3 +193,55 @@ html[data-fantasy-ui] .reset-area p{color:var(--red)}
 @media(max-width:600px){
   #arena-summoner-dialog .fantasy-editor-preview .arena-hero{--portrait-frame-width:min(4.5vw,2.5dvh)}
 }
+
+/* Ink and parchment at night. Keep portrait artwork and seat colours intact. */
+:root[data-fantasy-ui][data-appearance=dark]{
+  color-scheme:dark;
+  --bg:#19191e;--panel:#25252b;--panel-2:#35333a;--line:#88734f;
+  --text:#f7ecd5;--muted:#d0c3ad;--amber:#e3ba79;--amber-bright:#ffdc9b;
+  --blue:#aad6e9;--red:#ffa394;--green:#acd8ad;
+  --paper:radial-gradient(ellipse at 50% 0%,#302929,transparent 65%),#19191e;
+  --shadow:0 4px 14px #0003
+}
+html[data-fantasy-ui][data-appearance=dark] :is(.topbar,.life-site-header,.main-nav,footer){
+  background:#211f23
+}
+html[data-appearance=dark][data-fantasy-ui] .brand .brand-name{color:var(--text)}
+html[data-appearance=dark][data-fantasy-ui] :is(.button.quiet,.button.secondary,.preset-button,.admin-tabs button,.detail-tabs button,.manager-subnav button,.live-open,.profile-back,.tournament-card .open-card){
+  background:var(--panel-2);color:var(--text)
+}
+html[data-appearance=dark][data-fantasy-ui] :is(input,textarea,select,.session-area select),
+html[data-appearance=dark][data-fantasy-ui] #life:not(.life-playing) :is(input,select,button:not(.button)){
+  background-color:#19191e;color:var(--text)
+}
+html[data-appearance=dark] :is(.button,.admin-tabs button,.detail-tabs button,.manager-subnav button)[aria-selected=true],
+html[data-appearance=dark][data-fantasy-ui] #life:not(.life-playing) button[aria-pressed=true],
+html[data-appearance=dark][data-fantasy-ui] .history-month-panel .history-grid button[aria-pressed=true]{
+  background:#784034;color:#fff4d8;border-color:#efcf91
+}
+html[data-appearance=dark] #arena-summoner-dialog .summoner-option:has(input:checked){background:#503930!important}
+html[data-appearance=dark] .player-profile-page .profile-result-elo[data-direction="1"]{color:#abdcb0;background:none}
+html[data-appearance=dark] .player-profile-page .profile-result-elo[data-direction="-1"]{color:#ffafa2;background:none}
+html[data-appearance=dark][data-fantasy-ui] .reset-area{background:#41282a}
+html[data-appearance=dark][data-fantasy-ui] :focus-visible{outline-color:#edc882}
+html[data-appearance=dark] .codex-front svg{color:#ddb873}
+#theme-switch{
+  position:relative;display:grid;place-items:center;flex:none;width:50px;height:44px;
+  padding:0;margin:0;border:0;background:transparent;cursor:pointer;color:var(--amber)
+}
+#theme-switch::before{
+  content:"";width:46px;height:24px;border:1px solid currentColor;border-radius:20px;
+  background:var(--panel-2);box-shadow:inset 0 1px 3px #24170d33
+}
+#theme-switch::after{
+  content:"☀";position:absolute;left:5px;width:20px;height:20px;
+  border-radius:50%;background:#7d251e;color:#ffe7ab;font:16px/20px Georgia,serif
+}
+#theme-switch[aria-checked=true]::after{content:"☾";transform:translateX(20px);background:#f1d59d;color:#181827}
+@media(prefers-reduced-motion:no-preference){#theme-switch::after{transition:transform .18s ease}}
+.life-page:has(#life.life-playing) #theme-switch{display:none}
+@media(max-width:650px){
+  html[data-fantasy-ui] .arena-page .topbar .session-area select{min-width:0}
+  html[data-fantasy-ui] .topbar .session-area{min-width:0}
+  html[data-fantasy-ui] .topbar:has(#theme-switch){column-gap:.25rem}
+}

@@ -38,6 +38,7 @@ def preview():
     return """<!doctype html><html lang="it" data-fantasy-ui><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mana Arena · Anteprima locale</title>
+<script>""" + (STATIC / "theme.js").read_text() + """</script>
 <style>""" + styles + """
 .gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(152px,100%),1fr));gap:1rem}
 @media(min-width:900px){
@@ -51,7 +52,7 @@ def preview():
 #preview-nav button[aria-pressed=true]{color:var(--red);border-bottom:2px solid currentColor}
 #preview-profile{max-width:740px;margin:2rem auto}
 </style><body class="arena-page"><header id="preview-nav">""" + brand + """
-<button data-page="home">Home</button><button data-page="live">Live</button><button data-page="preview-profile">Profilo</button></header>
+<button data-page="home">Home</button><button data-page="live">Live</button><button data-page="preview-profile">Profilo</button><button id="theme-switch" type="button" role="switch" aria-label="Modalità scura" aria-checked="false"></button></header>
 <main class="shell"><div id="home">""" + front + """
 <p id="codex-record">Prova libera con tutti gli elementi. Le scelte restano solo in questa pagina.</p>
 <button class="button primary" id="arena-summoner-open" hidden>Personalizza evocatore</button>
