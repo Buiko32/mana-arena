@@ -1,0 +1,148 @@
+(() => {
+  'use strict';
+  const dice=['reroll','plus','floor','double','triple'];
+  const names={reroll:'Ritira',plus:'+2',floor:'Minimo 8',double:'Doppio',triple:'Triplo',
+    win5:'Vittoria +5',win10:'Vittoria +10',shield5:'Scudo 5',shield10:'Scudo 10',balance:'Equilibrio ±5',immune:'Protezione totale'};
+  function applyRoll(value,key,rolls){
+    if(key==='reroll')return rolls[0];
+    if(key==='plus')return Math.min(20,value+2);
+    if(key==='floor')return Math.max(value,8);
+    return Math.max(value,...rolls);
+  }
+  const players=game=>game.sides.flatMap(s=>s.members.map(m=>m.id));
+  async function send(game,action,options={}){
+    const who=await (await fetch('/api/player/session',{cache:'no-store'})).json();
+    if(who.player_id!==game.proposer)throw Error('Accedi con il profilo che ha avviato la partita.');
+    const res=await fetch('/api/shop/table/'+action,{method:'POST',
+      headers:{'Content-Type':'application/json','X-Player-CSRF':who.csrf_token},
+      body:JSON.stringify({players:players(game),game:game.session_id,...options})});
+    const result=await res.json();
+    if(!res.ok)throw Error(result.detail||'Operazione non riuscita.');
+    return result;
+  }
+
+  function choose(game,root,persist,finish){
+    const r=game.rolls;
+    if(root.querySelector('.dice-choice'))return;
+    const panel=document.createElement('section');
+    panel.className='dice-choice';
+    const host=root.querySelector('.life-dice-dialog');
+    host.append(panel);
+    const members=game.sides.flatMap((s,side)=>s.members.map(m=>({...m,side})));
+    const codes={},choices={};
+    let index=0,available={},locked=false;
+    const summary=game.sides.map((s,i)=>s.name+' '+r.values[i]).join(' · ');
+    function show(title){
+      panel.replaceChildren();
+      const heading=document.createElement('strong');
+      heading.textContent=title;panel.append(heading);
+    }
+    function button(label,fn,selected=false){
+      const b=document.createElement('button');
+      b.type='button';b.textContent=label;
+      b.setAttribute('aria-pressed',selected);
+      b.onclick=async e=>{
+        e.stopPropagation();
+        if(locked)return;
+        locked=true;
+        try{await fn();}catch(err){alert(err.message);}
+        finally{locked=false;}
+      };
+      panel.append(b);
+      return b;
+    }
+    function done(){
+      panel.remove();delete r.pending;r.decided=true;finish();
+    }
+    async function reveal({results}){
+      r.reserved=true;
+      r.bonuses=results;
+      persist();
+      show('Rivelazione dei potenziamenti');
+      const animations=[],outcomes=[];
+      for(const {id,side,name} of members){
+        for(const [key,rolls] of Object.entries(results[id]||{})){
+          const value=r.values[side];
+          const next=applyRoll(value,key,rolls);
+          const line=document.createElement('div');
+          line.textContent=name+' · '+names[key];
+          if(dice.includes(key))outcomes.push(()=>{line.textContent+=' · '+value+' → '+next;});
+          panel.append(line);
+          if(rolls.length){
+            const tray=document.createElement('div');panel.append(tray);
+            for(const n of [value,...rolls]){
+              const canvas=document.createElement('canvas');
+              canvas.setAttribute('aria-label','D20 · '+n);
+              tray.append(canvas);
+              if(tray.children.length===1)window.ArenaDie.paint(canvas,n);
+              else animations.push(window.ArenaDie.launch(canvas,n,r.sound));
+              if(n!==next)outcomes.push(()=>{canvas.className='lost';});
+            }
+            animations.push(window.ArenaDie.collide([...tray.children]));
+          }
+        }
+      }
+      await Promise.all(animations);
+      outcomes.forEach(showResult=>showResult());
+      button('Mostra risultato finale',()=>{
+        for(const {id,side} of members){
+          for(const [key,rolls] of Object.entries(results[id]||{})){
+            const value=r.values[side];
+            r.values[side]=applyRoll(value,key,rolls);
+          }
+          root.querySelector('[data-roll-value="'+side+'"]').textContent=r.values[side];
+          window.ArenaDie.paint(root.querySelector('[data-die="'+side+'"]'),r.values[side]);
+        }
+        done();
+      });
+    }
+    function turn(){
+      const {id,side,name}=members[index], value=r.values[side];
+      show(name+' · D20 '+value);
+      const selected=choices[id]||[];
+      const taken=members.some(m=>m.side===side&&m.id!==id&&choices[m.id]?.some(k=>dice.includes(k)));
+      for(const [k,qty] of Object.entries(available[id]||{})){
+        const isDie=dice.includes(k);
+        if(isDie&&(taken||value===20||(k==='floor'&&value>=8)))continue;
+        const preview={plus:' → '+Math.min(20,value+2),floor:' → 8',reroll:' · sostituisci',double:' · migliore di 2',triple:' · migliore di 3'};
+        button(names[k]+(preview[k]||'')+' ×'+qty,()=>{
+          choices[id]=selected.filter(x=>dice.includes(x)!==isDie);
+          if(!selected.includes(k))choices[id].push(k);
+          turn();
+        },selected.includes(k));
+      }
+      if(id!==game.proposer&&!available[id]){
+        button('Usa codice inventario',async()=>{
+          const code=prompt('Codice personale da Emporio → Inventario');
+          if(!code)return;
+          codes[id]=code.trim().toLowerCase();
+          const response=await send(game,'options',{codes});
+          if(!response.available[id])throw Error('Codice non valido o scaduto.');
+          available=response.available;turn();
+        });
+      }else if(panel.children.length===1)panel.append('Nessun bonus disponibile.');
+      button(selected.length?'Conferma scelta':'Mantieni '+value,()=>{
+        index++;handoff();
+      }).className='accept';
+    }
+    function handoff(){
+      if(index<members.length){
+        show(summary);
+        button('Scelte di '+members[index].name,turn);
+      }else if(Object.values(choices).some(list=>list.length)){
+        show('Scelte confermate · '+summary);
+        button('Rivela insieme',async()=>reveal(await send(game,'resolve',{codes,choices})));
+        button('Rivedi le scelte',()=>{index=0;handoff();});
+      }else done();
+    }
+    if(r.bonuses){reveal({results:r.bonuses});return;}
+    show(summary);
+    button('Scegli potenziamenti',async()=>{
+      const res=await send(game,'options');
+      if(res.results)return reveal(res);
+      available=res.available;turn();
+    });
+    button('Conferma tutti senza bonus',done);
+  }
+  window.ArenaBonuses={choose,cancel:game=>send(game,'cancel')};
+})();

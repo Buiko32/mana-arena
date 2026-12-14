@@ -1,4 +1,5 @@
 """Personal weekly missions replayed from finalized results."""
+import json
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
@@ -98,6 +99,7 @@ def assigned_missions(player_id, week):
 class Progress:
     matches: int = 0
     wins: int = 0
+    max_winning_life: int = 0
     days: set = field(default_factory=set)
     opponents: set = field(default_factory=set)
     defeated: dict[str, None] = field(default_factory=dict)
@@ -118,7 +120,16 @@ class Progress:
 
 
 class WeeklyMissions:
-    def __init__(self):
+    def __init__(self, conn=None):
+        self.effects = {}
+        if conn is not None:
+            rows = conn.execute("SELECT player,week,item,data FROM shop_events WHERE action='use' ORDER BY id")
+            for pid, start, item, data in rows:
+                week = date.fromisoformat(start)
+                self.effects.setdefault((pid,week), []).append((item,json.loads(data)))
+                if item == 'carry':
+                    self.effects.setdefault((pid,week+timedelta(days=7)), [])
+        self.original = {}
         self.progress = {}
         self.balances = {}
 
@@ -141,6 +152,8 @@ class WeeklyMissions:
                       'last': last != player_id and last in opponents, 'tournament': tournament,
                       'team': team and won, 'podium': podium}
         progress.milestones.update(key for key, achieved in milestones.items() if achieved)
+        if won and winner_life is not None:
+            progress.max_winning_life = max(progress.max_winning_life,winner_life)
         if won and winner_life is not None and any(
             mission.minimum_life is not None and winner_life >= mission.minimum_life
             for mission in missions
@@ -151,20 +164,46 @@ class WeeklyMissions:
             progress.value(m.key) >= m.target for m in incomplete
         ):
             reward += PLATINUM_REWARD
-        self.balances[player_id] = self.balance(player_id) + reward
+        self.balances[player_id] = self.balances.get(player_id,0) + reward
+        self.original[player_id,week] = self.original.get((player_id,week),0)+reward
 
     def balance(self, player_id):
-        return self.balances.get(player_id, 0)
+        total = self.balances.get(player_id, 0)
+        # Reprice only modified weeks, including historical result corrections.
+        for pid, week in self.effects:
+            if pid == player_id:
+                total -= self.original.get((pid,week),0)
+                total += sum(m['reward'] for m in self.render(pid,week) if m['completed'])
+        return total
+
+    def current_progress(self,player_id):
+        return self.progress.get((player_id,week_start(datetime.now(timezone.utc))),Progress())
 
     def current(self, player_id, *, now=None):
         week = week_start(now or datetime.now(timezone.utc))
+        return self.render(player_id,week)
+
+    def render(self,player_id,week,include_extras=True):
         progress = self.progress.get((player_id, week), Progress())
+        assigned = list(assigned_missions(player_id,week))
+        steps = {}
+        effects = self.effects.get((player_id,week),[])
+        for item, data in effects:
+            key = data.get('target')
+            if item == 'swap':
+                replacement = next(m for m in CATALOG if m.key == data['replacement'])
+                assigned = [replacement if m.key == key else m for m in assigned]
+                steps.pop(key,None)
+            if item == 'step':
+                steps[key] = steps.get(key,0)+1
+        def value(key):
+            return progress.value(key)+steps.get(key,0)
         missions = [
             {'key': m.key, 'title': m.title, 'description': m.description, 'reward': m.reward,
-             'target': m.target, 'progress': min(progress.value(m.key), m.target),
-             'completed': progress.value(m.key) >= m.target,
+             'target': m.target, 'progress': min(value(m.key), m.target),
+             'completed': value(m.key) >= m.target,
              'tier': 'gold' if m.reward >= 20 else 'silver' if m.reward >= 10 else 'bronze'}
-            for m in assigned_missions(player_id, week)
+            for m in assigned
         ]
         for mission in missions:
             if mission['key'] == 'win_5':
@@ -179,4 +218,33 @@ class WeeklyMissions:
                 'reward': PLATINUM_REWARD, 'target': len(missions), 'progress': completed,
                 'completed': completed == len(missions), 'tier': 'platinum',
             })
+        if not include_extras:
+            return missions
+        for item,data in effects:
+            if item in ('extra','pact'):
+                extra = item == 'extra'
+                count = (progress.matches if extra else progress.wins)-data['start']
+                target = 5 if extra else 7
+                missions.append(dict(key=item,extra=True,tier='gold',target=target,
+                    title='Missione extra' if extra else "Patto dell’avventuriero",
+                    description='Gioca 5 partite dopo l’attivazione.' if extra else 'Vinci 7 partite dopo l’attivazione.',
+                    reward=25 if extra else 50,progress=min(target,max(0,count)),completed=count>=target))
+        last = week-timedelta(days=7)
+        for item,data in self.effects.get((player_id,last),[]):
+            if item != 'carry':
+                continue
+            old = next((m for m in self.render(player_id,last,False) if m['key']==data['target']),None)
+            if old and not old['completed']:
+                key = old['key']
+                previous = self.progress.get((player_id,last),Progress())
+                count = old['progress']+progress.value(key)
+                if key=='win_high_life':
+                    requirement = next(m.minimum_life for m in assigned_missions(player_id,last) if m.key==key)
+                    count = int(progress.max_winning_life >= requirement)
+                if key in ('opponents','opponents_3'):
+                    count -= len(previous.opponents & progress.opponents)
+                if key in ('win_3','win_5'):
+                    count -= len(previous.defeated.keys() & progress.defeated.keys())
+                missions.append(dict(old,key='carry_'+key,title='Memoria · '+old['title'],extra=True,
+                                     progress=min(count,old['target']),completed=count>=old['target']))
         return missions

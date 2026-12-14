@@ -89,7 +89,7 @@
 
   function weeklyMissions(missions) {
     if (!missions?.length) return '';
-    const assigned = missions.filter(mission => mission.tier !== 'platinum');
+    const assigned = missions.filter(mission => mission.tier !== 'platinum' && !mission.extra);
     const completed = assigned.filter(mission => mission.completed).length;
     return `<details class="weekly-missions" open>
       <summary>
@@ -128,6 +128,7 @@
         </div>` : ''}
       </li>`;
       }).join('')}</ul>
+      <a class="button quiet" href="/#emporio">Apri inventario missioni</a>
     </details>`;
   }
 

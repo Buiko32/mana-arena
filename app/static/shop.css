@@ -1,0 +1,41 @@
+#emporium{
+  width:min(970px,96vw);max-width:96vw;max-height:92dvh;margin:auto;padding:0;
+  background:var(--panel);color:var(--text);border:4px double var(--amber);border-radius:5px;
+  font:1rem/1.26 var(--serif);box-shadow:0 12px 70px #10070377
+}
+#emporium[open]{display:flex;flex-direction:column}
+#emporium::backdrop{background:#140f11aa;backdrop-filter:blur(4px)}
+#emporium :is(header,nav,.aisles,.stock){display:flex;align-items:center;gap:.55rem}
+#emporium>header{padding:.75rem 1rem .5rem;background:var(--panel-2)}
+#emporium h2{flex:1;font:clamp(1.35rem,5vw,2.1rem) var(--script);margin:0;color:var(--red)}
+#emporium :is(h3,p){margin:0;color:var(--text);line-height:1.16}
+#emporium h3{font:700 1.17rem/1.06 var(--serif)}
+#emporium nav{border-block:1px solid var(--line);gap:0}
+#emporium nav button{flex:1}
+#emporium :is(button,select){min-height:40px;padding:.4rem .55rem;border:1px solid var(--line);border-radius:3px;color:var(--text);background:var(--panel);font:600 .98rem var(--serif);cursor:pointer;min-width:0}
+#emporium :is(nav,.aisles) button{border:0}
+#emporium button:is([aria-pressed=true],[data-buy],[data-use],[data-code]){color:var(--panel);background:var(--red)}
+#emporium button:hover:not(:disabled){box-shadow:inset 0 0 0 2px var(--amber)}
+#emporium button:disabled{background:var(--panel-2);color:var(--muted);cursor:default}
+#emporium .shelf{overflow:auto;padding:clamp(.65rem,2vw,1.35rem);background:var(--paper);overscroll-behavior:contain}
+#emporium .aisles{flex-wrap:wrap;gap:.15rem;margin-bottom:.6rem}
+#emporium .aisles button{font-size:.92rem;padding:.3rem .44rem}
+#emporium .wares,.stock-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:.9rem;margin-top:1rem}
+#emporium article{position:relative;display:flex;flex-direction:column;gap:.55rem;background:var(--panel);border:1px solid var(--line);outline:1px solid var(--line);outline-offset:-5px;padding:1rem;box-shadow:var(--shadow);min-width:0}
+#emporium article header{color:var(--blue)}
+#emporium [data-group=Gloria] header{color:var(--red)}
+#emporium [data-group=Missioni] header{color:var(--green)}
+#emporium article svg{width:3.6rem;flex:none}
+#emporium article p{flex:1}
+#emporium .stock{justify-content:space-between}
+#emporium meter{width:100%;height:.55rem;accent-color:var(--green)}
+#emporium small{font-size:.86rem}
+#emporium .depleted>:not(.sold){opacity:.61;filter:grayscale(1)}
+#emporium .sold{position:relative;align-self:center;margin:.45rem 0;transform:rotate(-8deg);background:var(--panel);border:5px double currentColor;border-radius:4px;padding:.12em .5em;color:var(--red);font:900 1.68rem var(--serif);letter-spacing:.11em;box-shadow:0 2px 6px #39180332}
+#emporium li{padding:.6rem;border-bottom:1px solid var(--line)}
+#emporium li b{float:right}
+#emporium [role=status]:not(:empty){padding:.55rem;background:var(--panel-2);border-left:3px solid var(--red);margin-bottom:.75rem}
+#emporium output{font-size:1.35rem;letter-spacing:.1em}
+@media(max-width:420px){
+ html[data-fantasy-ui] .arena-page .topbar .main-nav a{font-size:clamp(.57rem,2.65vw,.73rem);padding-inline:0}
+}

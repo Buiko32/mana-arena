@@ -206,6 +206,8 @@ def create_app(*, data_dir=None, admin_username=None, admin_password=None, sessi
         response.delete_cookie('mana_player_session', path='/')
         return {'ok':True}
 
+    from .shop import register_shop
+    register_shop(application, db, player_write, admin_write)
     register_results(application, db, player_session, player_write)
     register_pages(application, db)
     register_admin_auth(application, db, admin_session, admin_write)

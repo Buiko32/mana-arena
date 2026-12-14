@@ -269,3 +269,21 @@
   .life-playing .life-support-background{animation:none;opacity:.6}
   .life-playing .life-support-burst i{display:none}
 }
+#life .life-dice-dialog{position:relative;background:var(--panel);color:var(--text);border:4px double var(--amber);border-radius:5px}
+#life .life-dice-player{border:1px solid var(--line);background:var(--panel-2)}
+#life .life-die-wrap{width:clamp(54px,18dvh,155px);height:auto;max-width:100%;aspect-ratio:1}
+#life .life-die-wrap span{background:var(--red);color:var(--panel);font:700 1.1rem var(--serif)}
+#life canvas[data-natural="20"]{filter:drop-shadow(0 0 7px #eca91f)}
+#life canvas[data-natural="1"]{filter:drop-shadow(0 0 5px #b33423)}
+#life .life-dice-dialog button{font:600 .98rem var(--serif);background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:.42rem .6rem;min-height:40px}
+#life .dice-choice{position:absolute;inset:auto 0 0;z-index:4;display:flex;flex-wrap:wrap;justify-content:center;gap:.45rem;background:var(--panel);padding:1rem;border-top:3px double var(--line);box-shadow:0 -8px 26px #20130733;max-height:87%;overflow:auto}
+#life .dice-choice :is(strong,div){width:100%;text-align:center;overflow-wrap:anywhere}
+#life .dice-choice button[aria-pressed=true],#life .dice-choice .accept{background:var(--red);color:var(--panel)}
+#life .dice-choice .accept{width:100%}
+#life .dice-choice canvas{width:min(30%,100px);height:auto}
+#life .dice-choice canvas.lost{opacity:.55}
+@media(max-height:500px){#life .life-die-wrap{width:14dvh}}
+#life .life-ffa-dice-grid .life-die-wrap{width:clamp(42px,min(50cqw,42cqh),102px)}
+#life .life-ffa-dice-grid .life-dice-name{max-width:100%;overflow-wrap:anywhere}
+#life .life-dice-dialog:has(.dice-choice) [data-dice-close]{visibility:hidden}
+#life .life-dice-dialog:has(.dice-choice) .life-roll-result{display:none}

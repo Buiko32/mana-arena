@@ -5,12 +5,12 @@ const path = require('node:path');
 const { createDemo, buy, openPack, finishPack, offerCard, acceptOffer, simulate, tearProgress, rotatePack } =
   require('../app/static/store-demo-model.js');
 
-test('admin mounts the demo inside its authenticated workspace', () => {
+test('admin mounts stock management inside its authenticated workspace', () => {
   const html = fs.readFileSync(path.join(__dirname, '../app/static/index.html'), 'utf8');
   const workspace = html.split('id="admin-workspace" hidden')[1].split('</main>')[0];
   assert.match(workspace, /data-admin-tab="store"/);
   assert.match(workspace, /id="admin-store"[^>]+hidden/);
-  assert.match(html, /src="\/static\/store-demo.js" defer/);
+  assert.match(html, /src="\/static\/shop.js" defer/);
 });
 
 test('purchases debit the selected demo profile and reset restores the fixtures', () => {
