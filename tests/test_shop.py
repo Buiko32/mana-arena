@@ -24,13 +24,18 @@ def login(client,pid):
     return headers
 
 
-def test_public_stock_and_limits(client):
+def test_enrolled_stock_and_limits(client):
     ids,admin = group(client)
-    public = client.get('/api/shop').json()
+    for path in ('/api/shop','/api/shop/stock'):
+        assert client.get(path).status_code == 401
+    assert client.post('/api/shop/buy',json={'item':'immune'}).status_code==401
+    client.post('/api/player/login',json={'player_id':ids[0]})
+    for path in ('/api/shop','/api/shop/stock'):
+        assert client.get(path).status_code == 403
+    first = login(client,ids[0])
+    public = client.get('/api/shop/stock').json()
     assert 'events' not in public
     assert [v['left'] for v in public['items'].values()] == [10,8,6,4,2,5,5,3,3,2,1,10,5,4,5,3]
-    assert client.post('/api/shop/buy',json={'item':'immune'}).status_code==401
-    first = login(client,ids[0])
     assert client.post('/api/shop/buy',headers=first,json={'item':'immune'}).status_code==409
     token = login(client,ids[-1])
     assert client.post('/api/shop/buy',headers=token,json={'item':'immune'}).is_success
@@ -146,7 +151,7 @@ def test_release_and_private_choice(client):
     assert client.get('/api/shop/stock').status_code==403
     assert client.get('/organizza/prova/dadi').status_code==401
     ids,admin=group(client)
-    for page in ('benvenuto','emporio','dadi'):
+    for page in ('benvenuto','emporio','dadi','live'):
         demo=client.get('/organizza/prova/'+page)
         assert demo.is_success and '__CATALOG__' not in demo.text
     pid=ids[-1]

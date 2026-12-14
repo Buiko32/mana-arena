@@ -105,31 +105,39 @@ def mission(conn, pid, item, target):
 def register_shop(app, db, player_write, admin_session, admin_write):
     register_access(app,db,player_write,admin_session,admin_write,stock)
 
+    def shop_session(conn, request):
+        check_open(conn)
+        session = viewer_session(conn, request)
+        if not session:
+            raise HTTPException(401, 'Scegli il tuo profilo per entrare nell’Emporio.')
+        if not conn.execute('SELECT 1 FROM shop_partners WHERE player=? AND choice IS NOT NULL',
+                            (session['player_id'],)).fetchone():
+            raise HTTPException(403, 'Scegli il tuo Pokémon per entrare nell’Emporio.')
+        return session
+
     @app.get('/api/shop/stock')
-    def shelf(response: Response):
+    def shelf(request: Request, response: Response):
         response.headers['Cache-Control'] = 'no-store'
         with db.transaction() as conn:
-            check_open(conn)
+            shop_session(conn, request)
             return dict(week=week(), items=stock(conn))
 
     @app.get('/api/shop')
     def catalogue(request: Request, response: Response):
         response.headers['Cache-Control'] = 'private, no-store'
         with db.transaction() as conn:
-            check_open(conn)
+            session = shop_session(conn, request)
             items = stock(conn)
             result = dict(items=items, week=week(), reset=(datetime.fromisoformat(week()).replace(tzinfo=ROME)+timedelta(days=7)))
-            session = viewer_session(conn, request)
-            if session:
-                pid = session['player_id']
-                rank, balance, name = ranking(conn)[pid]
-                for key,(qty,bought) in inventory(conn,pid).items():
-                    items[key].update(qty=qty, bought=bought)
-                events = conn.execute("""SELECT created,item,cost,action FROM shop_events
-                    WHERE player=? ORDER BY id DESC LIMIT 100""",(pid,))
-                result.update(trusted=trusted(conn,request,pid),owner_name=name, rank=rank, balance=balance, csrf=session['csrf'], player=pid,
-                              events=[dict(row) for row in events],
-                              missions=player_statistics(conn,pid)['weekly_missions'])
+            pid = session['player_id']
+            rank, balance, name = ranking(conn)[pid]
+            for key,(qty,bought) in inventory(conn,pid).items():
+                items[key].update(qty=qty, bought=bought)
+            events = conn.execute("""SELECT created,item,cost,action FROM shop_events
+                WHERE player=? ORDER BY id DESC LIMIT 100""",(pid,))
+            result.update(trusted=trusted(conn,request,pid),owner_name=name, rank=rank, balance=balance, csrf=session['csrf'], player=pid,
+                          events=[dict(row) for row in events],
+                          missions=player_statistics(conn,pid)['weekly_missions'])
             return result
 
     @app.put('/api/admin/shop')

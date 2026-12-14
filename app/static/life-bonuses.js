@@ -52,6 +52,12 @@
       panel.append(b);
       return b;
     }
+    function illustrate(el,key,label){
+      if(!window.ShopPreview)return;
+      el.title=label;
+      el.setAttribute('aria-label',label);
+      el.innerHTML=window.shopIcon(key);
+    }
     function done(){
       panel.remove();delete r.pending;r.decided=true;finish();
     }
@@ -68,8 +74,11 @@
           const value=r.values[side];
           const next=applyRoll(value,key,rolls);
           const line=document.createElement('div');
-          line.textContent=(owners[id]||name)+' · '+names[key];
-          if(dice.includes(key))outcomes.push(()=>{line.textContent+=' · '+value+' → '+next;});
+          const badge=document.createElement('span');
+          badge.textContent=names[key];
+          illustrate(badge,key,names[key]);
+          line.append((owners[id]||name)+' · ',badge);
+          if(dice.includes(key))outcomes.push(()=>{line.append(' · '+value+' → '+next);});
           panel.append(line);
           if(rolls.length){
             const tray=document.createElement('div');panel.append(tray);
@@ -110,11 +119,13 @@
         const isDie=dice.includes(k);
         if(isDie&&(taken||value===20||(k==='floor'&&value>=8)))continue;
         const preview={plus:' → '+Math.min(20,value+2),floor:' → 8',reroll:' · sostituisci',double:' · migliore di 2',triple:' · migliore di 3'};
-        button(names[k]+(preview[k]||'')+' ×'+qty,()=>{
+        const label=names[k]+(preview[k]||'')+' ×'+qty;
+        const option=button(label,()=>{
           choices[id]=selected.filter(x=>dice.includes(x)!==isDie);
           if(!selected.includes(k))choices[id].push(k);
           turn();
         },selected.includes(k));
+        illustrate(option,k,label);
       }
       if(!available[id]){
         button('Autorizza con Pokémon',async()=>{

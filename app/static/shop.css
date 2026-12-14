@@ -36,7 +36,8 @@
 #emporium article header small{display:block;font-weight:700;line-height:1.15;margin-bottom:.18rem}
 #emporium article p{flex:1}
 #emporium .stock{justify-content:space-between}
-#emporium meter{width:100%;height:.55rem;accent-color:var(--green)}
+#emporium meter{flex:1;min-width:2rem;height:1rem}
+#emporium .stock strong{white-space:nowrap}
 #emporium small{font-size:.86rem}
 #emporium .depleted>:not(.sold){opacity:.8;filter:grayscale(1)}
 #emporium .depleted>header{opacity:1;color:var(--muted)}

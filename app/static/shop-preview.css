@@ -15,4 +15,37 @@
 .lab-dice canvas{width:min(100%,170px);display:block;margin:auto}
 .shop-lab #emporium>header h2{font-size:1.55rem}
 .shop-lab #emporium>header h2::after{content:' · Prova';font:700 .95rem var(--serif)}
-.shop-lab #life .dice-choice{max-height:100%}
+.shop-lab #life .life-dice-dialog{background:var(--panel);color:var(--text);height:auto;padding:.5rem}
+.shop-lab #life .dice-choice{position:static;overflow:visible;box-shadow:none;border:0;max-height:none;padding:.6rem 0}
+.shop-lab #life .dice-choice button{margin:0;min-height:44px}
+.shop-lab #life .dice-choice button:has(svg){padding:.2rem;color:var(--blue);background:var(--panel-2);border:1px solid var(--line)}
+.shop-lab #life .dice-choice button[aria-pressed=true]:has(svg){outline:3px solid var(--red);outline-offset:-2px}
+.shop-lab .shop-icon{width:3.1rem;vertical-align:middle;color:var(--blue)}
+#lab-inventory{display:flex;align-items:center;gap:.45rem;justify-content:center;flex-wrap:wrap;margin-bottom:.6rem}
+#lab-inventory svg,.dice-choice span svg{width:2.5rem}
+.shop-lab:has(.life-playing){overflow:hidden}
+.shop-lab .life-playing .life-side{padding:3.5rem 0 .4rem}
+.shop-lab .life-playing .life-side:first-child .life-side-inner{transform:rotate(180deg)}
+.shop-lab .life-playing .life-side:first-child{padding:.4rem 0 3.5rem}
+.shop-lab .life-playing .life-side-heading{font-size:1.35rem}
+.shop-lab .life-playing .life-seating-2 .life-counter strong{font-size:min(28vw,20dvh)}
+.shop-lab .life-playing .defeated strong{color:var(--red)}
+.shop-lab #life.life-playing .life-dice-dialog{
+  position:fixed;inset:0;z-index:101;margin:auto;max-width:540px;width:96vw;
+  height:fit-content;max-height:96dvh;min-height:0;overflow:auto;justify-content:flex-start;
+  box-shadow:0 0 0 100vmax #08060bd9;border:3px double var(--amber);padding:1rem
+}
+.shop-lab .life-playing .life-dice-dialog>*{flex-shrink:0}
+.lab-controls{position:absolute;inset:50% 0 auto;transform:translateY(-50%);background:#121322;
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:center;padding:.3rem;gap:.4rem;border-block:1px solid #ac925a}
+.lab-controls small{flex-basis:100%;color:#ffe0a2;font-size:1rem}
+.shop-lab #life .lab-controls :is(a,button){border:1px solid #ac925a;color:#fff4d8;background:#272336;padding:.5rem .75rem;margin:0;border-radius:6px;min-height:40px}
+.shop-lab #life .lab-controls #open-roll{background:#ffcc87;color:#281c28;font-weight:800}
+@media(max-height:520px){
+  .shop-lab .life-playing .life-seating-2{grid-template-columns:1fr 1fr;grid-template-rows:1fr}
+  .shop-lab .life-playing .life-side:first-child .life-side-inner{transform:none}
+  .shop-lab .life-playing .life-table .life-side{padding:0 0 5.3rem}
+  .lab-controls{inset:auto 0 0;transform:none}
+}
+.shop-lab:has(.life-playing) main>:not(#live){display:none}
+.shop-lab #life .life-dice-dialog:has(.dice-choice) :is(#roll,#back-table,[role=status]){display:none}

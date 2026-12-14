@@ -138,7 +138,7 @@ def register_access(app,db,player_write,admin_session,admin_write,stock):
 
     @app.get('/organizza/prova/{page}',response_class=HTMLResponse)
     def preview(page: str,session=Depends(admin_session)):
-        if page not in ('benvenuto','emporio','dadi'):
+        if page not in ('benvenuto','emporio','dadi','live'):
             raise HTTPException(404)
         return render_page('shop-preview.html')[0].replace('__CATALOG__', json.dumps(stock()))
 
