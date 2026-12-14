@@ -7,15 +7,15 @@
   document.body.append(shop);
   let data, page='Negozio', group='Tutto', busy=false, timer;
   const money = n => '<span class="mana-fragment-icon" aria-hidden="true"></span> '+n;
-  const marks = ['↻','+2','8','Ⅱ','Ⅲ','+5','−5','+10','−10','±5','∞','↻','+','◷','+1','✦'];
-  const paths = {
-    Dadi:'M32 5 56 19 56 45 32 59 8 45 8 19Z M8 19 32 12 56 19 49 48 15 48 8 19 M32 12 15 48 M32 12 49 48 M15 48 32 59 49 48',
-    Elo:'M32 4 Q43 12 56 12 Q57 48 32 60 Q7 48 8 12 Q21 12 32 4Z M32 10 Q44 18 51 17 Q50 44 32 54 Q14 44 13 17 Q20 18 32 10Z',
-    Missioni:'M17 10H54Q60 10 58 20H48M54 10Q48 10 48 20V51Q48 58 41 58H11Q5 58 5 48H34Q34 58 41 58 M12 48V18Q12 10 17 10 M19 19H41 M19 42H41'
+  const effects = {
+    reroll:'Rilancio', plus:'+2 al tiro', floor:'Minimo 8',
+    double:'Migliore di 2', triple:'Migliore di 3',
+    win5:'Guadagno +5', win10:'Guadagno +10',
+    shield5:'Scudo da 5', shield10:'Scudo da 10',
+    balance:'Bonus o scudo', immune:'Nessuna perdita',
+    swap:'Sostituisci', extra:'5 partite', carry:'Conserva',
+    step:'+1 progresso', pact:'7 vittorie'
   };
-  function seal(item,i){
-    return `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="${paths[item.group]}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><text x="31" y="37" fill="currentColor" text-anchor="middle" font-size="14" font-weight="700">${marks[i]}</text></svg>`;
-  }
   async function api(path='', body){
     if(window.ShopPreview)return window.ShopPreview.api(path,body);
     const res=await fetch('/api/shop'+path,body?{method:'POST',headers:{'Content-Type':'application/json','X-Player-CSRF':data.csrf},body:JSON.stringify(body)}:{cache:'no-store'});
@@ -23,7 +23,7 @@
     if(!res.ok)throw Error(result.detail || 'Operazione non riuscita.');
     return result;
   }
-  function card(k,item,i){
+  function card(k,item){
     const buying=page==='Negozio', sold=buying && !item.left;
     if((buying && group!=='Tutto' && group!==item.group)||(!buying && !item.qty))return '';
     const reason=sold?'Esaurito':!data.player?'Accedi per comprare':
@@ -34,7 +34,7 @@
     const action=item.group!=='Missioni'?'<small>Nel Segnavita dopo il tiro</small>':
       (select?`<select aria-label="Missione"><option value="">Scegli missione</option>${targets.map(m=>`<option value="${m.key}">${m.title}</option>`).join('')}</select>`:'')+`<button data-use="${k}">Attiva</button>`;
     return `<article data-group="${item.group}" class="${sold?'depleted':''}">
-      <header>${seal(item,i)}<div><small>${item.group}</small><h3>${item.name}</h3></div></header>
+      <header>${window.shopIcon(k)}<div><small>${item.group} · ${effects[k]}</small><h3>${item.name}</h3></div></header>
       <p>${item.effect}</p>
       ${sold?'<b class="sold">ESAURITO</b>':''}
       ${buying?`<div class="stock"><span>Disponibili <b>${item.left}/${item.total}</b></span><strong>${money(item.price)}</strong></div>
@@ -48,13 +48,13 @@
   function render(note=''){
     const reset=new Date(data.reset);
     const scroll=shop.querySelector('.shelf')?.scrollTop||0;
-    const cards=Object.entries(data.items).map(([k,item],i)=>card(k,item,i)).join('');
+    const cards=Object.entries(data.items).map(([k,item])=>card(k,item)).join('');
     const events=(data.events||[]).map(e=>`<li><small>${new Date(e.created.replace(' ','T')+'Z').toLocaleString('it')}</small> · ${data.items[e.item].name} <b>${e.cost?'−'+e.cost:'Utilizzo'}</b></li>`).join('');
     shop.innerHTML=`<header><h2>Emporio Arcano</h2><strong>${data.player?money(data.balance):'Ospite'}</strong><button data-close aria-label="Chiudi">×</button></header>
       <div class="shop-owner" hidden>Inventario di <bdi></bdi></div>
       <nav>${tabs(['Negozio','Inventario','Movimenti'],page,'page')}</nav>
       <div class="shelf"><div role="status"></div>
-      ${page==='Negozio'?`<div class="aisles">${tabs(['Tutto',...Object.keys(paths)],group,'filter')}</div>
+      ${page==='Negozio'?`<div class="aisles">${tabs(['Tutto','Dadi','Elo','Missioni'],group,'filter')}</div>
         <p>Al negozio arrivano nuove scorte tra: <b data-clock></b></p>
         ${!data.player?'Accedi al profilo per acquistare.':data.rank<=3?'Sul podio puoi acquistare solo magie delle missioni.':''}`:
         !data.player?'Accedi al profilo per vedere questa sezione.':page==='Inventario'?
