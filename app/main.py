@@ -52,6 +52,8 @@ def create_app(*, data_dir=None, admin_username=None, admin_password=None, sessi
             raise RuntimeError("La password condivisa deve essere diversa dai segreti amministrativi.")
         db.initialize()
         with MUTATION_LOCK, db.transaction() as conn:
+            from .shop_access import migrate_partners
+            migrate_partners(conn, secret.encode())
             admin = Database.admin_row(conn)
             if admin is None:
                 if not valid_bootstrap_password(password):
@@ -207,7 +209,7 @@ def create_app(*, data_dir=None, admin_username=None, admin_password=None, sessi
         return {'ok':True}
 
     from .shop import register_shop
-    register_shop(application, db, player_write, admin_write)
+    register_shop(application, db, player_write, admin_session, admin_write)
     register_results(application, db, player_session, player_write)
     register_pages(application, db)
     register_admin_auth(application, db, admin_session, admin_write)

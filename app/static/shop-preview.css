@@ -1,0 +1,18 @@
+.shop-lab{margin:0;min-height:100dvh}
+.shop-lab main{max-width:780px;margin:auto;padding:clamp(1rem,4vw,3rem);text-align:center}
+.shop-lab header small{font-weight:bold;letter-spacing:.18em;color:var(--amber)}
+.shop-lab h1,.shop-lab h2{color:var(--red);font:clamp(2rem,6vw,3.2rem) var(--script);margin:.5rem 0}
+.shop-lab h2{font-size:2rem}
+.shop-lab nav{display:flex;justify-content:center;gap:.45rem;flex-wrap:wrap;margin-top:1.55rem}
+.shop-lab nav a{padding:.65rem .9rem;text-decoration:none;background:var(--panel-2);color:var(--text);border:1px solid var(--line);font-weight:bold}
+.shop-lab nav [aria-current=page]{background:var(--red);color:var(--panel)}
+.shop-lab main>section{padding:1.1rem;background:var(--panel);border:4px double var(--amber);box-shadow:var(--shadow);margin-bottom:1rem}
+.shop-lab main button{margin:.25rem}
+.shop-lab #life{padding:0}
+.shop-lab .life-dice-dialog{min-height:330px;justify-content:center}
+.lab-dice{display:flex;justify-content:center}
+.lab-dice>div{width:50%;font-weight:700}
+.lab-dice canvas{width:min(100%,170px);display:block;margin:auto}
+.shop-lab #emporium>header h2{font-size:1.55rem}
+.shop-lab #emporium>header h2::after{content:' · Prova';font:700 .95rem var(--serif)}
+.shop-lab #life .dice-choice{max-height:100%}

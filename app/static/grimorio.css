@@ -72,11 +72,11 @@ html[data-fantasy-ui] :is(.tournament-card .state-tag,.achievement-reward,.profi
 html[data-fantasy-ui] :is(.muted,.profile-key-metrics dt,.profile-metrics dt,.achievement-status,.tournament-meta){color:var(--muted)}
 html[data-fantasy-ui] .life-page:not(:has(.life-playing)) :is(.life-side,.life-setup,.life-panel,.life-card,.life-config,.life-controls,fieldset){background:var(--panel);border-color:var(--line);color:var(--text)}
 /* Dark ink on the table preserves the seat and status colour coding. */
-html[data-fantasy-ui] :is(#life.life-playing,#live-bet-dialog,#admin-store){
+html[data-fantasy-ui] :is(#life.life-playing,#live-bet-dialog){
   --panel:#182c38;--panel-2:#263f49;--text:#fff3d4;--muted:#e4d7c0;--amber:#e3b46e;
   --amber-bright:#ffda90;--green:#97deb3;--red:#ff958c;--blue:#b2d8fa;color:var(--text);color-scheme:dark
 }
-html[data-fantasy-ui] :is(#life.life-playing,#live-bet-dialog,#admin-store) :is(select,input,textarea,.button.quiet,.button.secondary){background-color:var(--panel);color:var(--text)}
+html[data-fantasy-ui] :is(#life.life-playing,#live-bet-dialog) :is(select,input,textarea,.button.quiet,.button.secondary){background-color:var(--panel);color:var(--text)}
 html[data-fantasy-ui] #live-bet-dialog{background:#182c38}
 .codex-identity{min-width:0}
 #profile-heading .codex-identity .avatar{width:3.4rem;height:3.4rem;border:3px double #946933}

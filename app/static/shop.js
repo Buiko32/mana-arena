@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  if(document.body.classList.contains("shop-lab")&&!window.ShopPreview)return;
   const shop = document.createElement('dialog');
   shop.id = 'emporium';
   shop.setAttribute('aria-label','Emporio Arcano');
@@ -8,14 +9,15 @@
   const money = n => '<span class="mana-fragment-icon" aria-hidden="true"></span> '+n;
   const marks = ['↻','+2','8','Ⅱ','Ⅲ','+5','−5','+10','−10','±5','∞','↻','+','◷','+1','✦'];
   const paths = {
-    Destino:'M32 5 56 19 56 45 32 59 8 45 8 19Z M8 19 32 12 56 19 49 48 15 48 8 19 M32 12 15 48 M32 12 49 48 M15 48 32 59 49 48',
-    Gloria:'M32 4 Q43 12 56 12 Q57 48 32 60 Q7 48 8 12 Q21 12 32 4Z M32 10 Q44 18 51 17 Q50 44 32 54 Q14 44 13 17 Q20 18 32 10Z',
+    Dadi:'M32 5 56 19 56 45 32 59 8 45 8 19Z M8 19 32 12 56 19 49 48 15 48 8 19 M32 12 15 48 M32 12 49 48 M15 48 32 59 49 48',
+    Elo:'M32 4 Q43 12 56 12 Q57 48 32 60 Q7 48 8 12 Q21 12 32 4Z M32 10 Q44 18 51 17 Q50 44 32 54 Q14 44 13 17 Q20 18 32 10Z',
     Missioni:'M17 10H54Q60 10 58 20H48M54 10Q48 10 48 20V51Q48 58 41 58H11Q5 58 5 48H34Q34 58 41 58 M12 48V18Q12 10 17 10 M19 19H41 M19 42H41'
   };
   function seal(item,i){
     return `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="${paths[item.group]}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><text x="31" y="37" fill="currentColor" text-anchor="middle" font-size="14" font-weight="700">${marks[i]}</text></svg>`;
   }
   async function api(path='', body){
+    if(window.ShopPreview)return window.ShopPreview.api(path,body);
     const res=await fetch('/api/shop'+path,body?{method:'POST',headers:{'Content-Type':'application/json','X-Player-CSRF':data.csrf},body:JSON.stringify(body)}:{cache:'no-store'});
     const result=await res.json();
     if(!res.ok)throw Error(result.detail || 'Operazione non riuscita.');
@@ -49,20 +51,26 @@
     const cards=Object.entries(data.items).map(([k,item],i)=>card(k,item,i)).join('');
     const events=(data.events||[]).map(e=>`<li><small>${new Date(e.created.replace(' ','T')+'Z').toLocaleString('it')}</small> · ${data.items[e.item].name} <b>${e.cost?'−'+e.cost:'Utilizzo'}</b></li>`).join('');
     shop.innerHTML=`<header><h2>Emporio Arcano</h2><strong>${data.player?money(data.balance):'Ospite'}</strong><button data-close aria-label="Chiudi">×</button></header>
+      <div class="shop-owner" hidden>Inventario di <bdi></bdi></div>
       <nav>${tabs(['Negozio','Inventario','Movimenti'],page,'page')}</nav>
       <div class="shelf"><div role="status"></div>
       ${page==='Negozio'?`<div class="aisles">${tabs(['Tutto',...Object.keys(paths)],group,'filter')}</div>
-        <p>Scorte condivise · Rifornimento lunedì alle 00:00 (Roma) · <b data-clock></b></p>
+        <p>Al negozio arrivano nuove scorte tra: <b data-clock></b></p>
         ${!data.player?'Accedi al profilo per acquistare.':data.rank<=3?'Sul podio puoi acquistare solo magie delle missioni.':''}`:
         !data.player?'Accedi al profilo per vedere questa sezione.':page==='Inventario'?
-        '<p>Partita sul telefono di un altro giocatore? Autorizza un solo utilizzo al tavolo per 10 minuti.</p><button data-code>Genera codice tavolo</button> <output></output>':''}
+        '<p>Su un altro telefono, scegli il tuo Pokémon per autorizzare l’uso dei bonus.</p>':''}
       ${page==='Movimenti'?`<ul>${events||'<li>Nessun movimento in negozio.</li>'}</ul>`:`<section class="wares">${cards||'Nessun oggetto.'}</section>`}</div>`;
+    if(data.player){
+      const owner=shop.querySelector('.shop-owner');
+      owner.hidden=false;
+      owner.querySelector('bdi').textContent=data.owner_name;
+    }
     shop.querySelector('[role=status]').textContent=note;
     if(!note)shop.querySelector('.shelf').scrollTop=scroll;
     const clock=shop.querySelector('[data-clock]');
     clearInterval(timer);
     if(clock){
-      const tick=()=>{const min=Math.max(0,Math.ceil((reset-Date.now())/60000));clock.textContent=Math.floor(min/1440)+'g '+Math.floor(min%1440/60)+'h '+min%60+'m';};
+      const tick=()=>{const min=Math.max(0,Math.ceil((reset-Date.now())/60000));clock.textContent=[Math.floor(min/1440),String(Math.floor(min%1440/60)).padStart(2,'0'),String(min%60).padStart(2,'0')].join(':');};
       tick();
       timer=setInterval(async()=>{
         tick();
@@ -82,8 +90,36 @@
     shop.innerHTML='<button data-close>Chiudi</button> Caricamento…';
     try{data=await api();render();}catch(e){shop.append(e.message);}
   }
-  document.querySelector('[data-shop]').onclick=e=>{e.preventDefault();open();};
-  if(location.hash==='#emporio'){page='Inventario';open();}
+  const link=document.querySelector('[data-shop]');
+  let onboarding=false,checked='',fromProfile=location.hash==='#emporio';
+  async function refresh(clicked=false){
+    if(onboarding)return;
+    if(window.ShopPreview){if(clicked)await open();return;}
+    onboarding=true;
+    try{
+      const info=await ShopPartner.call('status');
+      link.hidden=!info.enabled;
+      if(!info.enabled){shop.close();checked='';return;}
+      if(shop.open&&data&&info.player!==data.player)shop.close();
+      if(info.player&&!info.enrolled){
+        if(!clicked && (checked===info.player||document.querySelector('dialog[open]')))return;
+        checked=info.player;
+        const chosen=await ShopPartner.enroll(info);
+        if(!chosen)return;
+        clicked=true;
+      }
+      if(fromProfile){page='Inventario';fromProfile=false;clicked=true;}
+      if(clicked)await open();
+    }catch(error){if(clicked||document.querySelector('.partner-dialog'))alert(error.message);}
+    finally{onboarding=false;}
+  }
+  link.onclick=e=>{e.preventDefault();refresh(true);};
+  if(!window.ShopPreview){
+    refresh();
+    document.addEventListener('player-identity-changed',()=>{shop.close();refresh();});
+    window.addEventListener('focus',()=>refresh());
+    setInterval(()=>{if(!document.hidden)refresh();},15000);
+  }
   shop.onclose=()=>clearInterval(timer);
   shop.onclick=async e=>{
     const button=e.target.closest('button');
@@ -94,14 +130,15 @@
     busy=true;
     const status=shop.querySelector('[role=status]');
     try{
-      if('code' in d){shop.querySelector('output').textContent=(await api('/code',{})).code;return;}
       const item=d.buy||d.use, info=data.items[item];
       const select=button.parentElement.querySelector('select');
       if(select&&!select.value)throw Error('Scegli una missione.');
-      if(!confirm(d.buy?`Acquistare ${info.name} per ${info.price} frammenti? Saldo residuo ${data.balance-info.price}.`:`Usare ${info.name}?`))return;
-      await api(d.buy?'/buy':'/use',{item,target:select?.value||''});
+      if(!confirm(d.buy?`Acquistare ${info.name} per ${data.owner_name} con ${info.price} frammenti? Saldo residuo ${data.balance-info.price}.`:`Usare ${info.name} dall’inventario di ${data.owner_name}?`))return;
+      const ticket=data.trusted?'':await ShopPartner.authorize(data.player,data.owner_name);
+      if(!data.trusted&&!ticket)return;
+      await api(d.buy?'/buy':'/use',{item,target:select?.value||'',ticket});
       data=await api();render(info.name+(d.buy?' acquistato.':' attivato.'));
-      document.dispatchEvent(new Event('player-profile-changed'));
+      if(!window.ShopPreview)document.dispatchEvent(new Event('player-profile-changed'));
     }catch(error){
       try{data=await api();render(error.message);}
       catch{status.textContent=error.message;status.scrollIntoView();}
@@ -110,8 +147,31 @@
   };
   window.openShopAdmin=async request=>{
     const host=document.querySelector('#admin-store');
-    const {items}=await api();
-    host.innerHTML='<h3>Scorte settimanali condivise</h3><p>Le quantità si applicano subito. Gli acquisti già effettuati restano conteggiati.</p><form class="stock-form">'+Object.entries(items).map(([k,v])=>`<label>${v.name}<input type="number" min="0" max="999" required name="${k}" value="${v.total}"></label>`).join('')+'<button class="button primary">Salva scorte</button><output></output></form>';
+    const {items,enabled,players}=await request('/api/admin/shop');
+    host.innerHTML='<div class="shop-admin"><h3>Emporio Arcano</h3><p data-release></p><button type="button" class="button primary" data-switch></button><h3>Laboratorio di prova</h3><p>Saldo, scorte e lanci separati dai dati dei giocatori.</p><div class="lab-links"><a class="button quiet" target="_blank" rel="noopener" href="/organizza/prova/benvenuto">Primo accesso</a><a class="button quiet" target="_blank" rel="noopener" href="/organizza/prova/emporio">Negozio di prova</a><a class="button quiet" target="_blank" rel="noopener" href="/organizza/prova/dadi">Prova i rilanci</a></div><details><summary>Ripristina una scelta dimenticata</summary><select aria-label="Giocatore"></select> <button class="button quiet" type="button" data-reset>Ripristina scelta</button></details></div><h3>Scorte settimanali condivise</h3><p>Le quantità si applicano subito. Gli acquisti già effettuati restano conteggiati.</p><form class="stock-form">'+Object.entries(items).map(([k,v])=>`<label>${v.name}<input type="number" min="0" max="999" required name="${k}" value="${v.total}"></label>`).join('')+'<button class="button primary">Salva scorte</button><output></output></form>';
+    host.querySelector('[data-release]').textContent=enabled?'Aperto ai giocatori':'Chiuso ai giocatori';
+    const toggle=host.querySelector('[data-switch]');
+    toggle.textContent=enabled?'Chiudi Emporio':'Rivela e apri Emporio';
+    toggle.onclick=async()=>{
+      if(!confirm(enabled?'Sospendere gli acquisti e i nuovi bonus?':'Aprire il negozio e annunciarlo ai giocatori?'))return;
+      toggle.disabled=true;
+      try{
+        await request('/api/admin/shop/release',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:!enabled})});
+        await window.openShopAdmin(request);
+        await refresh();
+      }catch(err){alert(err.message);toggle.disabled=false;}
+    };
+    const select=host.querySelector('select');
+    for(const player of players)select.add(new Option(player.name,player.id));
+    const reset=host.querySelector('[data-reset]');
+    reset.disabled=!players.length;
+    reset.onclick=async()=>{
+      if(!confirm('Chiedere una nuova scelta a '+select.selectedOptions[0].text+'?'))return;
+      try{
+        await request('/api/admin/shop/partner/'+encodeURIComponent(select.value),{method:'DELETE'});
+        checked='';await window.openShopAdmin(request);
+      }catch(err){alert(err.message);}
+    };
     host.querySelector('form').onsubmit=async e=>{
       e.preventDefault();
       const out=host.querySelector('output');

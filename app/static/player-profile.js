@@ -128,7 +128,7 @@
         </div>` : ''}
       </li>`;
       }).join('')}</ul>
-      <a class="button quiet" href="/#emporio">Apri inventario missioni</a>
+      <a class="button quiet" href="/#emporio" hidden data-inventory>Apri inventario missioni</a>
     </details>`;
   }
 
@@ -259,6 +259,20 @@
       renderStatistics(stats);
       renderAchievements(stats.achievements);
       setupProfileTabs();
+      if(viewer?.player_id===playerId && window.ShopPartner){
+        ShopPartner.call('status').then(async info=>{
+          if(!info.enabled||info.player!==playerId)return;
+          const link=profileContent.querySelector('[data-inventory]');
+          if(link)link.hidden=false;
+          if(!info.enrolled){
+            if(!await ShopPartner.enroll(info))return;
+            info=await ShopPartner.call('status');
+          }
+          const host=document.createElement('div');
+          profileContent.querySelector('.profile-overview').after(host);
+          ShopPartner.reminder(host,info);
+        }).catch(()=>{});
+      }
       if (viewer?.player_id === playerId) {
         document.addEventListener('fantasy-summoner-changed', event => {
           $('#profile-heading .arena-hero').replaceWith(summonerPortrait(stats.player, event.detail));
