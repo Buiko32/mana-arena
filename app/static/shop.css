@@ -25,12 +25,21 @@
 #emporium article header{color:var(--blue)}
 #emporium [data-group=Elo] header{color:var(--red)}
 #emporium [data-group=Missioni] header{color:var(--green)}
-#emporium article svg{width:3.6rem;flex:none}
+#emporium article .shop-icon{
+  display:block;flex:none;box-sizing:border-box;width:clamp(3.8rem,17vw,4.25rem);aspect-ratio:1;
+  padding:.15rem;border:1px solid var(--line);border-radius:8px;
+  background:var(--panel-2);
+  background:linear-gradient(145deg,var(--panel),color-mix(in srgb,currentColor 10%,var(--panel)));
+  box-shadow:inset 0 0 0 2px var(--panel)
+}
+#emporium article header>div{min-width:0;overflow-wrap:anywhere}
+#emporium article header small{display:block;font-weight:700;line-height:1.15;margin-bottom:.18rem}
 #emporium article p{flex:1}
 #emporium .stock{justify-content:space-between}
 #emporium meter{width:100%;height:.55rem;accent-color:var(--green)}
 #emporium small{font-size:.86rem}
-#emporium .depleted>:not(.sold){opacity:.61;filter:grayscale(1)}
+#emporium .depleted>:not(.sold){opacity:.8;filter:grayscale(1)}
+#emporium .depleted>header{opacity:1;color:var(--muted)}
 #emporium .sold{position:relative;align-self:center;margin:.45rem 0;transform:rotate(-8deg);background:var(--panel);border:5px double currentColor;border-radius:4px;padding:.12em .5em;color:var(--red);font:900 1.68rem var(--serif);letter-spacing:.11em;box-shadow:0 2px 6px #39180332}
 #emporium li{padding:.6rem;border-bottom:1px solid var(--line)}
 #emporium li b{float:right}

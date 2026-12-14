@@ -185,7 +185,7 @@ def test_page_versions_script_and_stylesheet_urls_and_disables_html_cache(tmp_pa
     for asset in (
         'style.css', 'taste/motion.css', 'taste/motion.js', 'brackets.js', 'reveal.js',
         'app.js', 'player-results.js', 'history.js', 'admin-friendlies.js',
-        'shop.css', 'shop.js',
+        'shop.css', 'shop-icons.js', 'shop.js',
     ):
         digest = hashlib.sha256((Path('app/static') / asset).read_bytes()).hexdigest()[:12]
         assert f'/static/{asset}?v={digest}' in response.text
