@@ -51,7 +51,13 @@ Il negozio parte chiuso. Da **Organizza → Emporio** puoi aprirlo e chiuderlo s
 
 Il Laboratorio offre tre pagine per provare il primo accesso, fare acquisti e lanciare il D20. I pulsanti in alto consentono di passare tra le pagine nella stessa scheda, mantenendo i dati simulati. Ricaricando la pagina si riparte da 500 frammenti. Il laboratorio non invia acquisti o tiri al server.
 
-Al primo accesso dopo l’apertura, ogni giocatore sceglie in privato uno dei tre Pokémon estratti dai primi 151. Conviene effettuare la prima scelta sul proprio telefono. Il promemoria in **Profilo** si vede solo nella sessione e nel browser della scelta e si nasconde dopo dieci secondi. Se si cambia sessione e si dimentica il Pokémon, chi organizza può azzerare la scelta senza leggerla. La scelta è legata alla chiave di sessione del server, quindi dopo una rotazione della chiave va ripristinata.
+Al primo accesso dopo l’apertura, ogni giocatore sceglie in privato una delle tre immagini estratte tra i primi 151 Pokémon ancora disponibili. Se restano meno di tre immagini vengono mostrate quelle rimaste. La conferma è esclusiva. Se due giocatori hanno ricevuto la stessa immagine, la prima conferma valida la riserva e l’altro giocatore riceve una proposta aggiornata. Il ripristino da Organizza libera la scelta.
+
+In caso di doppioni assegnati prima dell’aggiornamento, conserva la scelta il primo profilo registrato nella tabella delle adesioni. Gli altri riceveranno una nuova proposta senza perdere saldo o inventario. Per autorizzare un’operazione, il selettore mostra tutte le immagini, così non rivela quali siano state assegnate.
+
+Le illustrazioni statiche del selettore sono servite da `app/static/partners`. Provengono dal campo `sprites.other.official-artwork.front_default` di [PokéAPI](https://pokeapi.co/docs/v2#pokemon), per gli ID da 1 a 151. [Fonte dei PNG](https://github.com/PokeAPI/sprites/tree/master/sprites/pokemon/other/official-artwork). Pokémon e le illustrazioni appartengono ai rispettivi titolari.
+
+Conviene effettuare la prima scelta sul proprio telefono. Il promemoria in **Profilo** si vede solo nella sessione e nel browser della scelta e si nasconde dopo dieci secondi. Se si cambia sessione e si dimentica il Pokémon, chi organizza può azzerare la scelta senza leggerla. La scelta è legata alla chiave di sessione del server, quindi dopo una rotazione della chiave va ripristinata.
 
 La selezione del nome al primo accesso presuppone che ciascuno usi il proprio profilo. Il Pokémon protegge dagli utilizzi accidentali. Con sole 151 possibilità, è opportuno evitare di condividere la propria scelta o lasciare incustodita la sessione originale.
 

@@ -79,6 +79,8 @@ def register_maintenance(application: FastAPI, db, admin_session, admin_write):
                 def activate_restored_database():
                     db.initialize()
                     with db.transaction() as conn:
+                        from .shop_access import migrate_partners
+                        migrate_partners(conn, application.state.auth.secret)
                         conn.execute("DELETE FROM sessions")
                 restored_photos = restore_backup(db, blob, after_install=activate_restored_database)
             except ValueError as exc:

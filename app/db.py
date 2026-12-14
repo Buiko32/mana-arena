@@ -48,6 +48,7 @@ class Database:
                 CREATE TABLE IF NOT EXISTS shop_release(id INTEGER PRIMARY KEY, enabled INTEGER NOT NULL);
                 INSERT OR IGNORE INTO shop_release VALUES(1,0);
                 CREATE TABLE IF NOT EXISTS shop_partners(player TEXT PRIMARY KEY, offer TEXT, choice TEXT, device TEXT, attempts INTEGER DEFAULT 0, until INTEGER DEFAULT 0);
+                CREATE UNIQUE INDEX IF NOT EXISTS unique_shop_partner ON shop_partners(choice) WHERE choice IS NOT NULL;
                 CREATE TABLE IF NOT EXISTS shop_permissions(ticket TEXT PRIMARY KEY, player TEXT, device TEXT, game TEXT, expires INTEGER);
                 CREATE TABLE IF NOT EXISTS shop_games(id TEXT PRIMARY KEY, owner TEXT, roster TEXT, result TEXT, created INTEGER);
                 CREATE TABLE IF NOT EXISTS admin (

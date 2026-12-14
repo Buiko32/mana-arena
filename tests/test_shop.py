@@ -179,3 +179,52 @@ def test_release_and_private_choice(client):
     assert client.delete('/api/admin/shop/partner/'+pid,headers=admin).is_success
     assert client.put('/api/admin/shop/release',headers=admin,json={'enabled':True}).is_success
     assert not client.get('/api/shop/status').json()['enrolled']
+
+
+def test_shared_offers_cannot_produce_duplicate_choices(client):
+    import json
+    ids, admin = group(client)
+    def sign_in(pid):
+        result = client.post('/api/player/login', json={'player_id':pid})
+        return {'X-Player-CSRF': result.json()['csrf_token']}
+
+    a, b = ids[:2]
+    first = sign_in(a)
+    offer = client.post('/api/shop/choices', headers=first).json()
+    with client.app.state.db.transaction() as conn:
+        conn.execute('INSERT INTO shop_partners(player,offer) VALUES (?,?)', (b,json.dumps(offer)))
+    pick = {'number':offer[0]}
+    assert client.post('/api/shop/choose',headers=first,json=pick).is_success
+    second = sign_in(b)
+    assert client.post('/api/shop/choose',headers=second,json=pick).status_code==409
+    updated = client.post('/api/shop/choices',headers=second).json()
+    assert len(set(updated))==3 and offer[0] not in updated
+    assert set(offer[1:]) <= set(updated)
+    assert client.post('/api/shop/choose',headers=second,json={'number':updated[0]}).is_success
+    from app.shop_access import available_numbers
+    key=client.app.state.auth.secret
+    with client.app.state.db.transaction() as conn:
+        assert len(available_numbers(conn,key))==149
+    assert client.delete('/api/admin/shop/partner/'+a,headers=admin).is_success
+    with client.app.state.db.transaction() as conn:
+        assert offer[0] in available_numbers(conn,key)
+
+
+def test_partner_upgrade_and_last_free_choices(client):
+    import hashlib
+    import hmac
+    from app.shop_access import fingerprint,migrate_partners
+    ids,_=group(client)
+    key=client.app.state.auth.secret
+    with client.app.state.db.transaction() as conn:
+        for pid in ids[:2]:
+            old=hmac.new(key,f'shop-partner:{pid}:25'.encode(),hashlib.sha256).hexdigest()
+            conn.execute('INSERT INTO shop_partners(player,choice) VALUES (?,?)',(pid,old))
+        migrate_partners(conn,key)
+        assert [tuple(r) for r in conn.execute('SELECT player,choice FROM shop_partners')]==[(ids[0],fingerprint(key,25))]
+        for n in range(1,151):
+            if n!=25:
+                conn.execute('INSERT INTO shop_partners(player,choice) VALUES (?,?)',(str(n),fingerprint(key,n)))
+    login(client,ids[1])
+    token={'X-Player-CSRF':client.post('/api/player/login',json={'player_id':ids[2]}).json()['csrf_token']}
+    assert client.post('/api/shop/choices',headers=token).status_code==409

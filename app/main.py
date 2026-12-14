@@ -52,6 +52,8 @@ def create_app(*, data_dir=None, admin_username=None, admin_password=None, sessi
             raise RuntimeError("La password condivisa deve essere diversa dai segreti amministrativi.")
         db.initialize()
         with MUTATION_LOCK, db.transaction() as conn:
+            from .shop_access import migrate_partners
+            migrate_partners(conn, secret.encode())
             admin = Database.admin_row(conn)
             if admin is None:
                 if not valid_bootstrap_password(password):

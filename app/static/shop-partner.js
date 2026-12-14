@@ -1,11 +1,31 @@
 (() => {
   'use strict';
   const names = ('Bulbasaur Ivysaur Venusaur Charmander Charmeleon Charizard Squirtle Wartortle Blastoise Caterpie Metapod Butterfree Weedle Kakuna Beedrill Pidgey Pidgeotto Pidgeot Rattata Raticate Spearow Fearow Ekans Arbok Pikachu Raichu Sandshrew Sandslash Nidoran♀ Nidorina Nidoqueen Nidoran♂ Nidorino Nidoking Clefairy Clefable Vulpix Ninetales Jigglypuff Wigglytuff Zubat Golbat Oddish Gloom Vileplume Paras Parasect Venonat Venomoth Diglett Dugtrio Meowth Persian Psyduck Golduck Mankey Primeape Growlithe Arcanine Poliwag Poliwhirl Poliwrath Abra Kadabra Alakazam Machop Machoke Machamp Bellsprout Weepinbell Victreebel Tentacool Tentacruel Geodude Graveler Golem Ponyta Rapidash Slowpoke Slowbro Magnemite Magneton Farfetch’d Doduo Dodrio Seel Dewgong Grimer Muk Shellder Cloyster Gastly Haunter Gengar Onix Drowzee Hypno Krabby Kingler Voltorb Electrode Exeggcute Exeggutor Cubone Marowak Hitmonlee Hitmonchan Lickitung Koffing Weezing Rhyhorn Rhydon Chansey Tangela Kangaskhan Horsea Seadra Goldeen Seaking Staryu Starmie Mr. Mime Scyther Jynx Electabuzz Magmar Pinsir Tauros Magikarp Gyarados Lapras Ditto Eevee Vaporeon Jolteon Flareon Porygon Omanyte Omastar Kabuto Kabutops Aerodactyl Snorlax Articuno Zapdos Moltres Dratini Dragonair Dragonite Mewtwo Mew').split(' ');
-  const number=n=>'#'+String(n).padStart(3,'0');
+  function artwork(n,lazy=false){
+    const img=document.createElement('img');
+    img.alt=names[n-1];
+    img.width=img.height=128;
+    img.loading=lazy?'lazy':'eager';
+    img.src='/static/partners/'+n+'.png';
+    return img;
+  }
+  function showPartner(name,n){
+    const el=dialog('Il Pokémon di '+name,'');
+    el.querySelector('p').append(artwork(n));
+    action(el,'Nascondi',()=>el.close());
+    el.showModal();
+    const hide=()=>el.close();
+    const timer=setTimeout(hide,10000);
+    document.addEventListener('visibilitychange',hide);
+    el.addEventListener('close',()=>{
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange',hide);
+    });
+  }
   async function call(path,csrf,body={}){
     const res=await fetch('/api/shop/'+path,csrf?{method:'POST',headers:{'Content-Type':'application/json','X-Player-CSRF':csrf},body:JSON.stringify(body)}:{cache:'no-store'});
     const result=await res.json();
-    if(!res.ok)throw Error(result.detail?.message||result.detail||'Operazione non riuscita.');
+    if(!res.ok)throw Object.assign(Error(result.detail?.message||result.detail||'Operazione non riuscita.'),{status:res.status});
     return result;
   }
   function dialog(title,description){
@@ -25,40 +45,70 @@
     el.querySelector('.partner-actions').append(btn);
     return btn;
   }
-  function picker(name,offer){
+  function picker(name,offer,refresh){
     return new Promise(resolve=>{
       const el=dialog(offer?'Scegli il tuo Pokémon':'Autorizza per '+name,
-        offer?name+', scegli in privato uno dei tre. Ti servirà per usare il tuo inventario su altri telefoni.':
+        offer?name+', scegli in privato una delle immagini disponibili. Ti servirà per usare il tuo inventario su altri telefoni.':
         'Tocca il Pokémon che hai scelto al primo accesso.');
       const list=document.createElement('div');
       list.className='partner-list'+(offer?' trio':'');
       const footer=el.querySelector('.partner-actions');
       if(!offer){
         const search=document.createElement('input');
-        search.type='search';search.placeholder='Cerca per nome o numero';search.autocomplete='off';
+        search.type='search';search.placeholder='Cerca Pokémon';search.autocomplete='off';
         search.setAttribute('aria-label',search.placeholder);
         search.oninput=()=>{
-          for(const btn of list.children)btn.hidden=!btn.textContent.toLowerCase().includes(search.value.trim().toLowerCase());
+          for(const btn of list.children)btn.hidden=!btn.firstChild.alt.toLowerCase().includes(search.value.trim().toLowerCase());
         };
         el.insertBefore(search,footer);
       }
       el.insertBefore(list,footer);
-      for(const n of offer||names.map((_,i)=>i+1)){
-        const btn=document.createElement('button');
-        btn.type='button';
-        btn.innerHTML='<small>'+number(n)+'</small> '+names[n-1];
-        btn.onclick=()=>{
-          if(offer&&!confirm('Confermi '+names[n-1]+' per '+name+'?'))return;
-          resolve(n);el.close();
-        };
-        list.append(btn);
-      }
+      let selected;
       action(el,'Annulla',()=>el.close());
-      el.onclose=()=>resolve(null);
+      const confirmChoice=offer?action(el,'Conferma scelta',()=>{
+        if(!selected)return;
+        resolve(selected);el.close();
+      }):null;
+      function display(numbers){
+        list.replaceChildren();
+        selected=null;
+        if(confirmChoice){
+          confirmChoice.disabled=true;
+          confirmChoice.className='button primary';
+        }
+        for(const n of numbers){
+          const btn=document.createElement('button');
+          btn.type='button';
+          btn.append(artwork(n,!offer));
+          if(offer)btn.setAttribute('aria-pressed','false');
+          btn.onclick=()=>{
+            if(!offer){resolve(n);el.close();return;}
+            for(const other of list.children)other.setAttribute('aria-pressed',String(other===btn));
+            selected=n;
+            confirmChoice.disabled=false;
+          };
+          list.append(btn);
+        }
+      }
+      display(offer||names.map((_,i)=>i+1));
+      const timer=refresh&&setInterval(async()=>{
+        if(document.hidden)return;
+        try{
+          const next=await refresh();
+          if(el.open && next.join()!==offer.join()){
+            offer=next;
+            display(next);
+            el.querySelector('p').textContent='Disponibilità aggiornata. Scegli una delle immagini rimaste.';
+          }
+        }catch(error){
+          if(el.open&&[403,409].includes(error.status)){el.close();alert(error.message);}
+        }
+      },10000);
+      el.onclose=()=>{clearInterval(timer);resolve(null);};
       el.showModal();
     });
   }
-  async function welcome(name,getOffer,save){
+  async function welcome(name,getOffer,save,live=false){
     const proceed=await new Promise(resolve=>{
       const el=dialog('È arrivato l’Emporio Arcano!',name+', ora puoi spendere i frammenti di mana in potenziamenti per dadi, Elo e missioni. Le scorte tornano ogni lunedì.');
       action(el,'Più tardi',()=>el.close());
@@ -67,10 +117,18 @@
       el.showModal();
     });
     if(!proceed)return false;
-    const n=await picker(name,await getOffer());
-    if(!n)return false;
-    await save(n);
-    return true;
+    for(;;){
+      let offer;
+      try{offer=await getOffer();}
+      catch(error){alert(error.message);return false;}
+      const n=await picker(name,offer,live?getOffer:null);
+      if(!n)return false;
+      try{await save(n);return true;}
+      catch(error){
+        alert(error.message);
+        if(error.status!==409)return false;
+      }
+    }
   }
   async function authorize(pid,name,game){
     const session=await call('status');
@@ -89,19 +147,15 @@
     btn.onclick=async()=>{
       try{
         const n=await call('reminder',info.csrf);
-        const el=dialog('Il Pokémon di '+info.name,number(n)+' · '+names[n-1]);
-        action(el,'Nascondi',()=>el.close());
-        el.showModal();
-        setTimeout(()=>el.close(),10000);
-        document.addEventListener('visibilitychange',()=>el.close(),{once:true});
+        showPartner(info.name,n);
       }catch(err){alert(err.message);}
     };
     host.append(btn);
   }
   function enroll(info){
-    return welcome(info.name,()=>call('choices',info.csrf),number=>call('choose',info.csrf,{number}));
+    return welcome(info.name,()=>call('choices',info.csrf),number=>call('choose',info.csrf,{number}),true);
   }
-  window.ShopPartner={picker,welcome,authorize,reminder,call,names,enroll};
+  window.ShopPartner={picker,welcome,authorize,reminder,call,showPartner,enroll};
   if(location.pathname==='/segnavita'){
     window.addEventListener('DOMContentLoaded',async()=>{
       try{

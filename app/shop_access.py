@@ -30,10 +30,35 @@ def device(request):
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
-def fingerprint(request, pid, number):
-    # A backup alone should not disclose the selected number.
-    key = request.app.state.auth.secret
-    return hmac.new(key, f'shop-partner:{pid}:{number}'.encode(), hashlib.sha256).hexdigest()
+def fingerprint(key, number):
+    # The same opaque value across profiles lets SQLite enforce exclusivity.
+    return hmac.new(key, f'shop-partner-v2:{number}'.encode(), hashlib.sha256).hexdigest()
+
+
+def migrate_partners(conn, key):
+    """Upgrade per-profile HMACs. Keep the oldest registration for each number."""
+    valid = {fingerprint(key, n) for n in range(1, 152)}
+    rows = conn.execute("SELECT player,choice FROM shop_partners WHERE choice IS NOT NULL ORDER BY rowid").fetchall()
+    claimed = {value for _, value in rows if value in valid}
+    for pid, saved in rows:
+        if saved in valid:
+            continue
+        for n in range(1, 152):
+            old = hmac.new(key, f'shop-partner:{pid}:{n}'.encode(), hashlib.sha256).hexdigest()
+            if secrets.compare_digest(old, saved):
+                value = fingerprint(key, n)
+                if value in claimed:
+                    conn.execute('DELETE FROM shop_permissions WHERE player=?', (pid,))
+                    conn.execute('DELETE FROM shop_partners WHERE player=?', (pid,))
+                else:
+                    conn.execute('UPDATE shop_partners SET choice=? WHERE player=?', (value, pid))
+                    claimed.add(value)
+                break
+
+
+def available_numbers(conn, key):
+    claimed = {row[0] for row in conn.execute('SELECT choice FROM shop_partners WHERE choice IS NOT NULL')}
+    return [n for n in range(1, 152) if fingerprint(key, n) not in claimed]
 
 
 def trusted(conn, request, pid):
@@ -114,10 +139,17 @@ def register_access(app,db,player_write,admin_session,admin_write,stock):
             row=conn.execute('SELECT offer,choice FROM shop_partners WHERE player=?',(pid,)).fetchone()
             if row and row['choice']:
                 raise HTTPException(409,'Hai già scelto il tuo Pokémon.')
-            if row:
-                return json.loads(row['offer'])
-            offer=secrets.SystemRandom().sample(range(1,152),3)
-            conn.execute('INSERT INTO shop_partners(player,offer) VALUES(?,?)',(pid,json.dumps(offer)))
+            free = available_numbers(conn, app.state.auth.secret)
+            if not free:
+                raise HTTPException(409, 'Tutti i Pokémon sono già assegnati.')
+            previous = json.loads(row['offer']) if row else []
+            offer = [n for n in previous if n in free]
+            pool = [n for n in free if n not in offer]
+            offer.extend(secrets.SystemRandom().sample(pool, min(3-len(offer),len(pool))))
+            if previous != offer:
+                conn.execute("""INSERT INTO shop_partners(player,offer) VALUES(?,?)
+                                ON CONFLICT(player) DO UPDATE SET offer=excluded.offer""",
+                             (pid,json.dumps(offer)))
             return offer
 
     @app.post('/api/shop/choose')
@@ -128,8 +160,12 @@ def register_access(app,db,player_write,admin_session,admin_write,stock):
             row=conn.execute('SELECT offer FROM shop_partners WHERE player=? AND choice IS NULL',(pid,)).fetchone()
             if not row or body.number not in json.loads(row[0]):
                 raise HTTPException(409,'Scelta non disponibile.')
+            # BEGIN IMMEDIATE serializes two confirmations from overlapping offers.
+            choice = fingerprint(app.state.auth.secret, body.number)
+            if conn.execute('SELECT 1 FROM shop_partners WHERE choice=?', (choice,)).fetchone():
+                raise HTTPException(409, 'Questo Pokémon è già stato scelto. Scegline un altro.')
             conn.execute('UPDATE shop_partners SET choice=?,device=?,offer=NULL WHERE player=?',
-                         (fingerprint(request,pid,body.number),device(request),pid))
+                         (choice,device(request),pid))
         return True
 
     @app.post('/api/shop/reminder')
@@ -141,7 +177,7 @@ def register_access(app,db,player_write,admin_session,admin_write,stock):
                 raise HTTPException(403,'Usa la sessione originale o chiedi il ripristino a chi organizza.')
             saved=conn.execute('SELECT choice FROM shop_partners WHERE player=?',(pid,)).fetchone()[0]
             for number in range(1,152):
-                if secrets.compare_digest(saved,fingerprint(request,pid,number)):
+                if secrets.compare_digest(saved,fingerprint(app.state.auth.secret,number)):
                     return number
             raise HTTPException(409,'Chiedi il ripristino a chi organizza.')
 
@@ -159,7 +195,7 @@ def register_access(app,db,player_write,admin_session,admin_write,stock):
             attempts=row['attempts'] if now<row['until'] else 0
             if attempts>=4:
                 raise HTTPException(429,'Troppi tentativi. Riprova tra qualche minuto.')
-            if not secrets.compare_digest(row['choice'],fingerprint(request,pid,body.number)):
+            if not secrets.compare_digest(row['choice'],fingerprint(app.state.auth.secret,body.number)):
                 conn.execute('UPDATE shop_partners SET attempts=?,until=? WHERE player=?',(attempts+1,now+600,pid))
                 # Return a response so the failed attempt commits.
                 return JSONResponse({'detail':'Pokémon errato. Nessun bonus utilizzato.'},status_code=403)

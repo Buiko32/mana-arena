@@ -50,7 +50,7 @@
     while(offer.size<3)offer.add(1+Math.floor(Math.random()*151));
     await ShopPartner.welcome('Ada',()=>[...offer],n=>{partner=n;notice.textContent='Scelta salvata solo nella simulazione.';});
   };
-  $('#remember').onclick=()=>{notice.textContent=partner?ShopPartner.names[partner-1]:'Avvia prima la scelta.';};
+  $('#remember').onclick=()=>{if(partner)ShopPartner.showPartner('Ada',partner);else notice.textContent='Avvia prima la scelta.';};
   $('#verify').onclick=async()=>{
     if(!partner){notice.textContent='Avvia prima la scelta.';return;}
     notice.textContent=(await ShopPartner.picker('Ada'))===partner?'Autorizzazione riuscita.':'Autorizzazione non concessa.';
