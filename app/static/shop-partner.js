@@ -109,7 +109,9 @@
       el.onclose=()=>resolve(false);
       el.showModal();
     });
-    if(!proceed)return false;
+    return proceed && selectPartner(name,getOffer,save,live);
+  }
+  async function selectPartner(name,getOffer,save,live=false){
     for(;;){
       let offer;
       try{offer=await getOffer();}
@@ -146,10 +148,10 @@
     };
     host.append(btn);
   }
-  function enroll(info){
-    return welcome(info.name,()=>call('choices',info.csrf),number=>call('choose',info.csrf,{number}),true);
+  function enroll(info,direct=false){
+    return (direct?selectPartner:welcome)(info.name,()=>call('choices',info.csrf),number=>call('choose',info.csrf,{number}),true);
   }
-  window.ShopPartner={picker,welcome,authorize,reminder,call,showPartner,enroll};
+  window.ShopPartner={picker,welcome,selectPartner,authorize,reminder,call,showPartner,enroll};
   if(location.pathname==='/segnavita'){
     window.addEventListener('DOMContentLoaded',async()=>{
       try{

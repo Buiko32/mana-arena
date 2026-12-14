@@ -19,3 +19,8 @@ test('each store item has a distinct decorative SVG, independent of catalog orde
     assert.match(page,/shop-icons\.js[\s\S]+shop\.js/);
   }
 });
+
+test('the dice lab loads its icons before rendering the initial inventory', () => {
+  const page = fs.readFileSync('app/static/shop-preview.html','utf8');
+  assert.match(page,/shop-icons\.js[\s\S]+shop-preview\.js/);
+});

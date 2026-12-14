@@ -37,8 +37,7 @@
       <header>${window.shopIcon(k)}<div><small>${item.group} · ${effects[k]}</small><h3>${item.name}</h3></div></header>
       <p>${item.effect}</p>
       ${sold?'<b class="sold">ESAURITO</b>':''}
-      ${buying?`<div class="stock"><span>Disponibili <b>${item.left}/${item.total}</b></span><strong>${money(item.price)}</strong></div>
-        <meter min="0" max="${item.total||1}" value="${item.left}" aria-label="Disponibilità"></meter>
+      ${buying?`<div class="stock"><span>Disponibilità:</span><meter min="0" max="${item.total||1}" low="${item.total*.25}" high="${item.total*.55}" optimum="${item.total||1}" value="${item.left}" aria-label="Disponibilità"></meter><strong>${money(item.price)}</strong></div>
         <small>Limite personale · ${item.bought||0}/${item.limit} a settimana</small>
         <button data-buy="${k}" ${reason?'disabled':''}>${reason||'Acquista'}</button>`:
         `<strong>Posseduti × ${item.qty}</strong>${action}`}
@@ -94,18 +93,30 @@
   let onboarding=false,checked='',fromProfile=location.hash==='#emporio';
   async function refresh(clicked=false){
     if(onboarding)return;
-    if(window.ShopPreview){if(clicked)await open();return;}
+
     onboarding=true;
     try{
+      if(window.ShopPreview){
+        if(clicked && await ShopPreview.enter())await open();
+        return;
+      }
       const info=await ShopPartner.call('status');
       link.hidden=!info.enabled;
       if(!info.enabled){shop.close();checked='';return;}
       if(shop.open&&data&&info.player!==data.player)shop.close();
-      if(info.player&&!info.enrolled){
-        if(!clicked && (checked===info.player||document.querySelector('dialog[open]')))return;
+      if(!info.player){
+        if(clicked||fromProfile){
+          alert('Scegli il tuo nome prima di entrare nell’Emporio.');
+          document.querySelector('#player-identity')?.focus();
+        }
+        return;
+      }
+      if(!info.enrolled){
+        shop.close();
+        if(!clicked && !fromProfile && (checked===info.player||document.querySelector('dialog[open]')))return;
         checked=info.player;
-        const chosen=await ShopPartner.enroll(info);
-        if(!chosen)return;
+        const chosen=await ShopPartner.enroll(info,clicked||fromProfile);
+        if(!chosen){fromProfile=false;return;}
         clicked=true;
       }
       if(fromProfile){page='Inventario';fromProfile=false;clicked=true;}
@@ -148,7 +159,7 @@
   window.openShopAdmin=async request=>{
     const host=document.querySelector('#admin-store');
     const {items,enabled,players}=await request('/api/admin/shop');
-    host.innerHTML='<div class="shop-admin"><h3>Emporio Arcano</h3><p data-release></p><button type="button" class="button primary" data-switch></button><h3>Laboratorio di prova</h3><p>Saldo, scorte e lanci separati dai dati dei giocatori.</p><div class="lab-links"><a class="button quiet" target="_blank" rel="noopener" href="/organizza/prova/benvenuto">Primo accesso</a><a class="button quiet" target="_blank" rel="noopener" href="/organizza/prova/emporio">Negozio di prova</a><a class="button quiet" target="_blank" rel="noopener" href="/organizza/prova/dadi">Prova i rilanci</a></div><details><summary>Ripristina una scelta dimenticata</summary><select aria-label="Giocatore"></select> <button class="button quiet" type="button" data-reset>Ripristina scelta</button></details></div><h3>Scorte settimanali condivise</h3><p>Le quantità si applicano subito. Gli acquisti già effettuati restano conteggiati.</p><form class="stock-form">'+Object.entries(items).map(([k,v])=>`<label>${v.name}<input type="number" min="0" max="999" required name="${k}" value="${v.total}"></label>`).join('')+'<button class="button primary">Salva scorte</button><output></output></form>';
+    host.innerHTML='<div class="shop-admin"><h3>Emporio Arcano</h3><p data-release></p><button type="button" class="button primary" data-switch></button><h3>Laboratorio di prova</h3><p>Saldo, scorte e lanci separati dai dati dei giocatori.</p><div class="lab-links"><a class="button quiet" target="_blank" rel="noopener" href="/organizza/prova/benvenuto">Primo accesso</a><a class="button quiet" target="_blank" rel="noopener" href="/organizza/prova/emporio">Negozio di prova</a><a class="button quiet" target="_blank" rel="noopener" href="/organizza/prova/dadi">Prova i rilanci</a><a class="button quiet" target="_blank" rel="noopener" href="/organizza/prova/live">Segnavita live</a></div><details><summary>Ripristina una scelta dimenticata</summary><select aria-label="Giocatore"></select> <button class="button quiet" type="button" data-reset>Ripristina scelta</button></details></div><h3>Scorte settimanali condivise</h3><p>Le quantità si applicano subito. Gli acquisti già effettuati restano conteggiati.</p><form class="stock-form">'+Object.entries(items).map(([k,v])=>`<label>${v.name}<input type="number" min="0" max="999" required name="${k}" value="${v.total}"></label>`).join('')+'<button class="button primary">Salva scorte</button><output></output></form>';
     host.querySelector('[data-release]').textContent=enabled?'Aperto ai giocatori':'Chiuso ai giocatori';
     const toggle=host.querySelector('[data-switch]');
     toggle.textContent=enabled?'Chiudi Emporio':'Rivela e apri Emporio';
