@@ -10,7 +10,7 @@
   const effects = {
     reroll:'Rilancio', plus:'+2 al tiro', floor:'Minimo 8',
     double:'Migliore di 2', triple:'Migliore di 3',
-    win5:'Guadagno +5', win10:'Guadagno +10',
+    risk:'Rischio +10 / −5', win5:'Guadagno +5', win10:'Guadagno +10',
     shield5:'Scudo da 5', shield10:'Scudo da 10',
     balance:'Bonus o scudo', immune:'Nessuna perdita',
     swap:'Sostituisci', extra:'5 partite', carry:'Conserva',
@@ -25,22 +25,24 @@
   }
   function card(k,item){
     const buying=page==='Negozio', sold=buying && !item.left;
+    if(buying && item.retired)return '';
     if((buying && group!=='Tutto' && group!==item.group)||(!buying && !item.qty))return '';
     const reason=sold?'Esaurito':!data.player?'Accedi per comprare':
       data.rank<=3 && item.group!=='Missioni'?'Riservato fuori podio':
       item.bought>=item.limit?'Limite raggiunto':data.balance<item.price?'Saldo insufficiente':'';
     const targets=(data.missions||[]).filter(m=>!m.completed&&!m.extra&&m.key!=='platinum'&&(k!=='step'||m.target>1));
     const select=['step','swap','carry'].includes(k);
-    const action=item.group!=='Missioni'?'<small>Nel Segnavita dopo il tiro</small>':
+    const action=item.group==='Elo'?'<small>Prima del tiro · Massimo 2 usi Elo a settimana</small>':
+      item.group==='Dadi'?'<small>Nel Segnavita dopo il tiro</small>':
       (select?`<select aria-label="Missione"><option value="">Scegli missione</option>${targets.map(m=>`<option value="${m.key}">${m.title}</option>`).join('')}</select>`:'')+`<button data-use="${k}">Attiva</button>`;
     return `<article data-group="${item.group}" class="${sold?'depleted':''}">
-      <header>${window.shopIcon(k)}<div><small>${item.group} · ${effects[k]}</small><h3>${item.name}</h3></div></header>
+      <header><span class="item-art">${window.shopIcon(k)}${buying?'':`<span class="item-qty"><span class="visually-hidden">Posseduti </span>×${item.qty}</span>`}</span><div><small>${item.group} · ${effects[k]}</small><h3>${item.name}</h3></div></header>
       <p>${item.effect}</p>
       ${sold?'<b class="sold">ESAURITO</b>':''}
       ${buying?`<div class="stock"><span>Disponibilità:</span><meter min="0" max="${item.total||1}" low="${item.total*.25}" high="${item.total*.55}" optimum="${item.total||1}" value="${item.left}" aria-label="Disponibilità"></meter><strong>${money(item.price)}</strong></div>
         <small>Limite personale · ${item.bought||0}/${item.limit} a settimana</small>
         <button data-buy="${k}" ${reason?'disabled':''}>${reason||'Acquista'}</button>`:
-        `<strong>Posseduti × ${item.qty}</strong>${action}`}
+        action}
     </article>`;
   }
   const tabs=(list,current,key)=>list.map(t=>`<button data-${key}="${t}" aria-pressed="${t===current}">${t}</button>`).join('');
@@ -131,7 +133,48 @@
     window.addEventListener('focus',()=>refresh());
     setInterval(()=>{if(!document.hidden)refresh();},15000);
   }
-  shop.onclose=()=>clearInterval(timer);
+  function confirmItem(key,buying){
+    const item=data.items[key];
+    const dialog=document.createElement('dialog');
+    dialog.id='shop-confirm';
+    dialog.setAttribute('aria-labelledby','confirm-title');
+    dialog.setAttribute('aria-describedby','confirm-effect');
+    const verb=buying?'acquisto':'attivazione';
+    dialog.innerHTML=`<form method="dialog">
+      <button value="cancel" class="receipt-close" aria-label="Chiudi">×</button>
+      <small>✦ Emporio Arcano ✦</small>
+      ${window.shopIcon(key)}
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-effect"></p>
+      <dl>
+        <div><dt>Inventario di</dt><dd><bdi></bdi></dd></div>
+        ${buying?`<div><dt>Prezzo</dt><dd>${money(item.price)}</dd></div>
+        <div><dt>Saldo attuale</dt><dd>${money(data.balance)}</dd></div>
+        <div class="remaining"><dt>Saldo dopo l’acquisto</dt><dd>${money(data.balance-item.price)}</dd></div>`:
+        '<div><dt>Quantità da usare</dt><dd>1</dd></div>'}
+      </dl>
+      <footer>
+        <button class="button quiet" value="cancel" autofocus>Annulla</button>
+        <button class="button primary" value="confirm">Conferma ${verb}</button>
+      </footer>
+    </form>`;
+    dialog.dataset.group=item.group;
+    dialog.querySelector('h2').textContent=item.name;
+    dialog.querySelector('p').textContent=item.effect;
+    dialog.querySelector('bdi').textContent=data.owner_name;
+    document.body.append(dialog);
+    return new Promise(resolve=>{
+      dialog.onclose=()=>{
+        dialog.remove();
+        resolve(shop.open&&dialog.returnValue==='confirm');
+      };
+      dialog.showModal();
+    });
+  }
+  shop.onclose=()=>{
+    clearInterval(timer);
+    document.querySelector('#shop-confirm')?.close('cancel');
+  };
   shop.onclick=async e=>{
     const button=e.target.closest('button');
     if(!button||busy)return;
@@ -144,7 +187,7 @@
       const item=d.buy||d.use, info=data.items[item];
       const select=button.parentElement.querySelector('select');
       if(select&&!select.value)throw Error('Scegli una missione.');
-      if(!confirm(d.buy?`Acquistare ${info.name} per ${data.owner_name} con ${info.price} frammenti? Saldo residuo ${data.balance-info.price}.`:`Usare ${info.name} dall’inventario di ${data.owner_name}?`))return;
+      if(!await confirmItem(item,Boolean(d.buy)))return;
       const ticket=data.trusted?'':await ShopPartner.authorize(data.player,data.owner_name);
       if(!data.trusted&&!ticket)return;
       await api(d.buy?'/buy':'/use',{item,target:select?.value||'',ticket});

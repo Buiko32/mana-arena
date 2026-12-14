@@ -4,8 +4,9 @@
   const items=JSON.parse(document.getElementById('demo-items').textContent);
   const state={items,balance:500,rank:6,owner_name:'Ada · Prova',player:'ada',trusted:true,
     missions:[{key:'five',title:'Cinque scintille',target:5}],events:[],reset:Date.now()+306000000};
-  for(const key of ['reroll','double','triple','win5','shield5'])items[key].qty=1;
-  const bags={bruno:{plus:1,reroll:1,win10:1},clara:{double:1,shield10:1},dario:{plus:1},elena:{triple:1}};
+  for(const key of ['reroll','double','triple','win5','shield5','risk'])items[key].qty=1;
+  const eloUses={};
+  const bags={bruno:{plus:1,reroll:1,risk:1},clara:{double:1,shield5:1},dario:{plus:1},elena:{triple:1}};
   const $=s=>document.querySelector(s);
   function update(){
     $('#wallet').textContent=state.balance+' frammenti';
@@ -60,7 +61,7 @@
           if(id!=='ada')available[id]=Object.fromEntries(Object.entries(bags[id]).filter(([,qty])=>qty));
         }
         for(const id of Object.keys(available)){
-          available[id]=Object.keys(available[id]);
+          available[id]=Object.keys(available[id]).filter(k=>items[k].group!=='Elo'||(eloUses[id]||0)<2);
         }
         return {available,owners};
       }
@@ -68,6 +69,7 @@
       for(const [id,keys] of Object.entries(options.choices)){
         results[id]={};
         for(const k of keys){
+          if(action==='elo')eloUses[id]=(eloUses[id]||0)+1;
           if(id==='ada')consume(k);
           else bags[id][k]--;
           results[id][k]=Array.from({length:({reroll:1,double:1,triple:2})[k]||0},die);

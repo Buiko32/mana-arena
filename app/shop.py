@@ -20,18 +20,28 @@ CATALOGUE = {
     'floor': ('Destino', 'Destino protetto', 'Porta un tiro inferiore a 8 a 8.', 15, 6, 5),
     'double': ('Destino', 'Doppio destino', 'Lancia un altro dado e tieni il migliore.', 30, 4, 2),
     'triple': ('Destino', 'Triplice destino', 'Lancia altri due dadi e tieni il migliore.', 50, 2, 1),
-    'win5': ('Gloria', 'Gloria minore', '+5 Elo su una variazione positiva.', 35, 5, 2),
-    'shield5': ('Gloria', "Scudo dell’onore", 'Proteggi fino a 5 Elo persi.', 30, 5, 2),
-    'win10': ('Gloria', 'Gloria maggiore', '+10 Elo su una variazione positiva.', 70, 3, 1),
-    'shield10': ('Gloria', 'Scudo superiore', 'Proteggi fino a 10 Elo persi.', 60, 3, 1),
-    'balance': ('Gloria', 'Equilibrio arcano', '+5 Elo in salita o proteggi fino a 5 in discesa.', 65, 2, 1),
-    'immune': ('Gloria', 'Protezione assoluta', 'Annulla la perdita Elo.', 120, 1, 1),
+    'win5': ('Gloria', 'Gloria', 'Se guadagni Elo, ottieni 5 punti in più.', 30, 3, 2),
+    'shield5': ('Gloria', "Scudo dell’onore", 'Se perdi Elo, recuperi fino a 5 punti senza superare il punteggio iniziale.', 25, 3, 2),
+    'risk': ('Gloria', 'Patto del rischio', 'Se guadagni Elo, ottieni 10 punti in più. Se ne perdi, perdi altri 5 punti.', 20, 2, 2),
     'swap': ('Missioni', 'Riscrivi il destino', 'Sostituisci una missione incompleta con una di pari valore.', 10, 10, 5),
     'extra': ('Missioni', 'Missione extra', 'Gioca altre 5 partite questa settimana per 25 frammenti.', 15, 5, 3),
     'carry': ('Missioni', 'Memoria arcana', 'Continua una missione incompleta la prossima settimana.', 15, 4, 3),
     'step': ('Missioni', 'Passo avanti', '+1 progresso a una missione numerica ordinaria.', 20, 5, 3),
     'pact': ('Missioni', 'Patto dell’avventuriero', 'Vinci altre 7 partite questa settimana per 50 frammenti.', 25, 3, 1),
 }
+
+
+# Keep previously purchased items usable without restocking them.
+RETIRED_ELO = {
+    'win10': ('Gloria maggiore', '+10 Elo su una variazione positiva.'),
+    'shield10': ('Scudo superiore', 'Proteggi fino a 10 Elo persi.'),
+    'balance': ('Equilibrio arcano', '+5 Elo in salita o proteggi fino a 5 in discesa.'),
+    'immune': ('Protezione assoluta', 'Annulla la perdita Elo.'),
+}
+
+
+def category_of(key):
+    return 'Gloria' if key in RETIRED_ELO else CATALOGUE[key][0]
 
 
 def week():
@@ -80,7 +90,7 @@ class Table(BaseModel):
 
 
 def mission(conn, pid, item, target):
-    require(CATALOGUE[item][0] == 'Missioni', 'Usa questo oggetto nel Segnavita.')
+    require(category_of(item) == 'Missioni', 'Usa questo oggetto nel Segnavita.')
     stats = player_statistics(conn, pid, shop_progress=True)
     base = {m['key']:m for m in stats['weekly_missions'] if not m.get('extra') and m['key'] != 'platinum'}
     data = {}
@@ -132,6 +142,9 @@ def register_shop(app, db, player_write, admin_session, admin_write):
             pid = session['player_id']
             rank, balance, name = ranking(conn)[pid]
             for key,(qty,bought) in inventory(conn,pid).items():
+                if key in RETIRED_ELO:
+                    title, effect = RETIRED_ELO[key]
+                    items[key] = dict(group='Elo', name=title, effect=effect, retired=True)
                 items[key].update(qty=qty, bought=bought)
             events = conn.execute("""SELECT created,item,cost,action FROM shop_events
                 WHERE player=? ORDER BY id DESC LIMIT 100""",(pid,))
@@ -233,7 +246,7 @@ def register_table(app, db, player_write):
                                     (pid,week())).fetchone()[0]
                 # Display eligible options before authorization, without exposing quantities.
                 available[pid] = [k for k,(qty,_) in inventory(conn,pid).items()
-                                  if qty>0 and CATALOGUE[k][0]==category
+                                  if qty>0 and category_of(k)==category
                                   and (category!='Gloria' or used<2)]
             if action=='options':
                 return {'available':available, 'owners':owners, 'phase':'dice' if previous else 'elo',

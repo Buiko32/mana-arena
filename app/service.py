@@ -79,9 +79,9 @@ def _elo_factor(row):
 def boosted(match,row,delta):
     item = match.get('boosts',{}).get(row['id'])
     if delta > 0:
-        return delta + {'win5':5,'win10':10,'balance':5}.get(item,0)
+        return delta + {'win5':5,'win10':10,'balance':5,'risk':10}.get(item,0)
     if delta < 0:
-        return min(0,delta+{'shield5':5,'shield10':10,'balance':5,'immune':-delta}.get(item,0))
+        return min(0,delta+{'shield5':5,'shield10':10,'balance':5,'immune':-delta,'risk':-5}.get(item,0))
     return delta
 
 
