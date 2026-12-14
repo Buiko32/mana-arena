@@ -5,7 +5,8 @@
   const layerOptions = {
     hair:{none:'Rasato',short:'Corti spettinati',long:'Lunghi mossi',ponytail:'Coda argentata',wild:'Ribelli',waves:'Onde lunghe',high:'Coda alta',crown:'Corona ramata',curly:'Ricci neri',braided:'Treccia platino'},
     eyes:{natural:'Naturali',violet:'Viola',cyan:'Ciano',green:'Verdi',gold:'Dorati',red:'Rossi'},
-    robe:{none:'Tunica semplice',arcane:'Abito arcano',crimson:'Mantello cremisi'},
+    robe:{none:'Tunica semplice',arcane:'Abito arcano',crimson:'Mantello cremisi',
+      forest:'Manto del bosco',lunar:'Abito lunare',solar:'Tunica del sole'},
     scarf:{none:'Nessuna',violet:'Sciarpa viola',cyan:'Sciarpa ciano'}
   };
   // Atlas coordinates in pixels: crop edges, left/right pupil and eye line.
@@ -36,10 +37,18 @@
     'scarf-violet':  [267, 550, .54, .51, 303],
     'scarf-cyan':    [755, 550, .54, .52, 303]
   };
+  // Reuse the registered atlas so collars stay aligned with every head.
+  const ensembles = {
+    'robe-forest':['base','robe-crimson'],
+    'robe-lunar':['robe-arcane','robe-crimson'],
+    'robe-solar':['base','robe-arcane']
+  };
   function layerImage(key) {
     const image=el('span',undefined,'summoner-layer');
     image.dataset.layer=key;
-    if(garments[key]){
+    if(ensembles[key]){
+      for(const piece of ensembles[key])image.append(layerImage(piece));
+    } else if(garments[key]){
       const [cx,top,sx,sy,y]=garments[key];
       const pct=n=>n*100/512+'%';
       image.style.setProperty('background-size',pct(1536*sx)+' '+pct(1024*sy));

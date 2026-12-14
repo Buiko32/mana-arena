@@ -350,7 +350,7 @@ test('all summoner combinations share a registered head, eyes and the selected o
     assert.equal(art.style.getPropertyValue('--iris'),arena.eyeColors[eyes]);
     assert.equal(art.style.getPropertyValue('--energy'),arena.themes[theme]);
     assert.equal(art.dataset.theme,theme);
-    for(const layer of art.children.filter(n=>/^(base|robe-|scarf-)/.test(n.dataset.layer))){
+    for(const layer of art.children.flatMap(n=>n.children.length?n.children:[n]).filter(n=>/^(base|robe-|scarf-)/.test(n.dataset.layer))){
       const size=layer.style.getPropertyValue('background-size');
       const position=layer.style.getPropertyValue('background-position');
       assert.match(size,/^[0-9.]+% [0-9.]+%$/);
@@ -360,7 +360,7 @@ test('all summoner combinations share a registered head, eyes and the selected o
     assert.equal(card.dataset.frame,frame);
     count++;
   }
-  assert.equal(count,16200);
+  assert.equal(count,32400);
 });
 
 test('editor previews locked items, resets and only sends available combinations with CSRF',async()=>{

@@ -55,7 +55,8 @@ def test_match_achievements_use_only_postlaunch_results_and_opening_elo(client):
     assert earned(client, b)['five_way']['unlocked_at'] is None
 
 
-def test_server_locks_rewards_until_confirmed_and_keeps_starting_options(client):
+def test_server_locks_rewards_when_open_wardrobe_is_off(client, monkeypatch):
+    monkeypatch.setattr("app.live.OPEN_WARDROBE", False)
     admin = admin_headers(client)
     a, b = [player(client, admin, name) for name in ('Anna','Bruno')]
     login = client.post('/api/player/login', json={'player_id': a['id']}).json()
@@ -144,7 +145,7 @@ def test_achievements_are_locked_until_activation_and_do_not_count_older_results
     assert timeline['starts_at'] is None
     assert len(timeline['items']) == 6
     assert not any(item['unlocked_at'] for item in timeline['items'])
-    assert client.put('/api/player/summoner', json={'frame':'void'}, headers=token).status_code == 403
+    assert client.put('/api/player/summoner', json={'frame':'void'}, headers=token).status_code == 200
     assert client.put('/api/player/summoner', json={'frame':'frost'}, headers=token).status_code == 200
 
     monkeypatch.setenv('START_SUMMONER_ACHIEVEMENTS', 'true')
@@ -174,3 +175,18 @@ def test_black_energy_available_at_start_and_persisted_across_views(client):
     assert client.get(url).json()['summoner']['theme'] == 'nero'
     assert client.get(f'/api/public/players/{pid}/statistics').json()['summoner']['theme'] == 'nero'
     assert client.get('/api/public/live-markets').json()['summoners'][pid]['theme'] == 'nero'
+
+
+def test_open_wardrobe_round_trip(client):
+    pid = player(client, admin_headers(client), 'Anna')['id']
+    login = client.post('/api/player/login', json={'player_id': pid}).json()
+    token = {'X-Player-CSRF': login['csrf_token']}
+    url = '/api/player/summoner'
+    options = client.get(url).json()['options']
+    assert {'forest', 'lunar', 'solar'} <= options['robe'].keys()
+    for group, variants in options.items():
+        for value, info in variants.items():
+            assert info['available']
+            assert client.put(url, json={group: value}, headers=token).status_code == 200
+            assert client.get(url).json()['summoner'][group] == value
+    assert client.put(url, json={'robe': 'invalid'}, headers=token).status_code == 422
