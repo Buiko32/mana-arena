@@ -53,7 +53,7 @@ html[data-fantasy-ui] .section-kicker{color:var(--red);font:700 .82rem var(--ser
 .codex-front svg{color:#8e572b;max-width:80%}
 #codex-record{color:var(--blue);font-size:clamp(1rem,1.6vw,1.32rem);margin:.55rem 0 1.2rem}
 .codex-front .button{margin:.2rem .25rem .2rem 0}
-html[data-fantasy-ui] :is(.button.quiet,.button.secondary,.preset-button,.admin-tabs button,.detail-tabs button,.manager-subnav button,.live-open,.profile-back,.tournament-card .open-card){
+html[data-fantasy-ui] :is(.button.quiet,.button.secondary,.preset-button,.admin-tabs button,.detail-tabs button,.manager-subnav button,.live-open,.tournament-card .open-card){
   color:var(--blue);background:#f6ebce;border-color:#967549;border-radius:3px;box-shadow:none
 }
 html[data-fantasy-ui] :is(.button.primary,.results-fab-group .results-fab,.button[aria-selected=true],.button[aria-pressed=true],.button:hover,.admin-tabs button.active,.detail-tabs button.active){
@@ -207,7 +207,7 @@ html[data-fantasy-ui][data-appearance=dark] :is(.topbar,.life-site-header,.main-
   background:#211f23
 }
 html[data-appearance=dark][data-fantasy-ui] .brand .brand-name{color:var(--text)}
-html[data-appearance=dark][data-fantasy-ui] :is(.button.quiet,.button.secondary,.preset-button,.admin-tabs button,.detail-tabs button,.manager-subnav button,.live-open,.profile-back,.tournament-card .open-card){
+html[data-appearance=dark][data-fantasy-ui] :is(.button.quiet,.button.secondary,.preset-button,.admin-tabs button,.detail-tabs button,.manager-subnav button,.live-open,.tournament-card .open-card){
   background:var(--panel-2);color:var(--text)
 }
 html[data-appearance=dark][data-fantasy-ui] :is(input,textarea,select,.session-area select),
@@ -299,3 +299,33 @@ html[data-fantasy-ui] .arena-page .topbar .main-nav a[aria-current=page]{box-sha
     flex:1 1 0;justify-content:flex-start;padding-top:.45rem;font-size:clamp(.65rem,3vw,.84rem)
   }
 }
+
+/* The profile reads as one page of the grimoire. */
+html[data-fantasy-ui] .player-profile-page :is(
+  .profile-key-metrics > div, .profile-metrics > div, .profile-placement,
+  .profile-best-win, .profile-streak-badge, .weekly-missions,
+  .weekly-missions summary, .achievement-card, .profile-recent .profile-match-outcome
+){
+  background:none;box-shadow:none;border-radius:0
+}
+html[data-fantasy-ui] .player-profile-page a.profile-back{
+  background:none;box-shadow:none;color:var(--blue)
+}
+html[data-fantasy-ui] .player-profile-page :is(
+  .profile-metrics > div, .profile-best-win, .profile-streak-badge,
+  .profile-match-outcome, .weekly-missions, .achievement-card
+){
+  border:0;padding-inline:0
+}
+html[data-fantasy-ui] .player-profile-page :is(.profile-metrics > div, .achievement-card){
+  border-top:1px solid var(--line)
+}
+html[data-fantasy-ui] .player-profile-page .weekly-missions{
+  border-bottom:1px solid var(--line)
+}
+html[data-fantasy-ui] .player-profile-page .weekly-missions summary{
+  padding-inline:0
+}
+html[data-fantasy-ui] .player-profile-page .profile-best-win{margin:0}
+html[data-appearance=dark] .player-profile-page .profile-match-outcome.win{color:#abdcb0}
+html[data-appearance=dark] .player-profile-page .profile-match-outcome.loss{color:#ffafa2}
