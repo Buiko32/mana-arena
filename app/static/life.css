@@ -287,3 +287,5 @@
 #life .life-ffa-dice-grid .life-dice-name{max-width:100%;overflow-wrap:anywhere}
 #life .life-dice-dialog:has(.dice-choice) [data-dice-close]{visibility:hidden}
 #life .life-dice-dialog:has(.dice-choice) .life-roll-result{display:none}
+#life .dice-choice .bonus-owner{color:var(--red);font:700 1.18rem var(--serif);border-bottom:1px solid var(--line);padding-bottom:.35rem}
+#life .dice-choice button{overflow-wrap:anywhere;max-width:100%}
