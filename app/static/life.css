@@ -285,7 +285,6 @@
 @media(max-height:500px){#life .life-die-wrap{width:14dvh}}
 #life .life-ffa-dice-grid .life-die-wrap{width:clamp(42px,min(50cqw,42cqh),102px)}
 #life .life-ffa-dice-grid .life-dice-name{max-width:100%;overflow-wrap:anywhere}
-#life .life-dice-dialog:has(.dice-choice) [data-dice-close]{visibility:hidden}
 #life .life-dice-dialog:has(.dice-choice) .life-roll-result{display:none}
 #life .dice-choice .bonus-owner{color:var(--red);font:700 1.18rem var(--serif);border-bottom:1px solid var(--line);padding-bottom:.35rem}
 #life .dice-choice button{overflow-wrap:anywhere;max-width:100%}
@@ -300,3 +299,22 @@
   width:100%;height:100%;min-height:0;overflow:auto
 }
 #life .life-dice-inner .dice-choice button{white-space:normal}
+#life .bonus-member{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.4rem;width:100%;min-width:0}
+#life .bonus-member small{width:100%;overflow-wrap:anywhere}
+#life .bonus-member [role=status]{color:var(--green);font-weight:bold}
+#life .dice-choice .bonus-partners{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem;max-width:22rem}
+#life .bonus-partners button{padding:0;background:none;border-color:transparent}
+#life .bonus-partners img{display:block;width:100%;height:auto}
+#life .bonus-member .pass{flex-basis:100%}
+#life .bonus-member .accept{font-weight:bold}
+
+#life .dice-choice .bonus-member :is(.accept,.pass){width:auto;flex:1 1 auto;min-width:3rem}
+#life .bonus-member>span{width:100%;text-align:center}
+#life .dice-choice .bonus-member .bonus-back{font-size:1.4rem;line-height:1;width:40px}
+#life .bonus-hint img{width:46px;height:auto}
+#life .dice-choice .bonus-die{width:clamp(44px,9dvh,98px);aspect-ratio:1}
+#life .life-ffa-dice-grid .dice-choice .bonus-die{width:clamp(36px,26cqw,76px)}
+#life .dice-choice:has(.bonus-die){gap:.25rem;align-items:center}
+#life .dice-choice:has(.bonus-die) .bonus-member:only-of-type{flex:1 1 7rem}
+#life .dice-choice .bonus-partners{max-width:15rem}
+#life .dice-choice .bonus-partners button{padding:0}

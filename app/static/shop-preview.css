@@ -15,7 +15,6 @@
 .shop-lab #life .dice-choice{position:static;overflow:visible;box-shadow:none;border:0;max-height:none;padding:.6rem 0}
 .shop-lab #life .dice-choice button{margin:0;min-height:44px}
 .shop-lab #life .dice-choice button:has(svg){padding:.2rem;color:var(--blue);background:var(--panel-2);border:1px solid var(--line)}
-.shop-lab #life .dice-choice button[aria-pressed=true]:has(svg){outline:3px solid var(--red);outline-offset:-2px}
 .shop-lab .shop-icon{width:3.1rem;vertical-align:middle;color:var(--blue)}
 #lab-inventory{display:flex;align-items:center;gap:.45rem;justify-content:center;flex-wrap:wrap;margin-bottom:.6rem}
 #lab-inventory svg,.dice-choice span svg{width:2.5rem}
@@ -59,7 +58,7 @@
 .shop-lab #life .lab-controls #open-roll{background:#ffcc87;color:#281c28;font-weight:800}
 .shop-lab .life-ffa-shell .lab-controls{position:static;transform:none}
 .shop-lab:has(.life-playing) main>:not(#live){display:none}
-.shop-lab #life .life-dice-dialog:has(.dice-choice) #back-table{display:none}
+.shop-lab #life #back-table{align-self:flex-end;font-size:1.55rem;line-height:1;width:44px;margin:0}
 @media(max-height:520px) and (orientation:landscape){
   .shop-lab .life-playing .life-seating-2,.shop-lab #life.life-playing .lab-dice.life-seating-2{grid-template-columns:1fr 1fr;grid-template-rows:1fr}
   .shop-lab .life-playing .life-seating-2 .life-side-inner{transform:rotate(var(--edge))}

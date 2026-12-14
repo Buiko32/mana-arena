@@ -67,7 +67,7 @@ def trusted(conn, request, pid):
 
 
 def permitted(conn, request, session, pid, ticket, game=''):
-    if pid == session['player_id'] and trusted(conn,request,pid):
+    if not game and pid == session['player_id'] and trusted(conn,request,pid):
         return True
     if not ticket:
         return False

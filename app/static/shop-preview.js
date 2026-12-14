@@ -4,8 +4,8 @@
   const items=JSON.parse(document.getElementById('demo-items').textContent);
   const state={items,balance:500,rank:6,owner_name:'Ada · Prova',player:'ada',trusted:true,
     missions:[{key:'five',title:'Cinque scintille',target:5}],events:[],reset:Date.now()+306000000};
-  for(const key of ['reroll','double','triple'])items[key].qty=1;
-  const bags={bruno:{plus:1,reroll:1},clara:{double:1},dario:{plus:1},elena:{triple:1}};
+  for(const key of ['reroll','double','triple','win5','shield5'])items[key].qty=1;
+  const bags={bruno:{plus:1,reroll:1,win10:1},clara:{double:1,shield10:1},dario:{plus:1},elena:{triple:1}};
   const $=s=>document.querySelector(s);
   function update(){
     $('#wallet').textContent=state.balance+' frammenti';
@@ -30,6 +30,15 @@
   const die=()=>1+Math.floor(Math.random()*20);
   window.ShopPreview={
     enter:()=>partner || enroll(true),
+    challenge(id){
+      const hint=id==='ada'&&partner?partner:({ada:25,bruno:4,clara:7,dario:1,elena:133})[id];
+      const options=[1,4,7,25,133].filter(n=>n!==hint).slice(0,2);
+      options.splice(Math.floor(Math.random()*3),0,hint);
+      return {hint,options,verify:number=>{
+        if(number!==hint)throw Error('Pokémon errato. Riprova.');
+        return 'prova';
+      }};
+    },
     api(path,body){
       if(path==='/buy'){
         const v=items[body.item];
@@ -50,6 +59,9 @@
         for(const id of Object.keys(owners)){
           if(id!=='ada')available[id]=Object.fromEntries(Object.entries(bags[id]).filter(([,qty])=>qty));
         }
+        for(const id of Object.keys(available)){
+          available[id]=Object.keys(available[id]);
+        }
         return {available,owners};
       }
       const results={};
@@ -62,7 +74,7 @@
         }
       }
       update();
-      return {owners,results};
+      return action==='elo'?{owners,elo:options.choices}:{owners,results};
     }
   };
   let partner,challenge;
@@ -92,7 +104,7 @@
   const life=$('#life'), tray=$('.life-dice-dialog'), table=$('.life-table-shell');
   const status=$('#live-status'), back=$('#back-table');
   const roster=['Ada','Bruno','Clara','Dario','Elena'];
-  let players, values, remaining, finished=false;
+  let players, values, remaining, game, finished=false;
   function place(el,i){
     const bottom=players.length%2 && i===players.length-1;
     const turn=players.length===2?(i?0:180):bottom?0:i%2?-90:90;
@@ -139,6 +151,7 @@
   function resetDice(){
     remaining=players.length;
     values=players.map(()=>null);
+    game={sides:players.map(name=>({name,members:[{id:name.toLowerCase(),name}]})),rolls:{values}};
     finished=false;
     grid.className='lab-dice life-dice-grid life-seating life-seating-'+players.length+
       (players.length>2?' life-ffa-dice-grid':'');
@@ -157,8 +170,12 @@
       card.querySelector('button').onclick=()=>roll(i);
     });
   }
+  function prepare(){
+    if(!game.rolls.eloLocked)ArenaBonuses.prepare(game,life,()=>{},()=>{});
+  }
   async function roll(i){
-    if(finished)resetDice();
+    if(finished){resetDice();prepare();return;}
+    if(!game.rolls.eloLocked)return;
     if(values[i]!==null)return;
     const card=grid.children[i], button=card.querySelector('button');
     button.disabled=true;
@@ -173,7 +190,7 @@
       back.disabled=values.filter(v=>v===null).length!==remaining;
       return;
     }
-    const game={sides:players.map(name=>({name,members:[{id:name.toLowerCase(),name}]})),rolls:{values}};
+    back.disabled=false;
     ArenaBonuses.choose(game,life,()=>{},()=>{
       const high=Math.max(...values);
       const winners=players.filter((_,j)=>values[j]===high);
@@ -200,9 +217,13 @@
   $('#open-roll').onclick=()=>{
     table.inert=true;
     tray.hidden=false;
+    prepare();
     grid.querySelector('button:not(:disabled)')?.focus();
   };
-  back.onclick=()=>{tray.hidden=true;table.inert=false;$('#open-roll').focus();};
+  back.onclick=()=>{
+    if(!life.classList.contains('life-playing')){location.hash='live';return;}
+    tray.hidden=true;table.inert=false;$('#open-roll').focus();
+  };
   function route(){
     const page=(location.hash.slice(1)||location.pathname.split('/').pop());
     const current=['benvenuto','emporio','dadi','live'].includes(page)?page:'benvenuto';
@@ -213,9 +234,10 @@
     const live=current==='live';
     $(live?'#live':'#dadi').append(life);
     life.classList.toggle('life-playing',live);
-    back.hidden=table.hidden=!live;
+    table.hidden=!live;
     tray.hidden=live&&!back.disabled;
     table.inert=live&&!tray.hidden;
+    if(current==='dadi')prepare();
     if(current==='benvenuto')$('#welcome').click();
     if(current==='emporio')$('[data-shop]').click();
   }

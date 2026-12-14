@@ -661,15 +661,19 @@
         }
         drawGame(true, picked === null ? chosen : null);
         root.querySelector(`[data-seat-pick="${chosen}"]`).focus();
-      } else if(b.hasAttribute('data-dice-open')){root.querySelector('[data-dice-overlay]').hidden=false;root.querySelector('[data-dice-close]').focus();}
-      else if(b.hasAttribute('data-dice-close')){if(game.rolls.pending)return;root.querySelector('[data-dice-overlay]').hidden=true;root.querySelector('[data-dice-open]').focus();}
+      } else if(b.hasAttribute('data-dice-open')){root.querySelector('[data-dice-overlay]').hidden=false;root.querySelector('[data-dice-close]').focus();
+        if(canUseBonuses()&&!game.rolls.eloLocked&&!Object.keys(game.rolls.values).length){
+          window.ArenaBonuses.prepare(game,root,persist,updateRollStatus);
+        }
+      }
+      else if(b.hasAttribute('data-dice-close')){root.querySelector('[data-dice-overlay]').hidden=true;root.querySelector('[data-dice-open]').focus();}
       else if (b.dataset.delta) { const [i,delta]=b.dataset.delta.split(',').map(Number); change(i,delta); }
       else if (b.dataset.undo !== undefined) { const i=Number(b.dataset.undo), previous=[...game.changes].reverse().find(c=>c.player===game.sides[i].name && !c.undone && !c.undo); if(previous && game.changes.length<5000){previous.undone=true;change(i,-previous.delta,true);} }
       else if (b.dataset.roll !== undefined) roll(Number(b.dataset.roll));
       else if (b.hasAttribute('data-end')) end();
       else if (b.hasAttribute('data-cancel-game')) cancelGame();
     };
-    root.onkeydown=e=>{if(e.key==='Escape' && !game.rolls.pending && !root.querySelector('[data-dice-overlay]').hidden){root.querySelector('[data-dice-overlay]').hidden=true;root.querySelector('[data-dice-open]').focus();}};
+    root.onkeydown=e=>{if(e.key==='Escape' && !root.querySelector('[data-dice-close]').disabled && !root.querySelector('[data-dice-overlay]').hidden){root.querySelector('[data-dice-overlay]').hidden=true;root.querySelector('[data-dice-open]').focus();}};
   }
   function showTapFeedback(i,delta) {
     const prior=tapFeedback.get(i);if(prior)clearTimeout(prior.timer);const total=(prior?.total||0)+delta;
@@ -677,8 +681,16 @@
     const timer=setTimeout(()=>{tapFeedback.delete(i);const current=root.querySelector(`[data-feedback="${i}"]`);if(current)current.classList.remove('is-visible');},1100);tapFeedback.set(i,{total,timer});
   }
   function change(i,delta,undo=false){ if(game.changes.length>=5000){root.querySelector('.life-error').textContent='Limite di 5000 variazioni raggiunto.';return;} const side=game.sides[i];side.life+=delta;game.changes.push({at:stamp(),player:side.name,delta,life:side.life,...(undo?{undo:true}:{})});root.querySelector(`[data-life="${i}"]`).textContent=side.life;showTapFeedback(i,delta);persist();if(game.session_id) publisher.schedule(150); }
+  function canUseBonuses(){
+    const r=game.rolls;
+    return !r.tie&&!r.decided&&!r.noShop&&game.kind==='friendly'&&game.proposer&&!game.changes.length&&
+      game.sides.some(s=>s.members.some(m=>m.id===game.proposer))&&
+      game.sides.every(s=>s.members.length<=3&&s.members.every(m=>m.id));
+  }
+  const launching=new Set();
   function roll(i) {
     const r=game.rolls; if(r.done || !r.eligible.includes(i) || r.values[i]!==undefined)return;
+    if(r.pending||(canUseBonuses()&&!r.eloLocked&&!Object.keys(r.values).length))return;
     let random;
     do { random=crypto.getRandomValues(new Uint32Array(1))[0]; } while(random>=4294967280);
     const value=random%20+1;
@@ -686,13 +698,11 @@
     const canvas=root.querySelector(`[data-die="${i}"]`), label=root.querySelector(`[data-roll-value="${i}"]`);
     label.textContent='…';
     const animation=window.ArenaDie.launch(canvas,value,r.sound);
-    animation.then(()=>{label.textContent=value;});
-    if(!r.tie && !r.decided && game.kind==='friendly' && game.proposer && !game.changes.length &&
-       game.sides.some(s=>s.members.some(m=>m.id===game.proposer)) &&
-       game.sides.every(s=>s.members.length<=3 && s.members.every(m=>m.id)) &&
-       r.eligible.every(j=>r.values[j]!==undefined)){
+    launching.add(animation);
+    animation.finally(()=>{launching.delete(animation);label.textContent=value;});
+    if(canUseBonuses()&&r.eloLocked&&r.eligible.every(j=>r.values[j]!==undefined)){
       r.pending=true;persist();updateRollStatus();
-      animation.then(()=>{if(game?.rolls===r && r.pending)window.ArenaBonuses.choose(game,root,persist,finishRoll);});
+      Promise.allSettled([...launching]).then(()=>{if(game?.rolls===r && r.pending)window.ArenaBonuses.choose(game,root,persist,finishRoll);});
       return;
     }
     finishRoll();

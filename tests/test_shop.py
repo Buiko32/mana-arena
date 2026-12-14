@@ -57,8 +57,23 @@ def test_reservations_idempotent_and_refunded(client):
     assert client.post('/api/shop/use',headers=token,json={'item':'extra'}).is_success
     missions=client.get('/api/shop').json()['missions']
     assert missions[-1]['extra'] and missions[-1]['progress']==0
-    table={'game':str(uuid4()),'players':ids[-2:],'choices':{ids[-1]:['double','win5']}}
+    table={'game':str(uuid4()),'players':ids[-2:],'choices':{ids[-2]:[],ids[-1]:['win5']}}
     url='/api/shop/table/'
+    number=client.post('/api/shop/reminder',headers=token).json()
+    def verify():
+        return client.post('/api/shop/authorize',headers=token,
+                           json={'number':number,'player':ids[-1],'game':table['game']}).json()['ticket']
+    assert client.post(url+'resolve',headers=token,json=table).status_code==409
+    assert client.post(url+'elo',headers=token,json=table).status_code==409
+    table['tickets']={ids[-1]:verify()}
+    assert client.post(url+'elo',headers=token,json=dict(table,choices={ids[-1]:['win5']})).status_code==409
+    assert client.post(url+'elo',headers=token,json=table).is_success
+    assert client.post(url+'elo',headers=token,json=table).is_success
+    assert client.post(url+'resolve',headers=token,json=table).status_code==409
+    table['choices'][ids[-1]]=['double']
+    assert client.post(url+'elo',headers=token,json=table).status_code==409
+    assert client.post(url+'resolve',headers=token,json=table).status_code==409
+    table['tickets']={ids[-1]:verify()}
     first=client.post(url+'resolve',headers=token,json=table)
     assert first.is_success
     assert client.post(url+'resolve',headers=token,json=table).json()==first.json()
@@ -96,17 +111,17 @@ def test_confirmed_elo_boost_and_partner(client):
     number=client.post('/api/shop/reminder',headers=token).json()
     owner=login(client,other)
     sid=str(uuid4())
-    table={'game':sid,'players':[pid,other],'choices':{pid:['immune']}}
+    table={'game':sid,'players':[pid,other],'choices':{pid:['immune'],other:[]}}
     url='/api/shop/table/'
-    assert client.post(url+'resolve',headers=owner,json=table).status_code==409
+    assert client.post(url+'elo',headers=owner,json=table).status_code==409
     grant=client.post('/api/shop/authorize',headers=owner,json={'number':number,'player':pid,'game':sid})
     table['tickets']={pid:grant.json()['ticket']}
     table['owners']=client.post(url+'options',headers=owner,json=table).json()['owners']
     assert table['owners']=={pid:'Fabio',other:'Elia'}
     wrong=dict(table,owners={pid:'Elia',other:'Fabio'})
-    assert client.post(url+'resolve',headers=owner,json=wrong).status_code==409
-    assert client.post(url+'resolve',headers=owner,json=table).is_success
-    assert client.post(url+'resolve',headers=owner,json=dict(table,game=str(uuid4()))).status_code==409
+    assert client.post(url+'elo',headers=owner,json=wrong).status_code==409
+    assert client.post(url+'elo',headers=owner,json=table).is_success
+    assert client.post(url+'elo',headers=owner,json=dict(table,game=str(uuid4()))).status_code==409
     game={'format':'duel','session_id':sid,'started_at':'2026-12-14T12:00:00Z',
           'ended_at':'2026-12-14T12:02:00Z','starting_life':20,'winner':'Elia',
           'players':[{'name':name,'members':[{'id':i,'name':name}],
