@@ -205,6 +205,10 @@ def register_table(app, db, player_write):
                 saved = json.loads(previous['result'])
                 # Old single-phase games are already complete.
                 if saved.get('phase') != 'dice':
+                    if action == 'resolve':
+                        final = {pid: list(keys) for pid,keys in saved['results'].items() if keys}
+                        require(final == {pid: keys for pid,keys in body.choices.items() if keys},
+                                'Tiri già definitivi.')
                     return saved
                 if action == 'elo':
                     require(saved['elo'] == body.choices, 'Scelte Elo già confermate.')
@@ -219,13 +223,17 @@ def register_table(app, db, player_write):
                 require(body.owners == owners, 'I nomi dei giocatori sono cambiati. Rivedi le scelte.')
             category = 'Destino' if previous else 'Gloria'
             available = {}
+            enrolled = {row[0] for row in conn.execute('SELECT player FROM shop_partners WHERE choice IS NOT NULL')}
             for pid in body.players:
                 require(pid in ranks, 'Profilo non attivo.')
+                if pid not in enrolled or ranks[pid][0]<=3:
+                    available[pid] = []
+                    continue
                 used = conn.execute("SELECT count(*) FROM shop_events WHERE player=? AND action='Gloria' AND week=?",
                                     (pid,week())).fetchone()[0]
                 # Display eligible options before authorization, without exposing quantities.
                 available[pid] = [k for k,(qty,_) in inventory(conn,pid).items()
-                                  if qty>0 and ranks[pid][0]>3 and CATALOGUE[k][0]==category
+                                  if qty>0 and CATALOGUE[k][0]==category
                                   and (category!='Gloria' or used<2)]
             if action=='options':
                 return {'available':available, 'owners':owners, 'phase':'dice' if previous else 'elo',

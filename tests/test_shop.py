@@ -77,6 +77,8 @@ def test_reservations_idempotent_and_refunded(client):
     first=client.post(url+'resolve',headers=token,json=table)
     assert first.is_success
     assert client.post(url+'resolve',headers=token,json=table).json()==first.json()
+    changed=dict(table, choices={ids[-2]:[],ids[-1]:['plus']})
+    assert client.post(url+'resolve',headers=token,json=changed).status_code==409
     assert client.get('/api/shop').json()['items']['double']['qty']==0
     assert client.post(url+'cancel',headers=token,json=table).is_success
     assert client.get('/api/shop').json()['items']['double']['qty']==1
@@ -260,3 +262,21 @@ def test_partner_upgrade_and_last_free_choices(client):
     login(client,ids[1])
     token={'X-Player-CSRF':client.post('/api/player/login',json={'player_id':ids[2]}).json()['csrf_token']}
     assert client.post('/api/shop/choices',headers=token).status_code==409
+
+
+def test_no_modifiers_is_final_even_with_a_new_ticket(client):
+    ids,_ = group(client)
+    pid = ids[-1]
+    headers = login(client,pid)
+    assert client.post('/api/shop/buy',headers=headers,json={'item':'plus'}).is_success
+    table = {'game':str(uuid4()), 'players':ids[-2:], 'choices':{i:[] for i in ids[-2:]}}
+    url='/api/shop/table/'
+    assert client.post(url+'elo',headers=headers,json=table).is_success
+    assert client.post(url+'resolve',headers=headers,json=table).json()['results']=={}
+    number=client.post('/api/shop/reminder',headers=headers).json()
+    ticket=client.post('/api/shop/authorize',headers=headers,
+                       json={'number':number,'player':pid,'game':table['game']}).json()['ticket']
+    table['tickets']={pid:ticket}
+    table['choices'][pid]=['plus']
+    assert client.post(url+'resolve',headers=headers,json=table).status_code==409
+    assert client.get('/api/shop').json()['items']['plus']['qty']==1
