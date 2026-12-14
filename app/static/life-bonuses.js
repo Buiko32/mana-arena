@@ -28,12 +28,20 @@
     const panel=document.createElement('section');
     panel.className='dice-choice';
     const host=root.querySelector('.life-dice-dialog');
-    host.append(panel);
+    const seats=[...host.querySelectorAll('.life-dice-inner')];
+    const reveals=[];
+    function face(side){
+      const target=seats[side]||host;
+      if(panel.parentElement!==target)target.append(panel);
+      panel.scrollTop=0;
+    }
+    face(0);
     const members=game.sides.flatMap((s,side)=>s.members.map(m=>({...m,side})));
     const tickets={},choices={};
     let index=0,available={},locked=false,owners=r.owners||{};
     const summary=game.sides.map((s,i)=>s.name+' '+r.values[i]).join(' · ');
-    function show(title){
+    function show(title,side=members[index]?.side??members.at(-1).side){
+      face(side);
       panel.replaceChildren();
       const heading=document.createElement('strong');
       heading.textContent=title;panel.append(heading);
@@ -59,6 +67,7 @@
       el.innerHTML=window.shopIcon(key);
     }
     function done(){
+      reveals.forEach(el=>el.remove());
       panel.remove();delete r.pending;r.decided=true;finish();
     }
     async function reveal({results,owners:confirmedOwners}){
@@ -67,21 +76,32 @@
       r.reserved=true;
       r.bonuses=results;
       persist();
-      show('Rivelazione dei potenziamenti');
+      const first=members.find(m=>Object.keys(results[m.id]||{}).length)?.side??0;
+      show('Rivelazione dei potenziamenti',first);
       const animations=[],outcomes=[];
       for(const {id,side,name} of members){
         for(const [key,rolls] of Object.entries(results[id]||{})){
           const value=r.values[side];
           const next=applyRoll(value,key,rolls);
+          let target=panel;
+          if(seats[side]&&side!==first){
+            if(!reveals[side]){
+              const other=document.createElement('section');
+              other.className='dice-choice';
+              seats[side].append(other);
+              reveals[side]=other;
+            }
+            target=reveals[side];
+          }
           const line=document.createElement('div');
           const badge=document.createElement('span');
           badge.textContent=names[key];
           illustrate(badge,key,names[key]);
           line.append((owners[id]||name)+' · ',badge);
           if(dice.includes(key))outcomes.push(()=>{line.append(' · '+value+' → '+next);});
-          panel.append(line);
+          target.append(line);
           if(rolls.length){
-            const tray=document.createElement('div');panel.append(tray);
+            const tray=document.createElement('div');target.append(tray);
             for(const n of [value,...rolls]){
               const canvas=document.createElement('canvas');
               canvas.setAttribute('aria-label','D20 · '+n);
@@ -138,7 +158,7 @@
         });
       }else if(panel.children.length===1)panel.append('Nessun bonus disponibile.');
       button(selected.length?'Conferma bonus di '+name:'Mantieni '+value,()=>{
-        if(selected.length && !confirm('Usare i bonus di '+name+'?\n'+selected.map(k=>names[k]).join(' · ')+'\nVerranno scalati dall’inventario di '+name+' alla rivelazione.'))return;
+        if(selected.length && !window.ShopPreview && !confirm('Usare i bonus di '+name+'?\n'+selected.map(k=>names[k]).join(' · ')+'\nVerranno scalati dall’inventario di '+name+' alla rivelazione.'))return;
         index++;handoff();
       }).className='accept';
     }

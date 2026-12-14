@@ -289,3 +289,14 @@
 #life .life-dice-dialog:has(.dice-choice) .life-roll-result{display:none}
 #life .dice-choice .bonus-owner{color:var(--red);font:700 1.18rem var(--serif);border-bottom:1px solid var(--line);padding-bottom:.35rem}
 #life .dice-choice button{overflow-wrap:anywhere;max-width:100%}
+
+/* Keep private decisions and rerolls aligned with their player's die. */
+#life .life-dice-inner:has(>.dice-choice)>:not(.dice-choice){display:none}
+#life .life-dice-inner>.dice-choice{
+  position:static;width:100%;max-height:100%;overflow:auto;align-content:flex-start;
+  box-shadow:none;border:0;background:transparent
+}
+#life .life-dice-grid:not(.life-ffa-dice-grid) .life-dice-inner:has(>.dice-choice){
+  width:100%;height:100%;min-height:0;overflow:auto
+}
+#life .life-dice-inner .dice-choice button{white-space:normal}

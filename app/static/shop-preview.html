@@ -40,16 +40,17 @@
   <div class="lab-controls">
     <a href="#dadi">Esci</a>
     <button id="open-roll">D20</button>
-    <button id="restart">Nuova partita</button>
+    <select id="seats" aria-label="Giocatori al tavolo">
+      <option value="2">2 posti</option><option value="3">3 posti</option>
+      <option value="4">4 posti</option><option value="5">5 posti</option>
+    </select>
+    <button id="restart">Ricomincia</button>
     <small id="live-status" aria-live="polite">Duello di prova</small>
   </div>
 </div>
 <div class="life-dice-dialog">
 <button id="back-table" hidden>Torna al tavolo</button>
-<div class="lab-dice"><div>Ada<canvas data-die="0"></canvas><b data-roll-value="0">—</b></div>
-<div>Bruno<canvas data-die="1"></canvas><b data-roll-value="1">—</b></div></div>
-<p role="status">Entrambi i dadi sono pronti.</p>
-<button type="button" class="button primary" id="roll">Tira i dadi</button>
+<div class="lab-dice life-dice-grid"></div>
 </div></div></section>
 <section id="live" aria-label="Partita simulata" hidden></section>
 <button class="button quiet" id="reset-lab">Azzera prove</button>
