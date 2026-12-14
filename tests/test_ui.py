@@ -185,7 +185,7 @@ def test_page_versions_script_and_stylesheet_urls_and_disables_html_cache(tmp_pa
     for asset in (
         'style.css', 'taste/motion.css', 'taste/motion.js', 'brackets.js', 'reveal.js',
         'app.js', 'player-results.js', 'history.js', 'admin-friendlies.js',
-        'store-demo.css', 'store-demo-model.js', 'store-demo.js',
+        'shop.css', 'shop.js',
     ):
         digest = hashlib.sha256((Path('app/static') / asset).read_bytes()).hexdigest()[:12]
         assert f'/static/{asset}?v={digest}' in response.text
@@ -224,7 +224,7 @@ def test_offline_counter_caches_only_its_own_versioned_shell(tmp_path):
         urls = re.findall(r'(?:href|src)="(/static/[^"]+)"', shell.text)
         scripts_and_styles = {
             "/static/theme.js", "/static/grimorio/seal.webp", "/static/style.css", "/static/life.css", "/static/grimorio.css",
-            "/static/player-avatar.js", "/static/result-celebration.js", "/static/life-storage.js", "/static/life-screen.js", "/static/life-live.js", "/static/life.js", "/static/life-entry.js",
+            "/static/player-avatar.js", "/static/result-celebration.js", "/static/life-storage.js", "/static/life-screen.js", "/static/life-live.js", "/static/life-d20.js", "/static/life-bonuses.js", "/static/life.js", "/static/life-entry.js",
             "/static/live-arena.css", "/static/live-arena.js",
             "/static/fantasy-shell.css", "/static/fantasy-shell.js",
         }

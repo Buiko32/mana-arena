@@ -40,6 +40,10 @@ def submit_result(db, game, cookie, csrf):
         wager = conn.execute("SELECT p1,p2,group_roster FROM mana_bets WHERE market=? LIMIT 1",
                              (f'live:{game.session_id}',)).fetchone()
         ids = [pid for side in sides for pid in side]
+        reservation = conn.execute('SELECT * FROM shop_games WHERE id=?',(str(game.session_id),)).fetchone()
+        if reservation and (not all(ids) or target.kind!='friendly' or reservation['owner']!=target.proposer_id
+                            or sorted(json.loads(reservation['roster']))!=sorted(ids) or not reservation['result']):
+            return unavailable()
         if wager:
             if wager["group_roster"]:
                 matches_roster = all(ids) and group_roster(game.format, sides) == wager["group_roster"]
@@ -48,7 +52,7 @@ def submit_result(db, game, cookie, csrf):
             if not matches_roster or target.kind != "friendly" or target.proposer_id not in ids:
                 return {'result_status':'unavailable'}
         if game.winner is None and target.kind == 'friendly' and (game.format == 'duel' or wager):
-            if wager:
+            if wager or reservation:
                 conn.execute("INSERT INTO life_result_links VALUES (?,'draw',NULL)", (str(game.session_id),))
             return {'result_status': 'stats_only'}
         if game.winner is None or any(not pid for side in sides for pid in side):

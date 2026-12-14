@@ -641,11 +641,13 @@
       return `style="--table-order:${position};--table-turn:${turn}deg" ${bottom ? 'data-bottom-seat' : ''}`;
     };
     root.classList.add('life-playing');
-    root.innerHTML = `<div class="life-table-shell ${layout ? 'life-ffa-shell' : ''}"><div class="life-table life-seating life-seating-${game.sides.length} ${layout ? 'life-ffa-table' : ''}">${game.sides.map((side,i)=>`<article class="life-side" ${tableSeat(i)}><div class="life-side-inner" ${editSeats ? 'inert' : ''}><div class="life-side-heading">${memberNames(side)}</div><div class="life-counter"><button type="button" data-delta="${i},-1" aria-label="Togli una vita a ${esc(side.name)}">−</button><div class="life-total"><strong data-life="${i}">${side.life}</strong><span class="life-change" data-feedback="${i}" aria-hidden="true"></span></div><button type="button" data-delta="${i},1" aria-label="Aggiungi una vita a ${esc(side.name)}">+</button></div><button class="life-undo" type="button" data-undo="${i}">Annulla</button></div>${editSeats ? `<button type="button" class="life-seat-pick" data-seat-pick="${i}" aria-label="Sposta ${esc(side.name)}" aria-pressed="${picked === i}"></button>` : ''}</article>`).join('')}</div><div class="life-floating-controls">${layout ? `<button type="button" data-seats aria-pressed="${editSeats}">${editSeats ? 'Fatto' : 'Posti'}</button>` : ''}<button type="button" data-end>Termina partita</button><button type="button" data-cancel-game>Annulla partita</button><button type="button" data-dice-open aria-label="Apri dadi">${layout ? 'D20' : '⚄'}</button></div>${editSeats ? '<p class="life-seat-help" role="status">Tocca due giocatori per scambiare i posti.</p>' : ''}<p class="life-error" role="alert"></p><div class="life-dice-overlay" data-dice-overlay hidden><div class="life-dice-dialog" role="dialog" aria-modal="true" aria-labelledby="life-dice-title"><div class="life-dice-header"><h2 id="life-dice-title">Tira il D20</h2><button type="button" data-dice-close aria-label="Chiudi dadi">×</button></div><p class="life-roll-result" aria-live="polite"></p><div class="life-dice-grid life-seating life-seating-${game.sides.length} ${layout ? 'life-ffa-dice-grid' : ''}">${game.sides.map((side,i)=>`<div class="life-dice-player" ${tableSeat(i)}><div class="life-dice-inner"><div class="life-dice-name">${memberNames(side)}</div><div class="life-die-wrap"><canvas width="150" height="150" data-die="${i}" aria-label="Dado a venti facce"></canvas><span data-roll-value="${i}">—</span></div><button type="button" data-roll="${i}">Tira D20</button></div></div>`).join('')}</div></div></div></div>`;
+    root.innerHTML = `<div class="life-table-shell ${layout ? 'life-ffa-shell' : ''}"><div class="life-table life-seating life-seating-${game.sides.length} ${layout ? 'life-ffa-table' : ''}">${game.sides.map((side,i)=>`<article class="life-side" ${tableSeat(i)}><div class="life-side-inner" ${editSeats ? 'inert' : ''}><div class="life-side-heading">${memberNames(side)}</div><div class="life-counter"><button type="button" data-delta="${i},-1" aria-label="Togli una vita a ${esc(side.name)}">−</button><div class="life-total"><strong data-life="${i}">${side.life}</strong><span class="life-change" data-feedback="${i}" aria-hidden="true"></span></div><button type="button" data-delta="${i},1" aria-label="Aggiungi una vita a ${esc(side.name)}">+</button></div><button class="life-undo" type="button" data-undo="${i}">Annulla</button></div>${editSeats ? `<button type="button" class="life-seat-pick" data-seat-pick="${i}" aria-label="Sposta ${esc(side.name)}" aria-pressed="${picked === i}"></button>` : ''}</article>`).join('')}</div><div class="life-floating-controls">${layout ? `<button type="button" data-seats aria-pressed="${editSeats}">${editSeats ? 'Fatto' : 'Posti'}</button>` : ''}<button type="button" data-end>Termina partita</button><button type="button" data-cancel-game>Annulla partita</button><button type="button" data-dice-open aria-label="Apri dadi">${layout ? 'D20' : '⚄'}</button></div>${editSeats ? '<p class="life-seat-help" role="status">Tocca due giocatori per scambiare i posti.</p>' : ''}<p class="life-error" role="alert"></p><div class="life-dice-overlay" data-dice-overlay hidden><div class="life-dice-dialog" role="dialog" aria-modal="true" aria-labelledby="life-dice-title"><div class="life-dice-header"><h2 id="life-dice-title">Tira il D20</h2><button type="button" data-sound>Suono ${game.rolls.sound?"sì":"no"}</button><button type="button" data-dice-close aria-label="Chiudi dadi">×</button></div><p class="life-roll-result" aria-live="polite"></p><div class="life-dice-grid life-seating life-seating-${game.sides.length} ${layout ? 'life-ffa-dice-grid' : ''}">${game.sides.map((side,i)=>`<div class="life-dice-player" ${tableSeat(i)}><div class="life-dice-inner"><div class="life-dice-name">${memberNames(side)}</div><div class="life-die-wrap"><canvas width="150" height="150" data-die="${i}" aria-label="Dado a venti facce"></canvas><span data-roll-value="${i}">—</span></div><button type="button" data-roll="${i}">Tira D20</button></div></div>`).join('')}</div></div></div></div>`;
     syncScreenLock();
     pollSupport();
-    game.sides.forEach((_,i)=>{drawDie(root.querySelector(`[data-die="${i}"]`),0,0,0,game.rolls.values[i]);root.querySelector(`[data-roll-value="${i}"]`).textContent=game.rolls.values[i]||'—';}); updateRollStatus();
+    game.sides.forEach((_,i)=>{window.ArenaDie.paint(root.querySelector(`[data-die="${i}"]`),game.rolls.values[i]);root.querySelector(`[data-roll-value="${i}"]`).textContent=game.rolls.values[i]||'—';}); updateRollStatus();
+    if(game.rolls.pending){root.querySelector('[data-dice-overlay]').hidden=false;window.ArenaBonuses.choose(game,root,persist,finishRoll);}
     root.onclick = e => { const b=e.target.closest('button'); if (!b || busy) return;
+      if(b.hasAttribute('data-sound')){game.rolls.sound=!game.rolls.sound;b.textContent='Suono '+(game.rolls.sound?'sì':'no');persist();return;}
       if (b.hasAttribute('data-seats')) {
         drawGame(!editSeats);
         root.querySelector('[data-seats]').focus();
@@ -660,14 +662,14 @@
         drawGame(true, picked === null ? chosen : null);
         root.querySelector(`[data-seat-pick="${chosen}"]`).focus();
       } else if(b.hasAttribute('data-dice-open')){root.querySelector('[data-dice-overlay]').hidden=false;root.querySelector('[data-dice-close]').focus();}
-      else if(b.hasAttribute('data-dice-close')){root.querySelector('[data-dice-overlay]').hidden=true;root.querySelector('[data-dice-open]').focus();}
+      else if(b.hasAttribute('data-dice-close')){if(game.rolls.pending)return;root.querySelector('[data-dice-overlay]').hidden=true;root.querySelector('[data-dice-open]').focus();}
       else if (b.dataset.delta) { const [i,delta]=b.dataset.delta.split(',').map(Number); change(i,delta); }
       else if (b.dataset.undo !== undefined) { const i=Number(b.dataset.undo), previous=[...game.changes].reverse().find(c=>c.player===game.sides[i].name && !c.undone && !c.undo); if(previous && game.changes.length<5000){previous.undone=true;change(i,-previous.delta,true);} }
       else if (b.dataset.roll !== undefined) roll(Number(b.dataset.roll));
       else if (b.hasAttribute('data-end')) end();
       else if (b.hasAttribute('data-cancel-game')) cancelGame();
     };
-    root.onkeydown=e=>{if(e.key==='Escape' && !root.querySelector('[data-dice-overlay]').hidden){root.querySelector('[data-dice-overlay]').hidden=true;root.querySelector('[data-dice-open]').focus();}};
+    root.onkeydown=e=>{if(e.key==='Escape' && !game.rolls.pending && !root.querySelector('[data-dice-overlay]').hidden){root.querySelector('[data-dice-overlay]').hidden=true;root.querySelector('[data-dice-open]').focus();}};
   }
   function showTapFeedback(i,delta) {
     const prior=tapFeedback.get(i);if(prior)clearTimeout(prior.timer);const total=(prior?.total||0)+delta;
@@ -677,29 +679,37 @@
   function change(i,delta,undo=false){ if(game.changes.length>=5000){root.querySelector('.life-error').textContent='Limite di 5000 variazioni raggiunto.';return;} const side=game.sides[i];side.life+=delta;game.changes.push({at:stamp(),player:side.name,delta,life:side.life,...(undo?{undo:true}:{})});root.querySelector(`[data-life="${i}"]`).textContent=side.life;showTapFeedback(i,delta);persist();if(game.session_id) publisher.schedule(150); }
   function roll(i) {
     const r=game.rolls; if(r.done || !r.eligible.includes(i) || r.values[i]!==undefined)return;
-    const value=crypto.getRandomValues(new Uint32Array(1))[0]%20+1; r.values[i]=value;
-    const canvas=root.querySelector(`[data-die="${i}"]`), label=root.querySelector(`[data-roll-value="${i}"]`), start=performance.now(); label.textContent='…';
-    function frame(now){const t=Math.max(0,Math.min((now-start)/900,1)),bounce=t<.55?(1-t/.55)*130:Math.abs(Math.sin((t-.55)*Math.PI*5))*22*(1-t);drawDie(canvas,(1-t)*11,(1-t)*15,bounce,value);if(t<1)requestAnimationFrame(frame);else label.textContent=value;} requestAnimationFrame(frame);
+    let random;
+    do { random=crypto.getRandomValues(new Uint32Array(1))[0]; } while(random>=4294967280);
+    const value=random%20+1;
+    r.values[i]=value;
+    const canvas=root.querySelector(`[data-die="${i}"]`), label=root.querySelector(`[data-roll-value="${i}"]`);
+    label.textContent='…';
+    const animation=window.ArenaDie.launch(canvas,value,r.sound);
+    animation.then(()=>{label.textContent=value;});
+    if(!r.tie && !r.decided && game.kind==='friendly' && game.proposer && !game.changes.length &&
+       game.sides.some(s=>s.members.some(m=>m.id===game.proposer)) &&
+       game.sides.every(s=>s.members.length<=3 && s.members.every(m=>m.id)) &&
+       r.eligible.every(j=>r.values[j]!==undefined)){
+      r.pending=true;persist();updateRollStatus();
+      animation.then(()=>{if(game?.rolls===r && r.pending)window.ArenaBonuses.choose(game,root,persist,finishRoll);});
+      return;
+    }
+    finishRoll();
+  }
+  function finishRoll(){
+    const r=game.rolls;
     if(r.eligible.every(j=>r.values[j]!==undefined)){const high=Math.max(...r.eligible.map(j=>r.values[j])), winners=r.eligible.filter(j=>r.values[j]===high);if(winners.length===1){r.eligible=winners;r.done=true;}else{r.eligible=winners;r.values={};r.tie=true;}}
     persist();updateRollStatus();
   }
   function updateRollStatus(){const r=game.rolls;root.querySelectorAll('[data-roll]').forEach(b=>{const i=Number(b.dataset.roll);b.disabled=r.done||!r.eligible.includes(i)||r.values[i]!==undefined;});root.querySelector('.life-roll-result').textContent=r.done?`${game.sides[r.eligible[0]].name} inizia con ${r.values[r.eligible[0]]}.`:r.tie?'Parità: ritirano soltanto i lati a pari merito.':'Tira un D20 per ogni lato: il più alto inizia.';}
-  function drawDie(canvas, ax, ay, bounce, result) {
-    const c=canvas.getContext('2d'), phi=(1+Math.sqrt(5))/2, vertices=[[-1,phi,0],[1,phi,0],[-1,-phi,0],[1,-phi,0],[0,-1,phi],[0,1,phi],[0,-1,-phi],[0,1,-phi],[phi,0,-1],[phi,0,1],[-phi,0,-1],[-phi,0,1]], faces=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
-    if (result !== undefined) {
-      // Rotate the selected triangular face towards the player as the spin settles.
-      const normal = faces[result - 1].reduce(
-        (sum, vertex) => sum.map((value, axis) => value + vertices[vertex][axis]), [0, 0, 0]);
-      ax += Math.atan2(normal[1], normal[2]);
-      ay -= Math.atan2(normal[0], Math.hypot(normal[1], normal[2]));
-    }
-    const p=vertices.map(([x,y,z])=>{const y1=y*Math.cos(ax)-z*Math.sin(ax),z1=y*Math.sin(ax)+z*Math.cos(ax);return [x*Math.cos(ay)+z1*Math.sin(ay),y1,-x*Math.sin(ay)+z1*Math.cos(ay)];});
-    c.clearRect(0,0,150,150);c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(75,132,Math.max(2,35-bounce/3),7,0,0,7);c.fill();
-    faces.map((f,n)=>({f,n,z:f.reduce((sum,i)=>sum+p[i][2],0)})).sort((a,b)=>a.z-b.z).forEach(({f,n,z})=>{c.beginPath();f.forEach((i,j)=>{const [x,y]=p[i], X=75+x*26,Y=75+y*26-bounce;j?c.lineTo(X,Y):c.moveTo(X,Y)});c.closePath();c.fillStyle=`hsl(267 45% ${Math.max(28,Math.min(62,43+z*4))}%)`;c.fill();c.strokeStyle='#d9c8ff';c.lineWidth=1;c.stroke();if(z>1){const x=f.reduce((s,i)=>s+p[i][0],0)/3,y=f.reduce((s,i)=>s+p[i][1],0)/3;c.fillStyle='white';c.font='bold 11px sans-serif';c.textAlign='center';c.fillText(String(n+1),75+x*26,79+y*26-bounce);}});
-  }
-  function cancelGame() {
+  async function cancelGame() {
     if (!game || game.payload || !window.confirm('Annullare la partita in corso? Il risultato non verrà registrato.')) return;
     try {
+      if(game.rolls.reserved){
+        try{await window.ArenaBonuses.cancel(game);}
+        catch(error){alert('Rimborso non riuscito. '+error.message);return;}
+      }
       storage.clearDraft();
     } catch (_) {
       reportStorage('Impossibile rimuovere la partita salvata. Riprova.');

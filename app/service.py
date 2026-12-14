@@ -76,6 +76,15 @@ def _elo_factor(row):
 
 
 # Internal Elo inspired by FIDE K thresholds, not an official FIDE rating.
+def boosted(match,row,delta):
+    item = match.get('boosts',{}).get(row['id'])
+    if delta > 0:
+        return delta + {'win5':5,'win10':10,'balance':5}.get(item,0)
+    if delta < 0:
+        return min(0,delta+{'shield5':5,'shield10':10,'balance':5,'immune':-delta}.get(item,0))
+    return delta
+
+
 def calculate_global_elo(players: list[dict], matches: list[dict], *, on_game=None, before_game=None) -> list[dict]:
     rows = {p['id']: {**p, 'rating': 1500.0, 'matches': 0, 'wins': 0, 'draws': 0, 'losses': 0, 'peak_2400': False} for p in players}
     for match in matches:
@@ -91,7 +100,7 @@ def calculate_global_elo(players: list[dict], matches: list[dict], *, on_game=No
                 expected = sum(_expected_score(row['rating'], other['rating']) for other in opponents)
                 change = _elo_factor(row) * (len(ordered) - 1 - position - expected) / len(opponents)
                 average = sum(other['rating'] for other in opponents) / len(opponents)
-                updates.append((row, change, position == 0, average, opponents))
+                updates.append((row, boosted(match,row,change), position == 0, average, opponents))
             for row, change, won, _, _ in updates:
                 row['rating'] += change
                 row['matches'] += 1
@@ -120,7 +129,7 @@ def calculate_global_elo(players: list[dict], matches: list[dict], *, on_game=No
                         diff = max(-400, min(400, diff))
                     expected_score = 1/(1+10**(diff/400))
                     k = _elo_factor(row)
-                    updates.append((row, k*((1 if won else 0)-expected_score), won, opponent_strength, opponents))
+                    updates.append((row, boosted(match,row,k*((1 if won else 0)-expected_score)), won, opponent_strength, opponents))
             for row, change, won, _, _ in updates:
                 row['rating'] += change
                 row['matches'] += 1
@@ -139,8 +148,8 @@ def calculate_global_elo(players: list[dict], matches: list[dict], *, on_game=No
             continue
         score_a = {'p1_win': 1.0, 'p2_win': 0.0}[result]
         ra, rb = a['rating'], b['rating']
-        a['rating'] += _elo_factor(a) * (score_a - _expected_score(ra, rb))
-        b['rating'] += _elo_factor(b) * ((1 - score_a) - _expected_score(rb, ra))
+        a['rating'] += boosted(match,a,_elo_factor(a) * (score_a - _expected_score(ra, rb)))
+        b['rating'] += boosted(match,b,_elo_factor(b) * ((1 - score_a) - _expected_score(rb, ra)))
         for row in (a, b):
             row['matches'] += 1
             row['peak_2400'] |= row['rating'] >= 2400
@@ -203,9 +212,13 @@ def _elo_inputs(conn):
         event = events.get(row['id'])
         key = (row['created_at'], event[1] if event else 0, row['id'])
         matches.append((key, {'placements': json.loads(row['placements'])}))
+    boosts = {}
+    for mid, pid, item in conn.execute("""SELECT l.result_id,e.player,e.item FROM shop_events e
+            JOIN life_result_links l ON e.game=l.session_id WHERE e.action='Gloria'"""):
+        boosts.setdefault(mid,{})[pid] = item
     matches.sort(key=lambda item: item[0])
     return players, [
-        {**match, 'elo_date': key[0], 'elo_audit_id': key[1], 'elo_match_id': key[2],
+        {**match, 'boosts': boosts.get(key[2],{}), 'elo_date': key[0], 'elo_audit_id': key[1], 'elo_match_id': key[2],
          'winner_life': winner_life_by_match.get(key[2], {})}
         for key, match in matches
     ]
@@ -222,7 +235,8 @@ class ManaFragments:
     TOURNAMENT_REWARD = 30
 
     def __init__(self, conn, matches, *, bet_changes=None):
-        self.weekly = WeeklyMissions()
+        self.weekly = WeeklyMissions(conn)
+        self.spent = dict(conn.execute('SELECT player,sum(cost) FROM shop_events GROUP BY player'))
         self.bet_changes = bet_changes or {}
         self.top_two = self.bottom_two = ()
         self.balances = {
@@ -287,7 +301,7 @@ class ManaFragments:
                 self.balances[player_id] += self.STREAK_REWARDS[streak]
 
     def balance(self, player_id):
-        return self.balances.get(player_id, 0) + self.weekly.balance(player_id) + self.bet_changes.get(player_id, 0)
+        return self.balances.get(player_id, 0) + self.weekly.balance(player_id) + self.bet_changes.get(player_id, 0) - self.spent.get(player_id, 0)
 
 
 def match_elo_deltas(conn, ids):
@@ -422,7 +436,7 @@ def elo_changes(conn, before):
     ]
 
 
-def player_statistics(conn, player_id):
+def player_statistics(conn, player_id, *, shop_progress=False):
     players, matches = _elo_inputs(conn)
     active_ids = [player['id'] for player in players if player['active']]
     if player_id not in active_ids:
@@ -481,6 +495,8 @@ def player_statistics(conn, player_id):
     active = [row for row in rows if row['active']]
     rank, player = next((rank, row) for rank, row in enumerate(active, 1) if row['id'] == player_id)
     missions = fragments.weekly.current(player_id)
+    if shop_progress:
+        return {'weekly_missions': missions, 'progress': fragments.weekly.current_progress(player_id)}
     players_by_id = {row['id']: row for row in players}
     for mission in missions:
         if mission['key'] == 'win_5':

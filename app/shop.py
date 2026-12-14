@@ -1,0 +1,224 @@
+"""Global weekly stock and personal, durable consumables."""
+import json
+import secrets
+import time
+from datetime import datetime, timedelta
+from uuid import UUID
+
+from fastapi import Depends, HTTPException, Request, Response
+from pydantic import BaseModel, Field
+
+from .live import viewer_session
+from .service import global_elo_from_db, player_statistics
+from .weekly_missions import CATALOG, ROME, monday
+
+# category, name, effect, price, weekly stock, personal purchase cap
+CATALOGUE = {
+    'reroll': ('Destino', 'Seconda occasione', 'Ritira e accetta il nuovo risultato.', 15, 10, 5),
+    'plus': ('Destino', 'Benedizione della fortuna', '+2 al tiro, fino a 20.', 20, 8, 3),
+    'floor': ('Destino', 'Destino protetto', 'Porta un tiro inferiore a 8 a 8.', 15, 6, 5),
+    'double': ('Destino', 'Doppio destino', 'Lancia un altro dado e tieni il migliore.', 30, 4, 2),
+    'triple': ('Destino', 'Triplice destino', 'Lancia altri due dadi e tieni il migliore.', 50, 2, 1),
+    'win5': ('Gloria', 'Gloria minore', '+5 Elo su una variazione positiva.', 35, 5, 2),
+    'shield5': ('Gloria', "Scudo dell’onore", 'Proteggi fino a 5 Elo persi.', 30, 5, 2),
+    'win10': ('Gloria', 'Gloria maggiore', '+10 Elo su una variazione positiva.', 70, 3, 1),
+    'shield10': ('Gloria', 'Scudo superiore', 'Proteggi fino a 10 Elo persi.', 60, 3, 1),
+    'balance': ('Gloria', 'Equilibrio arcano', '+5 Elo in salita o proteggi fino a 5 in discesa.', 65, 2, 1),
+    'immune': ('Gloria', 'Protezione assoluta', 'Annulla la perdita Elo.', 120, 1, 1),
+    'swap': ('Missioni', 'Riscrivi il destino', 'Sostituisci una missione incompleta con una di pari valore.', 10, 10, 5),
+    'extra': ('Missioni', 'Missione extra', 'Gioca altre 5 partite questa settimana per 25 frammenti.', 15, 5, 3),
+    'carry': ('Missioni', 'Memoria arcana', 'Continua una missione incompleta la prossima settimana.', 15, 4, 3),
+    'step': ('Missioni', 'Passo avanti', '+1 progresso a una missione numerica ordinaria.', 20, 5, 3),
+    'pact': ('Missioni', 'Patto dell’avventuriero', 'Vinci altre 7 partite questa settimana per 50 frammenti.', 25, 3, 1),
+}
+
+
+def week():
+    return monday(datetime.now(ROME).date()).isoformat()
+
+
+def require(condition, message):
+    if not condition:
+        raise HTTPException(409, message)
+
+
+def stock(conn):
+    quantities = dict(conn.execute('SELECT item,quantity FROM shop_stock'))
+    sold = dict(conn.execute("SELECT item,count(*) FROM shop_events WHERE week=? AND action='buy' GROUP BY item", (week(),)))
+    return {k: {'group': g, 'name': n, 'effect': e, 'price': p, 'limit': cap,
+                'total': quantities.get(k, q), 'left': max(0, quantities.get(k, q)-sold.get(k, 0))}
+            for k, (g,n,e,p,q,cap) in CATALOGUE.items()}
+
+
+def inventory(conn, pid):
+    rows = conn.execute("""SELECT item,sum(CASE WHEN action='buy' THEN 1 ELSE -1 END),
+        sum(action='buy' AND week=?) FROM shop_events WHERE player=? GROUP BY item""", (week(),pid))
+    return {k: (qty, bought) for k,qty,bought in rows}
+
+
+def ranking(conn):
+    return {row['id']: (i, row['mana_fragments']) for i,row in
+            enumerate(global_elo_from_db(conn, include_movement=True), 1)}
+
+
+class Purchase(BaseModel):
+    item: str
+    target: str = ''
+
+
+class Table(BaseModel):
+    game: UUID
+    players: list[str] = Field(min_length=2, max_length=10)
+    codes: dict[str,str] = {}
+    choices: dict[str,list[str]] = {}
+
+
+def mission(conn, pid, item, target):
+    require(CATALOGUE[item][0] == 'Missioni', 'Usa questo oggetto nel Segnavita.')
+    stats = player_statistics(conn, pid, shop_progress=True)
+    base = {m['key']:m for m in stats['weekly_missions'] if not m.get('extra') and m['key'] != 'platinum'}
+    data = {}
+    if item in ('extra','pact'):
+        progress = stats['progress']
+        data['start'] = progress.matches if item == 'extra' else progress.wins
+    else:
+        require(target in base and not base[target]['completed'], 'Missione non disponibile.')
+        data['target'] = target
+        m = base[target]
+        if item == 'step':
+            require(m['target'] > 1, 'Scegli una missione numerica.')
+        if item == 'swap':
+            carried = conn.execute("SELECT data FROM shop_events WHERE player=? AND action='use' AND item='carry' AND week=?", (pid,week()))
+            require(all(json.loads(row[0])['target']!=target for row in carried),'Missione già conservata.')
+            pool = [a.key for a in CATALOG if a.reward == m['reward'] and a.key not in base]
+            require(pool, 'Nessuna alternativa dello stesso valore. Oggetto conservato.')
+            data['replacement'] = secrets.choice(pool)
+    return json.dumps(data)
+
+
+def register_shop(app, db, player_write, admin_write):
+    @app.get('/api/shop/stock')
+    def shelf(response: Response):
+        response.headers['Cache-Control'] = 'no-store'
+        with db.transaction() as conn:
+            return dict(week=week(), items=stock(conn))
+
+    @app.get('/api/shop')
+    def catalogue(request: Request, response: Response):
+        response.headers['Cache-Control'] = 'private, no-store'
+        with db.transaction() as conn:
+            items = stock(conn)
+            result = dict(items=items, week=week(), reset=(datetime.fromisoformat(week()).replace(tzinfo=ROME)+timedelta(days=7)))
+            session = viewer_session(conn, request)
+            if session:
+                pid = session['player_id']
+                rank, balance = ranking(conn)[pid]
+                for key,(qty,bought) in inventory(conn,pid).items():
+                    items[key].update(qty=qty, bought=bought)
+                events = conn.execute("""SELECT created,item,cost,action FROM shop_events
+                    WHERE player=? ORDER BY id DESC LIMIT 100""",(pid,))
+                result.update(rank=rank, balance=balance, csrf=session['csrf'], player=pid,
+                              events=[dict(row) for row in events],
+                              missions=player_statistics(conn,pid)['weekly_missions'])
+            return result
+
+    @app.put('/api/admin/shop')
+    def configure(values: dict[str,int], session=Depends(admin_write)):
+        with db.transaction() as conn:
+            for k,q in values.items():
+                require(k in CATALOGUE and 0 <= q <= 999, 'Quantità non valida.')
+                conn.execute('INSERT OR REPLACE INTO shop_stock VALUES (?,?)',(k,q))
+        return True
+
+    @app.post('/api/shop/buy')
+    def buy(body: Purchase, session=Depends(player_write)):
+        with db.transaction() as conn:
+            pid, k = session['player_id'], body.item
+            item = stock(conn).get(k)
+            require(item and item['left'], 'Articolo esaurito.')
+            rank, balance = ranking(conn)[pid]
+            require(rank > 3 or item['group']=='Missioni', 'Sul podio puoi acquistare solo magie delle missioni.')
+            require(balance >= item['price'], 'Frammenti insufficienti.')
+            require(inventory(conn,pid).get(k,(0,0))[1] < item['limit'], 'Limite settimanale raggiunto.')
+            conn.execute("INSERT INTO shop_events(player,item,week,action,cost) VALUES(?,?,?,'buy',?)",
+                         (pid,k,week(),item['price']))
+        return True
+
+    @app.post('/api/shop/use')
+    def use(body: Purchase, session=Depends(player_write)):
+        with db.transaction() as conn:
+            pid, k = session['player_id'], body.item
+            require(inventory(conn,pid).get(k,(0,0))[0]>0, 'Oggetto non disponibile.')
+            data = mission(conn,pid,k,body.target)
+            if k in ('carry','extra','pact'):
+                prior = conn.execute("""SELECT data FROM shop_events WHERE player=? AND item=?
+                    AND action='use' AND week=?""",(pid,k,week()))
+                require(not any(k!='carry' or row[0]==data for row in prior), 'Già attivato questa settimana.')
+            conn.execute("INSERT INTO shop_events(player,item,week,action,data) VALUES(?,?,?,'use',?)",(pid,k,week(),data))
+        return True
+
+    register_table(app, db, player_write)
+
+
+def register_table(app, db, player_write):
+    @app.post('/api/shop/code')
+    def authorize(session=Depends(player_write)):
+        with db.transaction() as conn:
+            code = secrets.token_hex(4)
+            conn.execute('INSERT OR REPLACE INTO shop_codes VALUES(?,?,?)',
+                         (session['player_id'],code,int(time.time())+600))
+            return {'code':code}
+
+    @app.post('/api/shop/table/{action}')
+    def table(action: str, body: Table, session=Depends(player_write)):
+        owner, game = session['player_id'], str(body.game)
+        require(owner in body.players and len(set(body.players))==len(body.players), 'Tavolo non valido.')
+        with db.transaction() as conn:
+            previous = conn.execute('SELECT * FROM shop_games WHERE id=?',(game,)).fetchone()
+            require(not conn.execute('SELECT 1 FROM life_result_links WHERE session_id=?',(game,)).fetchone(),
+                    'Partita già conclusa.')
+            if previous:
+                require(previous['owner']==owner and json.loads(previous['roster'])==body.players, 'Tavolo diverso.')
+                if action=='cancel':
+                    conn.execute('DELETE FROM shop_events WHERE game=?',(game,))
+                    conn.execute('UPDATE shop_games SET result=NULL WHERE id=?',(game,))
+                    return True
+                require(previous['result'], 'Partita annullata.')
+                return json.loads(previous['result'])
+            if action=='cancel':
+                return True
+            require(action in ('options','resolve'), 'Operazione non valida.')
+            ranks = ranking(conn)
+            available = {}
+            for pid in body.players:
+                require(pid in ranks, 'Profilo non attivo.')
+                if pid != owner:
+                    row = conn.execute('SELECT code FROM shop_codes WHERE player=? AND expires>?',
+                                       (pid,time.time())).fetchone()
+                    if not row or not secrets.compare_digest(row[0].encode(),body.codes.get(pid,'').encode()):
+                        continue
+                used = conn.execute("SELECT count(*) FROM shop_events WHERE player=? AND action='Gloria' AND week=?",
+                                    (pid,week())).fetchone()[0]
+                available[pid] = {k:qty for k,(qty,_) in inventory(conn,pid).items()
+                                  if qty>0 and ranks[pid][0]>3 and (CATALOGUE[k][0]=='Destino' or
+                                  (CATALOGUE[k][0]=='Gloria' and used<2))}
+            if action=='options':
+                return {'available':available}
+            results = {}
+            for pid,keys in body.choices.items():
+                groups = set()
+                for key in keys:
+                    require(key in available.get(pid,{}), 'Bonus non disponibile o codice scaduto.')
+                    group = CATALOGUE[key][0]
+                    require(group not in groups, 'Un solo bonus per categoria.')
+                    groups.add(group)
+                    conn.execute('INSERT INTO shop_events(player,item,week,action,game) VALUES(?,?,?,?,?)',
+                                 (pid,key,week(),group,game))
+                    rolls = [secrets.randbelow(20)+1 for _ in range({'reroll':1,'double':1,'triple':2}.get(key,0))]
+                    results.setdefault(pid,{})[key]=rolls
+                if keys and pid!=owner:
+                    conn.execute('DELETE FROM shop_codes WHERE player=?',(pid,))
+            outcome = {'results':results}
+            conn.execute('INSERT INTO shop_games VALUES(?,?,?,?,?)',
+                         (game,owner,json.dumps(body.players),json.dumps(outcome),int(time.time())))
+            return outcome

@@ -43,28 +43,41 @@ L’ultimo riceve 1 Frammento, ogni posizione superiore ne vale uno in più e il
 - Aggiungere un catalogo di personalizzazioni acquistabili con Frammenti Mana. Il primo catalogo proposto include cornici per avatar, temi del segnavita e animazioni di vittoria.
 - Registrare gli acquisti e le ricompense del giocatore in modo che siano disponibili anche da un altro dispositivo. Definire come le correzioni dei risultati influiscono sui Frammenti già spesi.
 
-### 2. Potenziamenti per le amichevoli
+## Emporio Arcano
 
-| Potenziamento | Effetto |
-|---|---|
-| Boost +5 | Aggiunge 5 Elo a una vittoria o riduce di 5 una perdita, fino a zero. |
-| Boost +10 | Aggiunge 10 Elo a una vittoria o riduce di 10 una perdita, fino a zero. |
-| Doppio D20 | Tira due dadi per decidere chi inizia e usa il valore più alto. |
-| Ritira D20 | Consente un rilancio dopo aver visto il primo tiro. Il secondo valore sostituisce il primo. |
+Le scorte sono comuni a tutti i profili dell’arena. Si rinnovano il lunedì alle 00:00 in Italia. Il catalogo è consultabile anche senza selezionare un profilo. L’amministratore può modificare le quantità da **Organizza → Emporio**. Gli acquisti della settimana vengono detratti dal nuovo totale e gli oggetti già acquistati restano nell’inventario. Se un risultato viene corretto, il saldo viene ricalcolato mantenendo le spese effettuate.
 
-- I potenziamenti si usano nelle amichevoli e si attivano prima dell’inizio. Il tavolo vede quali bonus sono attivi.
-- Il bonus resta riservato alla partita fino alla conferma. Una partita annullata libera il bonus. Un reinvio dello stesso risultato deve produrre un solo consumo.
-- I primi tre in classifica continuano a guadagnare Frammenti, ma il loro utilizzo è sospeso. Applicare il vincolo anche sul server quando saranno disponibili le operazioni di spesa.
-- Nel riepilogo indicare il contributo del Boost separatamente dal normale movimento Elo, per esempio `−8 Elo → −3 Elo con Boost +5`.
+| Oggetto | Frammenti | Scorte settimanali | Limite per profilo |
+|---|---:|---:|---:|
+| Seconda occasione | 15 | 10 | 5 |
+| Benedizione della fortuna | 20 | 8 | 3 |
+| Destino protetto | 15 | 6 | 5 |
+| Doppio destino | 30 | 4 | 2 |
+| Triplice destino | 50 | 2 | 1 |
+| Gloria minore | 35 | 5 | 2 |
+| Scudo dell’onore | 30 | 5 | 2 |
+| Gloria maggiore | 70 | 3 | 1 |
+| Scudo superiore | 60 | 3 | 1 |
+| Equilibrio arcano | 65 | 2 | 1 |
+| Protezione assoluta | 120 | 1 | 1 |
+| Riscrivi il destino | 10 | 10 | 5 |
+| Missione extra | 15 | 5 | 3 |
+| Memoria arcana | 15 | 4 | 3 |
+| Passo avanti | 20 | 5 | 3 |
+| Patto dell’avventuriero | 25 | 3 | 1 |
 
-## Decisioni da chiudere prima degli acquisti
+### Al tavolo
 
-| Decisione | Da definire |
-|---|---|
-| Prezzi e catalogo | Costo dei quattro potenziamenti e delle prime personalizzazioni. |
-| Cumulo dei bonus | La proposta è un bonus per giocatore a partita. Decidere se Elo e D20 possano essere abbinati. |
-| Cambio di posizione | Stabilire se un bonus già riservato rimane valido quando il giocatore entra nei primi tre prima della conferma. |
-| Identità e acquisti | Oggi il profilo si seleziona per nome. Definire come assicurare che solo il giocatore autorizzato possa spendere il saldo e attivare i bonus. |
-| Boost nei tutti contro tutti | Definire l’effetto su ogni piazzamento, in particolare quando un giocatore fuori dal primo posto guadagna comunque Elo. |
+1. Avviate un’amichevole nel Segnavita con profili registrati e il profilo attivo tra i partecipanti. Per le squadre sono supportati fino a tre membri per lato.
+2. Lanciate tutti i dadi prima di modificare i punti vita. Se nessuno usa bonus, confermate subito i risultati. Il dado base funziona anche offline.
+3. Per usare i potenziamenti serve la rete. Sul dispositivo condiviso, passate il telefono a turno. Chi gioca con un profilo diverso da quello attivo genera un codice da **Emporio → Inventario** sul proprio telefono e lo inserisce quando tocca a lui. Il codice dura dieci minuti e autorizza una partita. Il sistema presuppone che i partecipanti usino il proprio profilo, come il resto dell’arena.
+4. Si può scegliere un bonus Destino per dado e uno Gloria per giocatore. Le scelte restano nascoste sullo schermo fino alla rivelazione comune. In caso di parità ritirano soltanto i lati a pari merito, senza altri bonus.
+5. Le magie si scalano alla rivelazione. Annullando dal Segnavita prima della registrazione si recuperano gli oggetti. Per il rimborso serve la connessione. Chiudere la pagina lascia la partita salvata sul dispositivo.
 
-L’ordine proposto è introdurre catalogo e personalizzazioni, poi attivare i potenziamenti dopo aver definito le regole di spesa e conferma.
+I primi tre possono acquistare e usare solo magie delle missioni. Sono consentite due attivazioni Gloria per profilo alla settimana. Le magie Gloria modificano la variazione Elo positiva o negativa, anche nei tutti contro tutti.
+
+### Missioni
+
+Dall’inventario si possono attivare Missione extra e Patto dell’avventuriero una volta ciascuno a settimana. Contano rispettivamente cinque partite o sette vittorie dopo l’attivazione. Le missioni extra e quelle conservate dalla settimana precedente non concorrono a Specialista della settimana. Se manca un’alternativa dello stesso valore, Riscrivi il destino rimane nell’inventario.
+
+La vendita di dadi personalizzati e le carte collezionabili sono rinviate.

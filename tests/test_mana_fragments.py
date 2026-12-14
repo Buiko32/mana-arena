@@ -9,6 +9,7 @@ from app.service import ManaFragments, elo_changes, elo_snapshot, global_elo_fro
 def test_fragments_reward_wins_repeatable_streaks_and_completed_tournaments():
     with sqlite3.connect(":memory:") as conn:
         conn.execute("CREATE TABLE tournaments (champion_id, status, archived_from)")
+        conn.execute("CREATE TABLE shop_events (player,week,item,data,action,cost,id)")
         conn.executemany("INSERT INTO tournaments VALUES (?, ?, ?)", [
             ("a", "completed", None),
             ("a", "archived", "completed"),
@@ -72,6 +73,7 @@ def test_ranking_and_profile_replay_the_same_confirmed_rewards(tmp_path):
 def test_free_for_all_fragments_by_placement(expected):
     with sqlite3.connect(":memory:") as conn:
         conn.execute("CREATE TABLE tournaments (champion_id, status, archived_from)")
+        conn.execute("CREATE TABLE shop_events (player,week,item,data,action,cost,id)")
         fragments = ManaFragments(conn, [])
         players = [str(index) for index in range(len(expected))]
         fragments.record({"placements": players}, [

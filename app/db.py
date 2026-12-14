@@ -37,6 +37,16 @@ class Database:
         self.photos_dir.mkdir(parents=True, exist_ok=True)
         with self.transaction() as conn:
             conn.executescript("""
+                CREATE TABLE IF NOT EXISTS shop_events (
+                    id INTEGER PRIMARY KEY, player TEXT NOT NULL, item TEXT NOT NULL,
+                    week TEXT NOT NULL, action TEXT NOT NULL, cost INTEGER DEFAULT 0,
+                    data TEXT DEFAULT "{}", game TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE(game,player,item)
+                );
+                CREATE INDEX IF NOT EXISTS shop_owner ON shop_events(player,week);
+                CREATE TABLE IF NOT EXISTS shop_stock(item TEXT PRIMARY KEY, quantity INTEGER NOT NULL);
+                CREATE TABLE IF NOT EXISTS shop_codes(player TEXT PRIMARY KEY, code TEXT, expires INTEGER);
+                CREATE TABLE IF NOT EXISTS shop_games(id TEXT PRIMARY KEY, owner TEXT, roster TEXT, result TEXT, created INTEGER);
                 CREATE TABLE IF NOT EXISTS admin (
                     id INTEGER PRIMARY KEY CHECK(id=1), username TEXT NOT NULL,
                     salt BLOB NOT NULL, password_hash BLOB NOT NULL, revision INTEGER NOT NULL DEFAULT 1
