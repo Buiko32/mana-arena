@@ -63,6 +63,10 @@ test('seats decide independently and only the final confirmation resolves the ta
     await tick();
     const [a,b]=seats.map(seat=>seat.children[0].children.at(-1));
     const click=(box,label)=>box.children.find(el=>el.textContent===label).onclick({stopPropagation(){}});
+    assert.equal(a.children[0].textContent,'Ada 6');
+    assert.equal(a.children[0].children[0].children[0].textContent,'Bruno 8');
+    assert.equal(b.children[0].textContent,'Bruno 8');
+    assert.equal(b.children[0].children[0].children[0].textContent,'Ada 6');
     click(b,'Mantieni 8');
     assert.equal(b.children[1].textContent,'✓ Pronto');
     assert.equal(saves,0);

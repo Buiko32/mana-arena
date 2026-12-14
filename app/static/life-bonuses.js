@@ -79,7 +79,18 @@
     function heading(m){
       const box=m.box;
       box.replaceChildren();
-      text(box,'strong',(owners[m.id]||m.name)+(elo?' · Elo':' · D20 '+r.values[m.side])).className='bonus-owner';
+      const name=owners[m.id]||m.name;
+      const title=text(box,'strong',elo?name+' · Elo':name+' '+r.values[m.side]);
+      title.className='bonus-owner';
+      if(!elo){
+        const others=text(title,'span','');
+        others.className='other-rolls';
+        game.sides.forEach((side,i)=>{
+          if(i===m.side)return;
+          const label=side.members.map(player=>owners[player.id]||player.name).join(' + ');
+          text(others,'span',label+' '+r.values[i]);
+        });
+      }
       return box;
     }
     function notifyAll(message){
@@ -99,7 +110,7 @@
       for(const {id,side,name} of members){
         const panel=panels[side], value=r.values[side];
         const entries=Object.entries(results[id]||{});
-        text(panel,'strong',(owners[id]||name)+' · '+value);
+        text(panel,'strong',(owners[id]||name)+' '+value);
         for(const key of r.elo?.[id]||[])text(panel,'div','Elo · '+names[key]);
         if(!entries.length)text(panel,'div','Tiro mantenuto');
         for(const [key,rolls] of entries){
