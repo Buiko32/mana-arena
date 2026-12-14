@@ -31,6 +31,7 @@ def test_public_stock_and_limits(client):
     assert client.post('/api/shop/buy',headers=token,json={'item':'immune'}).is_success
     assert client.post('/api/shop/buy',headers=token,json={'item':'immune'}).status_code==409
     data = client.get('/api/shop').json()
+    assert data['owner_name']=='Fabio'
     assert data['balance']==10 and data['items']['immune']['qty']==1
     assert data['items']['immune']['left']==0
     assert client.post('/api/shop/buy',headers=token,json={'item':'double'}).status_code==409
@@ -89,6 +90,10 @@ def test_confirmed_elo_boost_and_table_code(client):
     url='/api/shop/table/'
     assert client.post(url+'resolve',headers=owner,json=table).status_code==409
     table['codes']={pid:code}
+    table['owners']=client.post(url+'options',headers=owner,json=table).json()['owners']
+    assert table['owners']=={pid:'Fabio',other:'Elia'}
+    wrong=dict(table,owners={pid:'Elia',other:'Fabio'})
+    assert client.post(url+'resolve',headers=owner,json=wrong).status_code==409
     assert client.post(url+'resolve',headers=owner,json=table).is_success
     assert client.post(url+'resolve',headers=owner,json=dict(table,game=str(uuid4()))).status_code==409
     game={'format':'duel','session_id':sid,'started_at':'2026-12-14T12:00:00Z',

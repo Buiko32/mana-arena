@@ -49,6 +49,7 @@
     const cards=Object.entries(data.items).map(([k,item],i)=>card(k,item,i)).join('');
     const events=(data.events||[]).map(e=>`<li><small>${new Date(e.created.replace(' ','T')+'Z').toLocaleString('it')}</small> · ${data.items[e.item].name} <b>${e.cost?'−'+e.cost:'Utilizzo'}</b></li>`).join('');
     shop.innerHTML=`<header><h2>Emporio Arcano</h2><strong>${data.player?money(data.balance):'Ospite'}</strong><button data-close aria-label="Chiudi">×</button></header>
+      <div class="shop-owner" hidden>Inventario di <bdi></bdi></div>
       <nav>${tabs(['Negozio','Inventario','Movimenti'],page,'page')}</nav>
       <div class="shelf"><div role="status"></div>
       ${page==='Negozio'?`<div class="aisles">${tabs(['Tutto',...Object.keys(paths)],group,'filter')}</div>
@@ -57,6 +58,11 @@
         !data.player?'Accedi al profilo per vedere questa sezione.':page==='Inventario'?
         '<p>Partita sul telefono di un altro giocatore? Autorizza un solo utilizzo al tavolo per 10 minuti.</p><button data-code>Genera codice tavolo</button> <output></output>':''}
       ${page==='Movimenti'?`<ul>${events||'<li>Nessun movimento in negozio.</li>'}</ul>`:`<section class="wares">${cards||'Nessun oggetto.'}</section>`}</div>`;
+    if(data.player){
+      const owner=shop.querySelector('.shop-owner');
+      owner.hidden=false;
+      owner.querySelector('bdi').textContent=data.owner_name;
+    }
     shop.querySelector('[role=status]').textContent=note;
     if(!note)shop.querySelector('.shelf').scrollTop=scroll;
     const clock=shop.querySelector('[data-clock]');
@@ -94,11 +100,15 @@
     busy=true;
     const status=shop.querySelector('[role=status]');
     try{
-      if('code' in d){shop.querySelector('output').textContent=(await api('/code',{})).code;return;}
+      if('code' in d){
+        const {code}=await api('/code',{});
+        shop.querySelector('output').textContent='Codice di '+data.owner_name+' · '+code;
+        return;
+      }
       const item=d.buy||d.use, info=data.items[item];
       const select=button.parentElement.querySelector('select');
       if(select&&!select.value)throw Error('Scegli una missione.');
-      if(!confirm(d.buy?`Acquistare ${info.name} per ${info.price} frammenti? Saldo residuo ${data.balance-info.price}.`:`Usare ${info.name}?`))return;
+      if(!confirm(d.buy?`Acquistare ${info.name} per ${data.owner_name} con ${info.price} frammenti? Saldo residuo ${data.balance-info.price}.`:`Usare ${info.name} dall’inventario di ${data.owner_name}?`))return;
       await api(d.buy?'/buy':'/use',{item,target:select?.value||''});
       data=await api();render(info.name+(d.buy?' acquistato.':' attivato.'));
       document.dispatchEvent(new Event('player-profile-changed'));

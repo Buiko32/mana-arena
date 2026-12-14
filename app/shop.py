@@ -57,7 +57,7 @@ def inventory(conn, pid):
 
 
 def ranking(conn):
-    return {row['id']: (i, row['mana_fragments']) for i,row in
+    return {row['id']: (i, row['mana_fragments'], row['name']) for i,row in
             enumerate(global_elo_from_db(conn, include_movement=True), 1)}
 
 
@@ -69,6 +69,7 @@ class Purchase(BaseModel):
 class Table(BaseModel):
     game: UUID
     players: list[str] = Field(min_length=2, max_length=10)
+    owners: dict[str,str] = {}
     codes: dict[str,str] = {}
     choices: dict[str,list[str]] = {}
 
@@ -112,12 +113,12 @@ def register_shop(app, db, player_write, admin_write):
             session = viewer_session(conn, request)
             if session:
                 pid = session['player_id']
-                rank, balance = ranking(conn)[pid]
+                rank, balance, name = ranking(conn)[pid]
                 for key,(qty,bought) in inventory(conn,pid).items():
                     items[key].update(qty=qty, bought=bought)
                 events = conn.execute("""SELECT created,item,cost,action FROM shop_events
                     WHERE player=? ORDER BY id DESC LIMIT 100""",(pid,))
-                result.update(rank=rank, balance=balance, csrf=session['csrf'], player=pid,
+                result.update(owner_name=name, rank=rank, balance=balance, csrf=session['csrf'], player=pid,
                               events=[dict(row) for row in events],
                               missions=player_statistics(conn,pid)['weekly_missions'])
             return result
@@ -136,7 +137,7 @@ def register_shop(app, db, player_write, admin_write):
             pid, k = session['player_id'], body.item
             item = stock(conn).get(k)
             require(item and item['left'], 'Articolo esaurito.')
-            rank, balance = ranking(conn)[pid]
+            rank, balance, _ = ranking(conn)[pid]
             require(rank > 3 or item['group']=='Missioni', 'Sul podio puoi acquistare solo magie delle missioni.')
             require(balance >= item['price'], 'Frammenti insufficienti.')
             require(inventory(conn,pid).get(k,(0,0))[1] < item['limit'], 'Limite settimanale raggiunto.')
@@ -189,6 +190,9 @@ def register_table(app, db, player_write):
                 return True
             require(action in ('options','resolve'), 'Operazione non valida.')
             ranks = ranking(conn)
+            owners = {pid: ranks[pid][2] for pid in body.players if pid in ranks}
+            if body.owners:
+                require(body.owners == owners, 'I nomi dei giocatori sono cambiati. Rivedi le scelte.')
             available = {}
             for pid in body.players:
                 require(pid in ranks, 'Profilo non attivo.')
@@ -203,7 +207,7 @@ def register_table(app, db, player_write):
                                   if qty>0 and ranks[pid][0]>3 and (CATALOGUE[k][0]=='Destino' or
                                   (CATALOGUE[k][0]=='Gloria' and used<2))}
             if action=='options':
-                return {'available':available}
+                return {'available':available, 'owners':owners}
             results = {}
             for pid,keys in body.choices.items():
                 groups = set()
@@ -218,7 +222,7 @@ def register_table(app, db, player_write):
                     results.setdefault(pid,{})[key]=rolls
                 if keys and pid!=owner:
                     conn.execute('DELETE FROM shop_codes WHERE player=?',(pid,))
-            outcome = {'results':results}
+            outcome = {'results':results, 'owners':owners}
             conn.execute('INSERT INTO shop_games VALUES(?,?,?,?,?)',
                          (game,owner,json.dumps(body.players),json.dumps(outcome),int(time.time())))
             return outcome

@@ -30,7 +30,7 @@
     host.append(panel);
     const members=game.sides.flatMap((s,side)=>s.members.map(m=>({...m,side})));
     const codes={},choices={};
-    let index=0,available={},locked=false;
+    let index=0,available={},locked=false,owners=r.owners||{};
     const summary=game.sides.map((s,i)=>s.name+' '+r.values[i]).join(' · ');
     function show(title){
       panel.replaceChildren();
@@ -54,7 +54,9 @@
     function done(){
       panel.remove();delete r.pending;r.decided=true;finish();
     }
-    async function reveal({results}){
+    async function reveal({results,owners:confirmedOwners}){
+      owners=confirmedOwners||owners;
+      r.owners=owners;
       r.reserved=true;
       r.bonuses=results;
       persist();
@@ -65,7 +67,7 @@
           const value=r.values[side];
           const next=applyRoll(value,key,rolls);
           const line=document.createElement('div');
-          line.textContent=name+' · '+names[key];
+          line.textContent=(owners[id]||name)+' · '+names[key];
           if(dice.includes(key))outcomes.push(()=>{line.textContent+=' · '+value+' → '+next;});
           panel.append(line);
           if(rolls.length){
@@ -97,8 +99,10 @@
       });
     }
     function turn(){
-      const {id,side,name}=members[index], value=r.values[side];
-      show(name+' · D20 '+value);
+      const {id,side}=members[index], value=r.values[side];
+      const name=owners[id];
+      show('Bonus di '+name+' · D20 '+value);
+      panel.firstChild.className='bonus-owner';
       const selected=choices[id]||[];
       const taken=members.some(m=>m.side===side&&m.id!==id&&choices[m.id]?.some(k=>dice.includes(k)));
       for(const [k,qty] of Object.entries(available[id]||{})){
@@ -113,26 +117,27 @@
       }
       if(id!==game.proposer&&!available[id]){
         button('Usa codice inventario',async()=>{
-          const code=prompt('Codice personale da Emporio → Inventario');
+          const code=prompt('Inserisci il codice di '+name+' da Emporio → Inventario');
           if(!code)return;
           codes[id]=code.trim().toLowerCase();
           const response=await send(game,'options',{codes});
-          if(!response.available[id])throw Error('Codice non valido o scaduto.');
+          if(!response.available[id])throw Error('Il codice non è valido per '+name+' o è scaduto.');
           available=response.available;turn();
         });
       }else if(panel.children.length===1)panel.append('Nessun bonus disponibile.');
-      button(selected.length?'Conferma scelta':'Mantieni '+value,()=>{
+      button(selected.length?'Conferma bonus di '+name:'Mantieni '+value,()=>{
+        if(selected.length && !confirm('Usare i bonus di '+name+'?\n'+selected.map(k=>names[k]).join(' · ')+'\nVerranno scalati dall’inventario di '+name+' alla rivelazione.'))return;
         index++;handoff();
       }).className='accept';
     }
     function handoff(){
       if(index<members.length){
         show(summary);
-        button('Scelte di '+members[index].name,turn);
+        button('Passa a '+owners[members[index].id],turn);
       }else if(Object.values(choices).some(list=>list.length)){
         show('Scelte confermate · '+summary);
-        button('Rivela insieme',async()=>reveal(await send(game,'resolve',{codes,choices})));
-        button('Rivedi le scelte',()=>{index=0;handoff();});
+        button('Rivela insieme',async()=>reveal(await send(game,'resolve',{codes,choices,owners})));
+        button('Rivedi le scelte',async()=>{const res=await send(game,'options',{codes});owners=res.owners;available=res.available;index=0;Object.keys(choices).forEach(id=>delete choices[id]);handoff();});
       }else done();
     }
     if(r.bonuses){reveal({results:r.bonuses});return;}
@@ -140,7 +145,7 @@
     button('Scegli potenziamenti',async()=>{
       const res=await send(game,'options');
       if(res.results)return reveal(res);
-      available=res.available;turn();
+      owners=res.owners;available=res.available;handoff();
     });
     button('Conferma tutti senza bonus',done);
   }
