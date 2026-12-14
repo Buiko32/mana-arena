@@ -702,7 +702,21 @@
     if(r.eligible.every(j=>r.values[j]!==undefined)){const high=Math.max(...r.eligible.map(j=>r.values[j])), winners=r.eligible.filter(j=>r.values[j]===high);if(winners.length===1){r.eligible=winners;r.done=true;}else{r.eligible=winners;r.values={};r.tie=true;}}
     persist();updateRollStatus();
   }
-  function updateRollStatus(){const r=game.rolls;root.querySelectorAll('[data-roll]').forEach(b=>{const i=Number(b.dataset.roll);b.disabled=r.done||!r.eligible.includes(i)||r.values[i]!==undefined;});root.querySelector('.life-roll-result').textContent=r.done?`${game.sides[r.eligible[0]].name} inizia con ${r.values[r.eligible[0]]}.`:r.tie?'Parità: ritirano soltanto i lati a pari merito.':'Tira un D20 per ogni lato: il più alto inizia.';}
+  function updateRollStatus(){
+    const r=game.rolls;
+    root.querySelectorAll('[data-roll]').forEach(b=>{
+      const i=Number(b.dataset.roll);
+      const eligible=r.eligible.includes(i);
+      b.disabled=r.done||!eligible||r.values[i]!==undefined;
+      if(r.done)b.textContent=eligible?'Inizi tu':'Tiro concluso';
+      else if(!eligible)b.textContent='Fuori spareggio';
+      else if(b.disabled)b.textContent='In attesa';
+      else b.textContent=r.tie?'Spareggio':'Tira D20';
+    });
+    root.querySelector('.life-roll-result').textContent=r.done?
+      `${game.sides[r.eligible[0]].name} inizia con ${r.values[r.eligible[0]]}.`:
+      r.tie?'Parità: ritirano soltanto i lati a pari merito.':'Tira un D20 per ogni lato: il più alto inizia.';
+  }
   async function cancelGame() {
     if (!game || game.payload || !window.confirm('Annullare la partita in corso? Il risultato non verrà registrato.')) return;
     try {

@@ -5,7 +5,7 @@
   const state={items,balance:500,rank:6,owner_name:'Ada · Prova',player:'ada',trusted:true,
     missions:[{key:'five',title:'Cinque scintille',target:5}],events:[],reset:Date.now()+306000000};
   for(const key of ['reroll','double','triple'])items[key].qty=1;
-  const bruno={plus:1,reroll:1};
+  const bags={bruno:{plus:1,reroll:1},clara:{double:1},dario:{plus:1},elena:{triple:1}};
   const $=s=>document.querySelector(s);
   function update(){
     $('#wallet').textContent=state.balance+' frammenti';
@@ -42,17 +42,22 @@
       return state;
     },
     table(game,action,options){
-      const owners={ada:'Ada',bruno:'Bruno'};
+      const owners=Object.fromEntries(players.map(name=>[name.toLowerCase(),name]));
       if(action==='options'){
         const ada={};
         for(const [k,v] of Object.entries(items))if(v.qty&&v.group!=='Missioni')ada[k]=v.qty;
-        return {available:{ada,bruno:Object.fromEntries(Object.entries(bruno).filter(([,qty])=>qty))},owners};
+        const available={ada};
+        for(const id of Object.keys(owners)){
+          if(id!=='ada')available[id]=Object.fromEntries(Object.entries(bags[id]).filter(([,qty])=>qty));
+        }
+        return {available,owners};
       }
-      const results={ada:{},bruno:{}};
+      const results={};
       for(const [id,keys] of Object.entries(options.choices)){
+        results[id]={};
         for(const k of keys){
           if(id==='ada')consume(k);
-          else bruno[k]--;
+          else bags[id][k]--;
           results[id][k]=Array.from({length:({reroll:1,double:1,triple:2})[k]||0},die);
         }
       }
@@ -83,22 +88,31 @@
     notice.textContent=selected===partner?'Autorizzazione riuscita.':'Autorizzazione non concessa.';
   };
   $('#reset-lab').onclick=()=>location.reload();
-  const roll=$('#roll'), dice=[...document.querySelectorAll('.lab-dice canvas')];
+  const grid=$('.lab-dice'), seats=$('#seats');
   const life=$('#life'), tray=$('.life-dice-dialog'), table=$('.life-table-shell');
   const status=$('#live-status'), back=$('#back-table');
-  const players=['Ada','Bruno'];
+  const roster=['Ada','Bruno','Clara','Dario','Elena'];
+  let players, values, remaining, finished=false;
+  function place(el,i){
+    const bottom=players.length%2 && i===players.length-1;
+    const turn=players.length===2?(i?0:180):bottom?0:i%2?-90:90;
+    el.style.setProperty('--table-turn',turn+'deg');
+    el.style.setProperty('--table-order',i);
+    el.toggleAttribute('data-bottom-seat',!!bottom);
+  }
   function newGame(){
-    table.querySelector('.life-table').replaceChildren();
-    status.textContent='Duello di prova';
-    roll.textContent='Tira i dadi';
-    tray.querySelector('[role=status]').textContent='Entrambi i dadi sono pronti.';
-    dice.forEach(c=>{
-      ArenaDie.paint(c,20);
-      c.nextElementSibling.textContent='—';
-    });
-    players.forEach(name=>{
+    players=roster.slice(0,Number(seats.value));
+    const multi=players.length>2;
+    const board=table.querySelector('.life-table');
+    board.className='life-table life-seating life-seating-'+players.length+(multi?' life-ffa-table':'');
+    table.classList.toggle('life-ffa-shell',multi);
+    board.replaceChildren();
+    status.textContent='Partita di prova';
+    resetDice();
+    players.forEach((name,i)=>{
       const seat=document.createElement('article');
       seat.className='life-side';
+      place(seat,i);
       seat.innerHTML=`<div class="life-side-inner">
         <div class="life-side-heading">${name}</div>
         <div class="life-counter"><button aria-label="Togli una vita a ${name}">−</button>
@@ -114,7 +128,7 @@
         undo.disabled=history.length===1;
         seat.classList.toggle('defeated',history.at(-1)<=0);
         const standing=table.querySelectorAll('.life-side:not(.defeated) .life-side-heading');
-        status.textContent=standing.length===2?'Duello di prova':standing.length?standing[0].textContent+' vince':'Parità';
+        status.textContent=standing.length>1?'Partita di prova':standing.length?standing[0].textContent+' vince':'Parità';
       }
       minus.onclick=()=>change(-1);
       plus.onclick=()=>change(1);
@@ -122,30 +136,73 @@
       table.querySelector('.life-table').append(seat);
     });
   }
+  function resetDice(){
+    remaining=players.length;
+    values=players.map(()=>null);
+    finished=false;
+    grid.className='lab-dice life-dice-grid life-seating life-seating-'+players.length+
+      (players.length>2?' life-ffa-dice-grid':'');
+    grid.replaceChildren();
+    players.forEach((name,i)=>{
+      const card=document.createElement('div');
+      card.className='life-dice-player';
+      place(card,i);
+      card.innerHTML=`<div class="life-dice-inner">
+        <strong class="life-dice-name">${name}</strong>
+        <div class="life-die-wrap"><canvas data-die="${i}"></canvas><span data-roll-value="${i}">—</span></div>
+        <button data-roll="${i}">Tira D20</button>
+        <small aria-live="polite"></small></div>`;
+      grid.append(card);
+      ArenaDie.paint(card.querySelector('canvas'),20);
+      card.querySelector('button').onclick=()=>roll(i);
+    });
+  }
+  async function roll(i){
+    if(finished)resetDice();
+    if(values[i]!==null)return;
+    const card=grid.children[i], button=card.querySelector('button');
+    button.disabled=true;
+    button.textContent='Lancio…';
+    values[i]=die();
+    back.disabled=true;
+    await ArenaDie.launch(card.querySelector('canvas'),values[i]);
+    card.querySelector('[data-roll-value]').textContent=values[i];
+    button.textContent='In attesa';
+    remaining--;
+    if(remaining>0){
+      back.disabled=values.filter(v=>v===null).length!==remaining;
+      return;
+    }
+    const game={sides:players.map(name=>({name,members:[{id:name.toLowerCase(),name}]})),rolls:{values}};
+    ArenaBonuses.choose(game,life,()=>{},()=>{
+      const high=Math.max(...values);
+      const winners=players.filter((_,j)=>values[j]===high);
+      const result=winners.length===1?winners[0]+' inizia':'Parità';
+      status.textContent=result;
+      [...grid.children].forEach((el,j)=>{
+        el.querySelector('small').textContent=winners.length===1&&values[j]===high?'Inizi tu':result;
+        el.querySelector('button').textContent='Nuovo tiro';
+        el.querySelector('button').disabled=false;
+      });
+      back.disabled=false;
+      finished=true;
+    });
+  }
   newGame();
-  $('#restart').onclick=()=>{if(confirm('Riportare entrambi a 20 vite?'))newGame();};
+  seats.onchange=()=>{
+    if(table.querySelector('.life-undo:not(:disabled)')&&!confirm('Cambiare i posti e iniziare una nuova partita?')){
+      seats.value=players.length;
+      return;
+    }
+    newGame();
+  };
+  $('#restart').onclick=()=>{if(confirm('Riportare tutti a 20 vite?'))newGame();};
   $('#open-roll').onclick=()=>{
     table.inert=true;
     tray.hidden=false;
-    roll.focus();
+    grid.querySelector('button:not(:disabled)')?.focus();
   };
   back.onclick=()=>{tray.hidden=true;table.inert=false;$('#open-roll').focus();};
-  roll.onclick=async()=>{
-    const values=[die(),die()];
-    const game={sides:players.map(name=>({name,members:[{id:name.toLowerCase(),name}]})),rolls:{values}};
-    roll.disabled=back.disabled=true;
-    const label=$('#life [role=status]');
-    label.textContent='Lancio in corso…';
-    await Promise.all(dice.map((canvas,i)=>ArenaDie.launch(canvas,values[i])));
-    values.forEach((v,i)=>dice[i].nextElementSibling.textContent=v);
-    label.textContent='Scegli dopo il lancio.';
-    ArenaBonuses.choose(game,$('#life'),()=>{},()=>{
-      label.textContent=values[0]===values[1]?'Parità. Ripeti il tiro.':(values[0]>values[1]?'Ada':'Bruno')+' inizia la partita.';
-      if(life.classList.contains('life-playing'))status.textContent=label.textContent;
-      roll.disabled=back.disabled=false;
-      roll.textContent='Nuova prova';
-    });
-  };
   function route(){
     const page=(location.hash.slice(1)||location.pathname.split('/').pop());
     const current=['benvenuto','emporio','dadi','live'].includes(page)?page:'benvenuto';
@@ -157,7 +214,7 @@
     $(live?'#live':'#dadi').append(life);
     life.classList.toggle('life-playing',live);
     back.hidden=table.hidden=!live;
-    tray.hidden=live&&!roll.disabled;
+    tray.hidden=live&&!back.disabled;
     table.inert=live&&!tray.hidden;
     if(current==='benvenuto')$('#welcome').click();
     if(current==='emporio')$('[data-shop]').click();
