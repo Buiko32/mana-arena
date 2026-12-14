@@ -125,13 +125,18 @@
       }
     }
   }
-  async function authorize(pid,name,game){
+  async function challenge(pid,game){
     const session=await call('status');
     if(!session.enabled||!session.csrf)throw Error('Emporio chiuso o sessione scaduta.');
     const options=await call('challenge',session.csrf,{player:pid,game});
+    return {options,verify:async number=>
+      (await call('authorize',session.csrf,{player:pid,game,number})).ticket};
+  }
+  async function authorize(pid,name,game){
+    const {options,verify}=await challenge(pid,game);
     const n=await picker(name,options,null,true);
     if(!n)return null;
-    return (await call('authorize',session.csrf,{player:pid,game,number:n})).ticket;
+    return verify(n);
   }
   function reminder(host,info){
     if(!info.trusted){
@@ -151,7 +156,7 @@
   function enroll(info,direct=false){
     return (direct?selectPartner:welcome)(info.name,()=>call('choices',info.csrf),number=>call('choose',info.csrf,{number}),true);
   }
-  window.ShopPartner={picker,welcome,selectPartner,authorize,reminder,call,showPartner,enroll};
+  window.ShopPartner={artwork,challenge,picker,welcome,selectPartner,authorize,reminder,call,showPartner,enroll};
   if(location.pathname==='/segnavita'){
     window.addEventListener('DOMContentLoaded',async()=>{
       try{

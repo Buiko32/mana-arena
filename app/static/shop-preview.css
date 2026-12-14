@@ -15,7 +15,6 @@
 .shop-lab #life .dice-choice{position:static;overflow:visible;box-shadow:none;border:0;max-height:none;padding:.6rem 0}
 .shop-lab #life .dice-choice button{margin:0;min-height:44px}
 .shop-lab #life .dice-choice button:has(svg){padding:.2rem;color:var(--blue);background:var(--panel-2);border:1px solid var(--line)}
-.shop-lab #life .dice-choice button[aria-pressed=true]:has(svg){outline:3px solid var(--red);outline-offset:-2px}
 .shop-lab .shop-icon{width:3.1rem;vertical-align:middle;color:var(--blue)}
 #lab-inventory{display:flex;align-items:center;gap:.45rem;justify-content:center;flex-wrap:wrap;margin-bottom:.6rem}
 #lab-inventory svg,.dice-choice span svg{width:2.5rem}
