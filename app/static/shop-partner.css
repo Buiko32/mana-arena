@@ -7,15 +7,13 @@ html[data-fantasy-ui] dialog.partner-dialog{
 .partner-dialog::backdrop{background:#180e0caa;backdrop-filter:blur(4px)}
 .partner-dialog>small{font-size:.77rem;letter-spacing:.13em;color:var(--amber)}
 .partner-dialog h2{font:clamp(1.55rem,5vw,2rem) var(--script);color:var(--red);margin:.5rem auto}
-.partner-dialog input{width:100%;padding:.55rem}
-.partner-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.45rem;margin:1rem 0;max-height:46dvh;overflow:auto;padding:.2rem}
-.partner-list.trio{grid-template-columns:repeat(3,minmax(0,1fr));max-height:none}
-.partner-list button{position:relative;display:grid;place-items:center;aspect-ratio:1;background:radial-gradient(ellipse,var(--panel),var(--panel-2));border:1px solid var(--line);border-radius:.5rem;padding:.15rem;cursor:pointer;min-width:0}
-.partner-list button[hidden]{display:none}
-.partner-list.trio button{border:3px double var(--amber)}
+html[data-fantasy-ui] .partner-dialog h2[tabindex="-1"]:focus{outline:none}
+.partner-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;margin:1rem 0;padding:.2rem}
+.partner-list button{position:relative;display:grid;place-items:center;aspect-ratio:1;background:none;border:3px solid transparent;border-radius:.5rem;padding:.15rem;cursor:pointer;min-width:0}
+.partner-list.trio button:focus-visible{outline:2px dashed var(--blue);outline-offset:-5px}
 .partner-dialog img{display:block;width:100%;height:auto;object-fit:contain;filter:drop-shadow(0 3px 2px #35190630)}
 .partner-dialog p img{max-width:190px;margin:auto}
-.partner-list button:hover,.partner-list button[aria-pressed=true]{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
+.partner-list button[aria-pressed=true]{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
 .partner-list button[aria-pressed=true]::after{content:'✓';position:absolute;right:0;bottom:0;background:var(--red);color:var(--panel);border-radius:50%;width:1.55rem;line-height:1.55rem}
 .partner-actions button:disabled{opacity:.55}
 .partner-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:.45rem;margin-top:1rem}
