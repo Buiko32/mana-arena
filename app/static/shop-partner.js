@@ -1,11 +1,10 @@
 (() => {
   'use strict';
   const names = ('Bulbasaur Ivysaur Venusaur Charmander Charmeleon Charizard Squirtle Wartortle Blastoise Caterpie Metapod Butterfree Weedle Kakuna Beedrill Pidgey Pidgeotto Pidgeot Rattata Raticate Spearow Fearow Ekans Arbok Pikachu Raichu Sandshrew Sandslash Nidoran♀ Nidorina Nidoqueen Nidoran♂ Nidorino Nidoking Clefairy Clefable Vulpix Ninetales Jigglypuff Wigglytuff Zubat Golbat Oddish Gloom Vileplume Paras Parasect Venonat Venomoth Diglett Dugtrio Meowth Persian Psyduck Golduck Mankey Primeape Growlithe Arcanine Poliwag Poliwhirl Poliwrath Abra Kadabra Alakazam Machop Machoke Machamp Bellsprout Weepinbell Victreebel Tentacool Tentacruel Geodude Graveler Golem Ponyta Rapidash Slowpoke Slowbro Magnemite Magneton Farfetch’d Doduo Dodrio Seel Dewgong Grimer Muk Shellder Cloyster Gastly Haunter Gengar Onix Drowzee Hypno Krabby Kingler Voltorb Electrode Exeggcute Exeggutor Cubone Marowak Hitmonlee Hitmonchan Lickitung Koffing Weezing Rhyhorn Rhydon Chansey Tangela Kangaskhan Horsea Seadra Goldeen Seaking Staryu Starmie Mr. Mime Scyther Jynx Electabuzz Magmar Pinsir Tauros Magikarp Gyarados Lapras Ditto Eevee Vaporeon Jolteon Flareon Porygon Omanyte Omastar Kabuto Kabutops Aerodactyl Snorlax Articuno Zapdos Moltres Dratini Dragonair Dragonite Mewtwo Mew').split(' ');
-  function artwork(n,lazy=false){
+  function artwork(n){
     const img=document.createElement('img');
     img.alt=names[n-1];
     img.width=img.height=128;
-    img.loading=lazy?'lazy':'eager';
     img.src='/static/partners/'+n+'.png';
     return img;
   }
@@ -45,27 +44,21 @@
     el.querySelector('.partner-actions').append(btn);
     return btn;
   }
-  function picker(name,offer,refresh){
+  function picker(name,offer,refresh,authorizing=false){
     return new Promise(resolve=>{
-      const el=dialog(offer?'Scegli il tuo Pokémon':'Autorizza per '+name,
-        offer?name+', scegli in privato una delle immagini disponibili. Ti servirà per usare il tuo inventario su altri telefoni.':
-        'Tocca il Pokémon che hai scelto al primo accesso.');
+      const el=dialog(authorizing?'Autorizza per '+name:'Scegli il tuo Pokémon',
+        authorizing?'Tocca il Pokémon che hai scelto al primo accesso.':name+', scegli in privato una delle immagini disponibili. Ti servirà per usare il tuo inventario su altri telefoni.');
       const list=document.createElement('div');
-      list.className='partner-list'+(offer?' trio':'');
+      // Start on the title so no image appears preselected.
+      const heading=el.querySelector('h2');
+      heading.tabIndex=-1;
+      heading.autofocus=true;
+      list.className='partner-list trio';
       const footer=el.querySelector('.partner-actions');
-      if(!offer){
-        const search=document.createElement('input');
-        search.type='search';search.placeholder='Cerca Pokémon';search.autocomplete='off';
-        search.setAttribute('aria-label',search.placeholder);
-        search.oninput=()=>{
-          for(const btn of list.children)btn.hidden=!btn.firstChild.alt.toLowerCase().includes(search.value.trim().toLowerCase());
-        };
-        el.insertBefore(search,footer);
-      }
       el.insertBefore(list,footer);
       let selected;
       action(el,'Annulla',()=>el.close());
-      const confirmChoice=offer?action(el,'Conferma scelta',()=>{
+      const confirmChoice=!authorizing?action(el,'Conferma scelta',()=>{
         if(!selected)return;
         resolve(selected);el.close();
       }):null;
@@ -79,10 +72,10 @@
         for(const n of numbers){
           const btn=document.createElement('button');
           btn.type='button';
-          btn.append(artwork(n,!offer));
-          if(offer)btn.setAttribute('aria-pressed','false');
+          btn.append(artwork(n));
+          if(!authorizing)btn.setAttribute('aria-pressed','false');
           btn.onclick=()=>{
-            if(!offer){resolve(n);el.close();return;}
+            if(authorizing){resolve(n);el.close();return;}
             for(const other of list.children)other.setAttribute('aria-pressed',String(other===btn));
             selected=n;
             confirmChoice.disabled=false;
@@ -90,7 +83,7 @@
           list.append(btn);
         }
       }
-      display(offer||names.map((_,i)=>i+1));
+      display(offer);
       const timer=refresh&&setInterval(async()=>{
         if(document.hidden)return;
         try{
@@ -133,7 +126,8 @@
   async function authorize(pid,name,game){
     const session=await call('status');
     if(!session.enabled||!session.csrf)throw Error('Emporio chiuso o sessione scaduta.');
-    const n=await picker(name);
+    const options=await call('challenge',session.csrf,{player:pid,game});
+    const n=await picker(name,options,null,true);
     if(!n)return null;
     return (await call('authorize',session.csrf,{player:pid,game,number:n})).ticket;
   }

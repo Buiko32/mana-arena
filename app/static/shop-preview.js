@@ -43,17 +43,24 @@
       return {owners,results};
     }
   };
-  let partner;
+  let partner,challenge;
   const notice=$('#benvenuto [role=status]');
   $('#welcome').onclick=async()=>{
     const offer=new Set();
     while(offer.size<3)offer.add(1+Math.floor(Math.random()*151));
-    await ShopPartner.welcome('Ada',()=>[...offer],n=>{partner=n;notice.textContent='Scelta salvata solo nella simulazione.';});
+    await ShopPartner.welcome('Ada',()=>[...offer],n=>{partner=n;challenge=[...offer];notice.textContent='Scelta salvata solo nella simulazione.';});
   };
   $('#remember').onclick=()=>{if(partner)ShopPartner.showPartner('Ada',partner);else notice.textContent='Avvia prima la scelta.';};
   $('#verify').onclick=async()=>{
     if(!partner){notice.textContent='Avvia prima la scelta.';return;}
-    notice.textContent=(await ShopPartner.picker('Ada'))===partner?'Autorizzazione riuscita.':'Autorizzazione non concessa.';
+    const options=[...challenge];
+    for(let i=options.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [options[i],options[j]]=[options[j],options[i]];
+    }
+    const selected=await ShopPartner.picker('Ada',options,null,true);
+    if(!selected)return;
+    notice.textContent=selected===partner?'Autorizzazione riuscita.':'Autorizzazione non concessa.';
   };
   $('#reset-lab').onclick=()=>location.reload();
   const roll=$('#roll'), dice=[...document.querySelectorAll('.lab-dice canvas')];

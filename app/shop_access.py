@@ -84,9 +84,33 @@ class Pick(BaseModel):
     number: int = Field(ge=1,le=151)
 
 
-class Authorization(Pick):
+class AuthorizationTarget(BaseModel):
     player: str
     game: UUID | None = None
+
+
+class Authorization(AuthorizationTarget, Pick):
+    pass
+
+
+def saved_number(key, saved):
+    for number in range(1, 152):
+        if secrets.compare_digest(saved, fingerprint(key, number)):
+            return number
+    raise HTTPException(409, 'Chiedi il ripristino a chi organizza.')
+
+
+def authorization_state(conn, session, body):
+    check_open(conn)
+    if not body.game and session['player_id'] != body.player:
+        raise HTTPException(403, 'Il profilo attivo è cambiato.')
+    row = conn.execute('SELECT choice,attempts,until FROM shop_partners WHERE player=?', (body.player,)).fetchone()
+    if not row or not row['choice']:
+        raise HTTPException(409, 'Prima scegli il tuo Pokémon nell’Emporio.')
+    attempts = row['attempts'] if time.time() < row['until'] else 0
+    if attempts >= 2:
+        raise HTTPException(429, 'Troppi tentativi. Riprova tra qualche minuto.')
+    return row['choice'], attempts
 
 
 def register_access(app,db,player_write,admin_session,admin_write,stock):
@@ -176,26 +200,29 @@ def register_access(app,db,player_write,admin_session,admin_write,stock):
             if not trusted(conn,request,pid):
                 raise HTTPException(403,'Usa la sessione originale o chiedi il ripristino a chi organizza.')
             saved=conn.execute('SELECT choice FROM shop_partners WHERE player=?',(pid,)).fetchone()[0]
-            for number in range(1,152):
-                if secrets.compare_digest(saved,fingerprint(app.state.auth.secret,number)):
-                    return number
-            raise HTTPException(409,'Chiedi il ripristino a chi organizza.')
+            return saved_number(app.state.auth.secret, saved)
+
+    @app.post('/api/shop/challenge')
+    def challenge(body: AuthorizationTarget, session=Depends(player_write)):
+        with db.transaction() as conn:
+            saved, _ = authorization_state(conn, session, body)
+        key = app.state.auth.secret
+        answer = saved_number(key, saved)
+        # Keep decoys stable across devices and games so reopening cannot isolate the answer.
+        seed = hmac.digest(key, f'shop-challenge:{body.player}'.encode(), 'sha256')
+        others = [n for n in range(1, 152) if n != answer]
+        others.sort(key=lambda n: hmac.digest(seed, bytes([n]), 'sha256'))
+        options = [answer, *others[:2]]
+        secrets.SystemRandom().shuffle(options)
+        return options
 
     @app.post('/api/shop/authorize')
     def authorize(body: Authorization,request: Request,session=Depends(player_write)):
         with db.transaction() as conn:
-            check_open(conn)
-            pid=body.player
-            if not body.game and session['player_id']!=pid:
-                raise HTTPException(403,'Il profilo attivo è cambiato.')
-            row=conn.execute('SELECT choice,attempts,until FROM shop_partners WHERE player=?',(pid,)).fetchone()
-            if not row or not row['choice']:
-                raise HTTPException(409,'Prima scegli il tuo Pokémon nell’Emporio.')
-            now=int(time.time())
-            attempts=row['attempts'] if now<row['until'] else 0
-            if attempts>=4:
-                raise HTTPException(429,'Troppi tentativi. Riprova tra qualche minuto.')
-            if not secrets.compare_digest(row['choice'],fingerprint(app.state.auth.secret,body.number)):
+            saved, attempts = authorization_state(conn, session, body)
+            pid = body.player
+            now = int(time.time())
+            if not secrets.compare_digest(saved,fingerprint(app.state.auth.secret,body.number)):
                 conn.execute('UPDATE shop_partners SET attempts=?,until=? WHERE player=?',(attempts+1,now+600,pid))
                 # Return a response so the failed attempt commits.
                 return JSONResponse({'detail':'Pokémon errato. Nessun bonus utilizzato.'},status_code=403)

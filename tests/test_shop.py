@@ -168,12 +168,24 @@ def test_release_and_private_choice(client):
     other=login(client,pid)
     assert client.post('/api/shop/reminder',headers=other).status_code==403
     assert client.post('/api/shop/buy',headers=other,json={'item':'double'}).status_code==409
-    assert client.post('/api/shop/authorize',headers=other,json={'number':invalid,'player':pid}).status_code==403
+    def challenge():
+        return client.post('/api/shop/challenge', headers=other, json={'player':pid})
+    trio = challenge().json()
+    assert len(trio) == len(set(trio)) == 3 and offer[0] in trio
+    assert all(1 <= n <= 151 for n in trio)
+    assert set(challenge().json()) == set(trio)
+    wrong = next(n for n in trio if n != offer[0])
+    assert client.post('/api/shop/authorize',headers=other,json={'number':wrong,'player':pid}).status_code==403
     grant=client.post('/api/shop/authorize',headers=other,json={'number':offer[0],'player':pid}).json()
     purchase={'item':'double',**grant}
     assert client.post('/api/shop/buy',headers=other,json=purchase).is_success
     assert client.post('/api/shop/buy',headers=other,json=purchase).status_code==409
+    for _ in range(2):
+        assert client.post('/api/shop/authorize',headers=other,json={'number':wrong,'player':pid}).status_code==403
+    assert challenge().status_code == 429
+    assert client.post('/api/shop/authorize',headers=other,json={'number':offer[0],'player':pid}).status_code==429
     assert client.put('/api/admin/shop/release',headers=admin,json={'enabled':False}).is_success
+    assert challenge().status_code == 403
     assert client.post('/api/shop/buy',headers=other,json=purchase).status_code==403
     assert client.get('/api/admin/shop').json()['items']['double']['left']==3
     assert client.delete('/api/admin/shop/partner/'+pid,headers=admin).is_success
