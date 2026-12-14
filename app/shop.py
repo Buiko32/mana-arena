@@ -202,41 +202,55 @@ def register_table(app, db, player_write):
                     conn.execute('UPDATE shop_games SET result=NULL WHERE id=?',(game,))
                     return True
                 require(previous['result'], 'Partita annullata.')
-                return json.loads(previous['result'])
-            if action=='cancel':
+                saved = json.loads(previous['result'])
+                # Old single-phase games are already complete.
+                if saved.get('phase') != 'dice':
+                    return saved
+                if action == 'elo':
+                    require(saved['elo'] == body.choices, 'Scelte Elo già confermate.')
+                    return saved
+            if action == 'cancel':
                 return True
-            require(action in ('options','resolve'), 'Operazione non valida.')
+            require(action in ('options', 'elo', 'resolve'), 'Operazione non valida.')
+            require(action != 'resolve' or previous, 'Conferma prima le scelte Elo.')
             ranks = ranking(conn)
             owners = {pid: ranks[pid][2] for pid in body.players if pid in ranks}
             if body.owners:
                 require(body.owners == owners, 'I nomi dei giocatori sono cambiati. Rivedi le scelte.')
+            category = 'Destino' if previous else 'Gloria'
             available = {}
             for pid in body.players:
                 require(pid in ranks, 'Profilo non attivo.')
-                if not permitted(conn,request,session,pid,body.tickets.get(pid),game):
-                    continue
                 used = conn.execute("SELECT count(*) FROM shop_events WHERE player=? AND action='Gloria' AND week=?",
                                     (pid,week())).fetchone()[0]
-                available[pid] = {k:qty for k,(qty,_) in inventory(conn,pid).items()
-                                  if qty>0 and ranks[pid][0]>3 and (CATALOGUE[k][0]=='Destino' or
-                                  (CATALOGUE[k][0]=='Gloria' and used<2))}
+                # Display eligible options before authorization, without exposing quantities.
+                available[pid] = [k for k,(qty,_) in inventory(conn,pid).items()
+                                  if qty>0 and ranks[pid][0]>3 and CATALOGUE[k][0]==category
+                                  and (category!='Gloria' or used<2)]
             if action=='options':
-                return {'available':available, 'owners':owners}
+                return {'available':available, 'owners':owners, 'phase':'dice' if previous else 'elo',
+                        'elo':saved['elo'] if previous else {}}
+            require(set(body.choices)==set(body.players), 'Attendi la scelta di tutti i giocatori.')
             results = {}
             for pid,keys in body.choices.items():
-                groups = set()
-                for key in keys:
-                    require(key in available.get(pid,{}), 'Bonus non disponibile o codice scaduto.')
-                    group = CATALOGUE[key][0]
-                    require(group not in groups, 'Un solo bonus per categoria.')
-                    groups.add(group)
-                    conn.execute('INSERT INTO shop_events(player,item,week,action,game) VALUES(?,?,?,?,?)',
-                                 (pid,key,week(),group,game))
+                require(len(keys)<=1, 'Un solo bonus per categoria.')
+                if not keys:
+                    continue
+                key = keys[0]
+                require(key in available[pid], 'Bonus non disponibile in questa fase.')
+                ticket = body.tickets.get(pid)
+                require(permitted(conn,request,session,pid,ticket,game), 'Conferma il bonus con il tuo Pokémon.')
+                conn.execute('INSERT INTO shop_events(player,item,week,action,game) VALUES(?,?,?,?,?)',
+                             (pid,key,week(),category,game))
+                conn.execute('DELETE FROM shop_permissions WHERE ticket=?',(ticket,))
+                if previous:
                     rolls = [secrets.randbelow(20)+1 for _ in range({'reroll':1,'double':1,'triple':2}.get(key,0))]
-                    results.setdefault(pid,{})[key]=rolls
-                if keys:
-                    conn.execute('DELETE FROM shop_permissions WHERE ticket=?',(body.tickets.get(pid),))
-            outcome = {'results':results, 'owners':owners}
-            conn.execute('INSERT INTO shop_games VALUES(?,?,?,?,?)',
-                         (game,owner,json.dumps(body.players),json.dumps(outcome),int(time.time())))
+                    results[pid] = {key: rolls}
+            if not previous:
+                outcome = {'phase':'dice', 'elo':body.choices, 'owners':owners}
+                conn.execute('INSERT INTO shop_games VALUES(?,?,?,?,?)',
+                             (game,owner,json.dumps(body.players),json.dumps(outcome),int(time.time())))
+            else:
+                outcome = {'phase':'done', 'elo':saved['elo'], 'results':results, 'owners':owners}
+                conn.execute('UPDATE shop_games SET result=? WHERE id=?',(json.dumps(outcome),game))
             return outcome

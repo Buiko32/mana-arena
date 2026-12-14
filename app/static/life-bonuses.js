@@ -22,7 +22,7 @@
     return result;
   }
 
-  function choose(game,root,persist,finish){
+  function choose(game,root,persist,finish,elo=false){
     const r=game.rolls;
     if(root.querySelector('.dice-choice'))return;
     const seats=[...root.querySelectorAll('.life-dice-inner')];
@@ -36,6 +36,11 @@
     const tickets={}, available={}, choices={};
     const ready=new Set();
     let owners=r.owners||{}, ended=false;
+    const close=root.querySelector('[data-dice-close],#back-table');
+    function saving(busy){
+      if(close)close.disabled=busy;
+
+    }
 
     function text(parent,tag,value){
       const el=document.createElement(tag);
@@ -62,14 +67,19 @@
       if(ended)return;
       ended=true;
       panels.forEach(el=>el.remove());
-      delete r.pending;
-      r.decided=true;
+      if(elo){
+        r.eloLocked=true;
+        persist();
+      }else{
+        delete r.pending;
+        r.decided=true;
+      }
       finish();
     }
     function heading(m){
       const box=m.box;
       box.replaceChildren();
-      text(box,'strong',(owners[m.id]||m.name)+' · D20 '+r.values[m.side]).className='bonus-owner';
+      text(box,'strong',(owners[m.id]||m.name)+(elo?' · Elo':' · D20 '+r.values[m.side])).className='bonus-owner';
       return box;
     }
     function notifyAll(message){
@@ -81,7 +91,7 @@
     async function reveal({results,owners:confirmedOwners}){
       owners=confirmedOwners||owners;
       r.owners=owners;
-      r.reserved=Object.values(results).some(items=>Object.keys(items).length>0);
+      r.reserved=r.reserved||Object.values(results).some(items=>Object.keys(items).length>0);
       r.bonuses=results;
       persist();
       panels.forEach(panel=>panel.replaceChildren());
@@ -90,7 +100,8 @@
         const panel=panels[side], value=r.values[side];
         const entries=Object.entries(results[id]||{});
         text(panel,'strong',(owners[id]||name)+' · '+value);
-        if(!entries.length)text(panel,'div','Nessun bonus');
+        for(const key of r.elo?.[id]||[])text(panel,'div','Elo · '+names[key]);
+        if(!entries.length)text(panel,'div','Tiro mantenuto');
         for(const [key,rolls] of entries){
           const line=text(panel,'div','');
           const badge=text(line,'span',names[key]);
@@ -126,7 +137,7 @@
       for(const panel of panels)button(panel,'Mostra risultato finale',finishReveal);
     }
     async function resolve(){
-      if(!Object.values(choices).some(keys=>keys.length))return reveal({results:{}});
+      if(!elo&&!Object.values(choices).some(keys=>keys.length))return reveal({results:{}});
       // A team shares one die. Check conflicts only after everyone has locked in.
       for(const panel of panels){
         const team=members.filter(m=>panels[m.side]===panel);
@@ -139,17 +150,24 @@
           return;
         }
       }
-      notifyAll('Rivelazione in corso…');
+      saving(true);
+      notifyAll(elo?'Conferma Elo…':'Rivelazione in corso…');
       let result;
       try{
-        result=await send(game,'resolve',{tickets,choices,owners});
+        result=await send(game,elo?'elo':'resolve',{tickets,choices,owners});
       }catch(err){
-        // A lost response may follow a committed purchase. Recover the saved
-        // result through options before allowing a new selection.
-        await load(err.message);
-        return;
+        saving(false);
+        return load(err.message);
       }
+      saving(false);
+      if(elo)return lockElo(result);
       await reveal(result);
+    }
+    function lockElo(response){
+      r.elo=response.elo||{};
+      r.reserved=Object.values(r.elo).some(keys=>keys.length>0);
+      r.owners=response.owners;
+      done();
     }
     function confirmChoice(m){
       if(ready.has(m.id))return;
@@ -157,13 +175,22 @@
       text(heading(m),'span','✓ Pronto').setAttribute('role','status');
       if(ready.size===members.length)resolve();
     }
-    async function authorize(m){
+    function backButton(m,fn){
+      const back=button(m.box,'×',fn);
+      back.className='bonus-back';
+      back.setAttribute('aria-label','Indietro');
+    }
+    async function authorize(m,key){
       const {id}=m;
       const box=heading(m);
       text(box,'span','Caricamento…');
       try{
-        const {options,verify}=await window.ShopPartner.challenge(id,game.session_id);
+        const api=window.ShopPreview||window.ShopPartner;
+        const {options,verify,hint}=await api.challenge(id,game.session_id);
+        if(!box.isConnected)return;
         heading(m);
+        backButton(m,()=>menu(m));
+        text(box,'span','Conferma con Pokémon');
         const row=text(box,'div','');
         row.className='bonus-partners';
         for(const number of options){
@@ -171,84 +198,80 @@
             text(heading(m),'span','Verifica…');
             try{
               const ticket=await verify(number);
-              const response=await send(game,'options',{tickets:{[id]:ticket}});
-              if(response.results)return recover(response);
-              if(!response.available[id])throw Error('Autorizzazione scaduta.');
+              if(!box.isConnected)return;
               tickets[id]=ticket;
-              available[id]=response.available[id];
-              render(m);
-            }catch(err){render(m,err.message);}
+              choices[id]=[key];
+              confirmChoice(m);
+            }catch(err){menu(m,err.message);}
           });
           pick.append(window.ShopPartner.artwork(number));
         }
-        button(box,'Annulla',()=>render(m));
-      }catch(err){render(m,err.message);}
+        if(hint){
+          const help=button(box,'Promemoria di prova',()=>{
+            help.replaceChildren(window.ShopPartner.artwork(hint));
+          });
+          help.className='bonus-hint';
+        }
+      }catch(err){menu(m,err.message);}
+    }
+    function menu(m,message){
+      const box=heading(m);
+      backButton(m,()=>render(m));
+      if(message)text(box,'small',message);
+      for(const key of m.options){
+        const option=button(box,names[key],()=>authorize(m,key));
+        illustrate(option,key,names[key]);
+      }
     }
     function render(m,message){
-      const {id,side}=m, value=r.values[side], box=heading(m);
+      const box=heading(m), value=r.values[m.side];
       if(message)text(box,'small',message);
-      const options=Object.entries(available[id]||{}).filter(([k])=>
-        !dice.includes(k)||(value<20&&(k!=='floor'||value<8)));
-      const groups=[true,false].map(isDie=>options.filter(([key])=>dice.includes(key)===isDie))
-        .filter(group=>group.length);
-      const draft=choices[id];
-      function stage(index){
-        if(index>0||!groups.length)heading(m);
-        if(index===groups.length){
-          // The confirmation looks identical whether the player passed or picked a bonus.
-          text(box,'span','Scelta nascosta');
-          button(box,'Modifica',()=>{choices[id]=[];render(m);});
-          button(box,'Conferma',()=>confirmChoice(m)).className='accept';
-          return;
-        }
-        const group=groups[index];
-        const category=dice.includes(group[0][0])?'Dadi':'Elo';
-        for(const [key,qty] of group){
-          const label=names[key]+' ×'+qty;
-          const option=button(box,label,()=>{
-            draft.push(key);
-            stage(index+1);
-          });
-          illustrate(option,key,label);
-        }
-        const pass=groups.length>1?'Salta · '+category:'Mantieni '+value;
-        button(box,pass,()=>stage(index+1)).className='pass';
-      }
-      if(groups.length)stage(0);
-      else{
-        if(!available[id])button(box,'Autorizza con Pokémon',()=>authorize(m));
-        else text(box,'span','Nessun bonus disponibile');
-        button(box,'Mantieni '+value,()=>stage(0)).className='pass';
-      }
-    }
-    function recover(response){
-      if(r.bonuses)return;
-      return reveal(response);
+      m.options=available[m.id].filter(k=>elo?!dice.includes(k):
+        dice.includes(k)&&value<20&&(k!=='floor'||value<8));
+      if(m.options.length){
+        text(box,'span',elo?'Usare un bonus Elo?':'Usare un bonus Dadi?');
+        button(box,'Sì',()=>menu(m)).className='accept';
+      }else text(box,'span',elo?'Nessun bonus Elo':'Nessun bonus Dadi');
+      const skip=elo?(m.options.length?'No':'Continua'):'Mantieni '+value;
+      button(box,skip,()=>confirmChoice(m)).className='pass';
     }
     async function load(message){
       notifyAll('Verifica potenziamenti…');
       let response;
       try{
         if(!window.ShopPreview&&!(await window.ShopPartner.call('status')).enabled){
+          if(elo)r.noShop=true;
           done();return;
         }
         response=await send(game,'options');
       }catch(err){
-        if(message){
-          notifyAll(err.message);
-          for(const panel of panels)button(panel,'Riprova',()=>load(message));
-          return;
+        notifyAll(err.message);
+        for(const panel of panels){
+          button(panel,'Riprova',()=>load(message));
+          if(!message)button(panel,'Continua senza bonus',()=>{
+            if(elo)r.noShop=true;
+            done();
+          });
         }
-        // Keep the counter usable offline without allowing one player to skip for everyone.
-        response={owners:{},available:Object.fromEntries(members.map(m=>[m.id,{}]))};
-        message=err.message;
+        return;
       }
-      if(response.results)return recover(response);
+      if(!panels[0].isConnected)return;
+      if(elo&&response.phase==='dice')return lockElo(response);
+      if(response.results)return reveal(response);
+      if(!elo&&response.phase==='elo'){done();return;}
       owners=response.owners;
       ready.clear();
-      panels.forEach(panel=>panel.replaceChildren());
+      panels.forEach((panel,side)=>{
+        panel.replaceChildren();
+        if(!elo){
+          const die=text(panel,'canvas','');
+          die.className='bonus-die';
+          die.setAttribute('aria-label','D20 · '+r.values[side]);
+          window.ArenaDie.paint(die,r.values[side]);
+        }
+      });
       for(const m of members){
-        available[m.id]=response.available[m.id];
+        available[m.id]=response.available[m.id]||[];
         choices[m.id]=[];
         m.box=text(panels[m.side],'section','');
         m.box.className='bonus-member';
@@ -258,5 +281,6 @@
     if(r.bonuses)reveal({results:r.bonuses});
     else load();
   }
-  window.ArenaBonuses={choose,cancel:game=>send(game,'cancel')};
+  window.ArenaBonuses={choose,prepare:(game,root,persist,finish)=>choose(game,root,persist,finish,true),
+    cancel:game=>send(game,'cancel')};
 })();

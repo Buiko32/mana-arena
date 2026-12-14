@@ -45,9 +45,11 @@ test('seats decide independently and only the final confirmation resolves the ta
     const seats=[element('seat'),element('seat')];
     const root={querySelectorAll:()=>seats,querySelector:s=>s==='.dice-choice'?null:element('div')};
     const calls=[];
-    const window={ArenaDie:{paint(){}},shopIcon:()=>'<svg/>',ShopPreview:{
+    const window={ArenaDie:{paint(){}},shopIcon:()=>'<svg/>',ShopPartner:{artwork:()=>element('img')},ShopPreview:{
+      challenge:()=>({options:[1,2,3],verify:()=> 'verified'}),
       table(game,action,options){
-        if(action==='options')return {owners:{a:'Ada',b:'Bruno'},available:{a:{plus:1},b:{}}};
+        if(action==='options')return {owners:{a:'Ada',b:'Bruno'},available:{a:['plus','win5'],b:[]}};
+        assert.equal(options.tickets.a,'verified');
         calls.push(JSON.parse(JSON.stringify(options.choices)));
         return {results:{a:{plus:[]}}};
       }
@@ -59,17 +61,21 @@ test('seats decide independently and only the final confirmation resolves the ta
     let saves=0,finished=0;
     window.ArenaBonuses.choose(game,root,()=>saves++,()=>finished++);
     await tick();
-    const [a,b]=seats.map(seat=>seat.children[0].children[0]);
+    const [a,b]=seats.map(seat=>seat.children[0].children.at(-1));
     const click=(box,label)=>box.children.find(el=>el.textContent===label).onclick({stopPropagation(){}});
     click(b,'Mantieni 8');
-    click(a,useBonus?'+2 ×1':'Mantieni 6');
-    assert.deepEqual(a.children.slice(1).map(el=>el.textContent),b.children.slice(1).map(el=>el.textContent));
-    click(b,'Conferma');
     assert.equal(b.children[1].textContent,'✓ Pronto');
     assert.equal(saves,0);
     assert.equal(calls.length,0);
     assert.equal(game.rolls.bonuses,undefined);
-    click(a,'Conferma');
+    if(useBonus){
+      click(a,'Sì');
+      assert(!a.children.some(el=>el.textContent==='Vittoria +5'));
+      click(a,'+2');
+      await tick();
+      assert.equal(calls.length,0);
+      a.children.find(el=>el.className==='bonus-partners').children[0].onclick({stopPropagation(){}});
+    }else click(a,'Mantieni 6');
     await tick();
     assert.deepEqual(calls,useBonus?[{a:['plus'],b:[]}]:[]);
     assert.equal(saves,1);
