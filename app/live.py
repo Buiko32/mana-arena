@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from threading import Lock
 from time import monotonic
-from typing import Literal
+from typing import Literal, get_args
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -387,7 +387,7 @@ class SummonerSettings(BaseModel):
     frame: Literal["none", "ember", "frost", "grove", "void"] = "none"
     hair: Literal["none", "short", "long", "ponytail", "wild", "waves", "high", "crown", "curly", "braided"] = "short"
     eyes: Literal["natural", "violet", "cyan", "green", "gold", "red"] = "natural"
-    robe: Literal["none", "arcane", "crimson"] = "arcane"
+    robe: Literal["none", "arcane", "crimson", "forest", "lunar", "solar"] = "arcane"
     scarf: Literal["none", "violet", "cyan"] = "none"
 
     @field_validator("archetype", mode="before")
@@ -418,6 +418,19 @@ def load_summoner(conn, player_id, name):
     return summoner_profile(saved, name)
 
 
+# Temporary open wardrobe. Earned achievements remain independent.
+OPEN_WARDROBE = True
+
+
+def wardrobe_options(conn, player_id):
+    options = achievement_state(conn, player_id)['options']
+    if OPEN_WARDROBE:
+        for group, variants in options.items():
+            for value in get_args(SummonerSettings.model_fields[group].annotation):
+                variants.setdefault(value, {})['available'] = True
+    return options
+
+
 @router.get("/api/player/summoner")
 def current_summoner(request: Request, response: Response):
     response.headers["Cache-Control"] = "private, no-store"
@@ -431,7 +444,7 @@ def current_summoner(request: Request, response: Response):
         return {"viewer": {"id": pid, "name": player["name"], "csrf": session["csrf"],
                            "balance": ranking.get(pid, {}).get("mana_fragments", 0)},
                 "summoner": load_summoner(conn, pid, player["name"]),
-                "options": achievement_state(conn, pid)['options']}
+                "options": wardrobe_options(conn, pid)}
 
 
 @router.put("/api/player/summoner")
@@ -441,7 +454,7 @@ def save_summoner(settings: SummonerSettings, request: Request):
         if not session or not secrets.compare_digest(request.headers.get("X-Player-CSRF", ""), session["csrf"]):
             raise HTTPException(403, "Accedi per personalizzare il tuo evocatore.")
         values = settings.model_dump()
-        options = achievement_state(conn, session['player_id'])['options']
+        options = wardrobe_options(conn, session['player_id'])
         if any(not variants.get(values[group], {}).get('available') for group, variants in options.items()):
             raise HTTPException(403, "Completa il traguardo per usare questa personalizzazione.")
         values["name"] = conn.execute("SELECT name FROM players WHERE id=?", (session["player_id"],)).fetchone()["name"]
