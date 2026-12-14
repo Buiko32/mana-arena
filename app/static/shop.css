@@ -23,7 +23,7 @@
 #emporium .wares,.stock-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:.9rem;margin-top:1rem}
 #emporium article{position:relative;display:flex;flex-direction:column;gap:.55rem;background:var(--panel);border:1px solid var(--line);outline:1px solid var(--line);outline-offset:-5px;padding:1rem;box-shadow:var(--shadow);min-width:0}
 #emporium article header{color:var(--blue)}
-#emporium [data-group=Gloria] header{color:var(--red)}
+#emporium [data-group=Elo] header{color:var(--red)}
 #emporium [data-group=Missioni] header{color:var(--green)}
 #emporium article svg{width:3.6rem;flex:none}
 #emporium article p{flex:1}
@@ -41,3 +41,13 @@
 }
 #emporium .shop-owner{padding:.35rem 1rem .5rem;background:var(--panel-2);overflow-wrap:anywhere}
 #emporium .shop-owner bdi{color:var(--red);font-weight:800;font-size:1.12rem}
+html[data-fantasy-ui] .arena-page .topbar .main-nav [data-shop][hidden]{display:none}
+.shop-admin{padding:1rem;background:var(--panel);color:var(--text);border:1px solid var(--line);margin-bottom:1.6rem}
+.shop-admin h3:not(:first-child),.shop-admin details{margin-top:1.4rem}
+.shop-admin summary{cursor:pointer;margin-bottom:.6rem}
+.lab-links{display:flex;gap:.55rem;flex-wrap:wrap}
+body:has(#admin-view:not([hidden]) #admin-workspace:not([hidden]) #admin-store:not([hidden])) .results-fab-group { display: none; }
+#admin-store .stock-form label{display:grid;grid-template-columns:1fr 4.5rem;align-items:center;gap:.45rem}
+#admin-store .stock-form input{width:100%;padding:.4rem}
+#admin-store .shop-admin h3{color:var(--red);font:1.55rem var(--script)}
+#admin-store .shop-admin details select{max-width:100%}

@@ -45,6 +45,18 @@ L’ultimo riceve 1 Frammento, ogni posizione superiore ne vale uno in più e il
 
 ## Emporio Arcano
 
+### Apertura e prove
+
+Il negozio parte chiuso. Da **Organizza → Emporio** puoi aprirlo e chiuderlo senza perdere saldo e oggetti. La chiusura blocca gli acquisti e le nuove attivazioni, lasciando disponibili i rimborsi. I bonus già rivelati restano validi.
+
+Il Laboratorio offre tre pagine per provare il primo accesso, fare acquisti e lanciare il D20. I pulsanti in alto consentono di passare tra le pagine nella stessa scheda, mantenendo i dati simulati. Ricaricando la pagina si riparte da 500 frammenti. Il laboratorio non invia acquisti o tiri al server.
+
+Al primo accesso dopo l’apertura, ogni giocatore sceglie in privato uno dei tre Pokémon estratti dai primi 151. Conviene effettuare la prima scelta sul proprio telefono. Il promemoria in **Profilo** si vede solo nella sessione e nel browser della scelta e si nasconde dopo dieci secondi. Se si cambia sessione e si dimentica il Pokémon, chi organizza può azzerare la scelta senza leggerla. La scelta è legata alla chiave di sessione del server, quindi dopo una rotazione della chiave va ripristinata.
+
+La selezione del nome al primo accesso presuppone che ciascuno usi il proprio profilo. Il Pokémon protegge dagli utilizzi accidentali. Con sole 151 possibilità, è opportuno evitare di condividere la propria scelta o lasciare incustodita la sessione originale.
+
+### Catalogo
+
 Le scorte sono comuni a tutti i profili dell’arena. Si rinnovano il lunedì alle 00:00 in Italia. Il catalogo è consultabile anche senza selezionare un profilo. L’amministratore può modificare le quantità da **Organizza → Emporio**. Gli acquisti della settimana vengono detratti dal nuovo totale e gli oggetti già acquistati restano nell’inventario. Se un risultato viene corretto, il saldo viene ricalcolato mantenendo le spese effettuate.
 
 | Oggetto | Frammenti | Scorte settimanali | Limite per profilo |
@@ -70,11 +82,11 @@ Le scorte sono comuni a tutti i profili dell’arena. Si rinnovano il lunedì al
 
 1. Avviate un’amichevole nel Segnavita con profili registrati e il profilo attivo tra i partecipanti. Per le squadre sono supportati fino a tre membri per lato.
 2. Lanciate tutti i dadi prima di modificare i punti vita. Se nessuno usa bonus, confermate subito i risultati. Il dado base funziona anche offline.
-3. Per usare i potenziamenti serve la rete. Sul dispositivo condiviso, passate il telefono a turno. Chi gioca con un profilo diverso da quello attivo genera un codice da **Emporio → Inventario** sul proprio telefono e lo inserisce quando tocca a lui. Il codice dura dieci minuti e autorizza una partita. Il sistema presuppone che i partecipanti usino il proprio profilo, come il resto dell’arena.
-4. Si può scegliere un bonus Destino per dado e uno Gloria per giocatore. Le scelte restano nascoste sullo schermo fino alla rivelazione comune. In caso di parità ritirano soltanto i lati a pari merito, senza altri bonus.
+3. Sul dispositivo condiviso passate il telefono a turno. Chi gioca da un’altra sessione tocca il proprio Pokémon per autorizzare i bonus della partita. Per un acquisto su un altro telefono, prima seleziona il tuo profilo e poi conferma il Pokémon. L’autorizzazione vale per una sola operazione e scade dopo dieci minuti.
+4. Si può scegliere un bonus Dadi per dado e uno Elo per giocatore. Le scelte restano nascoste sullo schermo fino alla rivelazione comune. In caso di parità ritirano soltanto i lati a pari merito, senza altri bonus.
 5. Le magie si scalano alla rivelazione. Annullando dal Segnavita prima della registrazione si recuperano gli oggetti. Per il rimborso serve la connessione. Chiudere la pagina lascia la partita salvata sul dispositivo.
 
-I primi tre possono acquistare e usare solo magie delle missioni. Sono consentite due attivazioni Gloria per profilo alla settimana. Le magie Gloria modificano la variazione Elo positiva o negativa, anche nei tutti contro tutti.
+I primi tre possono acquistare e usare solo magie delle missioni. Sono consentite due attivazioni Elo per profilo alla settimana. Le magie Elo modificano la variazione Elo positiva o negativa, anche nei tutti contro tutti.
 
 ### Missioni
 

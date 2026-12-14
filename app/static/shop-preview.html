@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="it" data-fantasy-ui>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laboratorio dell’Emporio · Mana Arena</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/life.css">
+<link rel="stylesheet" href="/static/grimorio.css">
+<link rel="stylesheet" href="/static/shop.css">
+<link rel="stylesheet" href="/static/shop-partner.css">
+<link rel="stylesheet" href="/static/shop-preview.css">
+<script type="application/json" id="demo-items">__CATALOG__</script>
+<script defer src="/static/shop-partner.js"></script>
+<script defer src="/static/life-d20.js"></script>
+<script defer src="/static/life-bonuses.js"></script>
+<script defer src="/static/shop-preview.js"></script>
+<script defer src="/static/shop.js"></script>
+</head>
+<body class="shop-lab">
+<main>
+<header><small>MANA ARENA　✦　SIMULAZIONE</small><h1>Laboratorio dell’Emporio</h1>
+<p>Usa i frammenti di prova di Ada. I profili e le scorte dell’arena restano invariati.</p></header>
+<nav aria-label="Pagine di prova"><a href="#benvenuto">Primo accesso</a><a href="#emporio">Emporio</a><a href="#dadi">Dadi</a></nav>
+<section id="benvenuto" hidden><h2>Il tuo primo accesso</h2>
+<p>Prova l’annuncio e scegli uno dei tre Pokémon. Poi simula l’autorizzazione sul telefono di un altro giocatore.</p>
+<button class="button primary" id="welcome">Avvia la scelta</button>
+<button class="button quiet" id="verify">Prova autorizzazione</button>
+<button class="button quiet" id="remember">Mostra scelta di prova</button>
+<p role="status"></p></section>
+<section id="emporio" hidden><h2>Il banco di prova</h2>
+<p>Acquista i bonus, controlla il saldo e passa ai dadi per usarli. Le attivazioni delle missioni scalano solo gli oggetti di prova.</p>
+<button data-shop class="button primary">Apri Emporio</button>
+<p id="wallet"></p></section>
+<section id="dadi" hidden><h2>Prova il D20</h2>
+<p>Hai già un rilancio, un doppio e un triplo tiro. Puoi comprarne altri nella pagina Emporio.</p>
+<div id="life"><div class="life-dice-dialog">
+<div class="lab-dice"><div>Ada<canvas data-die="0"></canvas><b data-roll-value="0">—</b></div>
+<div>Bruno<canvas data-die="1"></canvas><b data-roll-value="1">—</b></div></div>
+<p role="status">Entrambi i dadi sono pronti.</p>
+<button type="button" class="button primary" id="roll">Tira i dadi</button>
+</div></div></section>
+<button class="button quiet" id="reset-lab">Azzera prove</button>
+</main></body></html>

@@ -1,0 +1,21 @@
+html[data-fantasy-ui] dialog.partner-dialog{
+  width:min(94vw,520px);max-width:94vw;max-height:92dvh;margin:auto;
+  padding:clamp(1rem,4vw,2rem);text-align:center;overflow:auto;
+  background:var(--paper);color:var(--text);border:4px double var(--amber);
+  box-shadow:0 12px 64px #1c0c0866;font:1.12rem/1.35 var(--serif)
+}
+.partner-dialog::backdrop{background:#180e0caa;backdrop-filter:blur(4px)}
+.partner-dialog>small{font-size:.77rem;letter-spacing:.13em;color:var(--amber)}
+.partner-dialog h2{font:clamp(1.55rem,5vw,2rem) var(--script);color:var(--red);margin:.5rem auto}
+.partner-dialog input{width:100%;padding:.55rem}
+.partner-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin:.75rem 0;max-height:42dvh;overflow:auto}
+.partner-list button{display:grid;place-content:center;min-height:58px;background:var(--panel);color:var(--text);padding:.25rem;border:1px solid var(--line);font:700 clamp(.85rem,3vw,1.05rem) var(--serif);cursor:pointer;overflow-wrap:anywhere}
+.partner-list button[hidden]{display:none}
+.partner-list small{display:block;color:var(--amber);font-size:.82rem;font-weight:500}
+.partner-list.trio button{min-height:110px;border:3px double var(--amber);background:radial-gradient(ellipse,var(--panel),var(--panel-2))}
+.partner-list.trio button::before{content:'✦';color:var(--red);font-size:1.3rem}
+.partner-list button:hover{background:var(--panel-2);border-color:var(--red)}
+.partner-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:.45rem;margin-top:1rem}
+.partner-actions button{min-height:42px}
+@media(max-width:440px){.partner-list.trio{grid-template-columns:1fr}.partner-list.trio button{min-height:54px;display:flex;align-items:center;gap:.7rem;font-size:1.1rem}.partner-list:not(.trio){grid-template-columns:repeat(2,minmax(0,1fr))}}
+#life .dice-choice button[hidden],.weekly-missions [data-inventory][hidden]{display:none}

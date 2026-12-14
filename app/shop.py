@@ -9,6 +9,7 @@ from fastapi import Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from .live import viewer_session
+from .shop_access import check_open, permitted, register_access, trusted
 from .service import global_elo_from_db, player_statistics
 from .weekly_missions import CATALOG, ROME, monday
 
@@ -42,10 +43,13 @@ def require(condition, message):
         raise HTTPException(409, message)
 
 
-def stock(conn):
-    quantities = dict(conn.execute('SELECT item,quantity FROM shop_stock'))
-    sold = dict(conn.execute("SELECT item,count(*) FROM shop_events WHERE week=? AND action='buy' GROUP BY item", (week(),)))
-    return {k: {'group': g, 'name': n, 'effect': e, 'price': p, 'limit': cap,
+def stock(conn=None):
+    if conn is None:
+        quantities, sold = {}, {}
+    else:
+        quantities = dict(conn.execute('SELECT item,quantity FROM shop_stock'))
+        sold = dict(conn.execute("SELECT item,count(*) FROM shop_events WHERE week=? AND action='buy' GROUP BY item", (week(),)))
+    return {k: {'group': {'Destino':'Dadi','Gloria':'Elo'}.get(g,g), 'name': n, 'effect': e, 'price': p, 'limit': cap,
                 'total': quantities.get(k, q), 'left': max(0, quantities.get(k, q)-sold.get(k, 0))}
             for k, (g,n,e,p,q,cap) in CATALOGUE.items()}
 
@@ -64,13 +68,14 @@ def ranking(conn):
 class Purchase(BaseModel):
     item: str
     target: str = ''
+    ticket: str = ''
 
 
 class Table(BaseModel):
     game: UUID
     players: list[str] = Field(min_length=2, max_length=10)
     owners: dict[str,str] = {}
-    codes: dict[str,str] = {}
+    tickets: dict[str,str] = {}
     choices: dict[str,list[str]] = {}
 
 
@@ -97,17 +102,21 @@ def mission(conn, pid, item, target):
     return json.dumps(data)
 
 
-def register_shop(app, db, player_write, admin_write):
+def register_shop(app, db, player_write, admin_session, admin_write):
+    register_access(app,db,player_write,admin_session,admin_write,stock)
+
     @app.get('/api/shop/stock')
     def shelf(response: Response):
         response.headers['Cache-Control'] = 'no-store'
         with db.transaction() as conn:
+            check_open(conn)
             return dict(week=week(), items=stock(conn))
 
     @app.get('/api/shop')
     def catalogue(request: Request, response: Response):
         response.headers['Cache-Control'] = 'private, no-store'
         with db.transaction() as conn:
+            check_open(conn)
             items = stock(conn)
             result = dict(items=items, week=week(), reset=(datetime.fromisoformat(week()).replace(tzinfo=ROME)+timedelta(days=7)))
             session = viewer_session(conn, request)
@@ -118,7 +127,7 @@ def register_shop(app, db, player_write, admin_write):
                     items[key].update(qty=qty, bought=bought)
                 events = conn.execute("""SELECT created,item,cost,action FROM shop_events
                     WHERE player=? ORDER BY id DESC LIMIT 100""",(pid,))
-                result.update(owner_name=name, rank=rank, balance=balance, csrf=session['csrf'], player=pid,
+                result.update(trusted=trusted(conn,request,pid),owner_name=name, rank=rank, balance=balance, csrf=session['csrf'], player=pid,
                               events=[dict(row) for row in events],
                               missions=player_statistics(conn,pid)['weekly_missions'])
             return result
@@ -132,9 +141,12 @@ def register_shop(app, db, player_write, admin_write):
         return True
 
     @app.post('/api/shop/buy')
-    def buy(body: Purchase, session=Depends(player_write)):
+    def buy(body: Purchase, request: Request, session=Depends(player_write)):
         with db.transaction() as conn:
+            check_open(conn)
             pid, k = session['player_id'], body.item
+            require(permitted(conn,request,session,pid,body.ticket),'Autorizza con il tuo Pokémon.')
+            conn.execute('DELETE FROM shop_permissions WHERE ticket=?',(body.ticket,))
             item = stock(conn).get(k)
             require(item and item['left'], 'Articolo esaurito.')
             rank, balance, _ = ranking(conn)[pid]
@@ -146,9 +158,12 @@ def register_shop(app, db, player_write, admin_write):
         return True
 
     @app.post('/api/shop/use')
-    def use(body: Purchase, session=Depends(player_write)):
+    def use(body: Purchase, request: Request, session=Depends(player_write)):
         with db.transaction() as conn:
+            check_open(conn)
             pid, k = session['player_id'], body.item
+            require(permitted(conn,request,session,pid,body.ticket),'Autorizza con il tuo Pokémon.')
+            conn.execute('DELETE FROM shop_permissions WHERE ticket=?',(body.ticket,))
             require(inventory(conn,pid).get(k,(0,0))[0]>0, 'Oggetto non disponibile.')
             data = mission(conn,pid,k,body.target)
             if k in ('carry','extra','pact'):
@@ -162,19 +177,13 @@ def register_shop(app, db, player_write, admin_write):
 
 
 def register_table(app, db, player_write):
-    @app.post('/api/shop/code')
-    def authorize(session=Depends(player_write)):
-        with db.transaction() as conn:
-            code = secrets.token_hex(4)
-            conn.execute('INSERT OR REPLACE INTO shop_codes VALUES(?,?,?)',
-                         (session['player_id'],code,int(time.time())+600))
-            return {'code':code}
-
     @app.post('/api/shop/table/{action}')
-    def table(action: str, body: Table, session=Depends(player_write)):
+    def table(action: str, body: Table, request: Request, session=Depends(player_write)):
         owner, game = session['player_id'], str(body.game)
         require(owner in body.players and len(set(body.players))==len(body.players), 'Tavolo non valido.')
         with db.transaction() as conn:
+            if action!='cancel':
+                check_open(conn)
             previous = conn.execute('SELECT * FROM shop_games WHERE id=?',(game,)).fetchone()
             require(not conn.execute('SELECT 1 FROM life_result_links WHERE session_id=?',(game,)).fetchone(),
                     'Partita già conclusa.')
@@ -196,11 +205,8 @@ def register_table(app, db, player_write):
             available = {}
             for pid in body.players:
                 require(pid in ranks, 'Profilo non attivo.')
-                if pid != owner:
-                    row = conn.execute('SELECT code FROM shop_codes WHERE player=? AND expires>?',
-                                       (pid,time.time())).fetchone()
-                    if not row or not secrets.compare_digest(row[0].encode(),body.codes.get(pid,'').encode()):
-                        continue
+                if not permitted(conn,request,session,pid,body.tickets.get(pid),game):
+                    continue
                 used = conn.execute("SELECT count(*) FROM shop_events WHERE player=? AND action='Gloria' AND week=?",
                                     (pid,week())).fetchone()[0]
                 available[pid] = {k:qty for k,(qty,_) in inventory(conn,pid).items()
@@ -220,8 +226,8 @@ def register_table(app, db, player_write):
                                  (pid,key,week(),group,game))
                     rolls = [secrets.randbelow(20)+1 for _ in range({'reroll':1,'double':1,'triple':2}.get(key,0))]
                     results.setdefault(pid,{})[key]=rolls
-                if keys and pid!=owner:
-                    conn.execute('DELETE FROM shop_codes WHERE player=?',(pid,))
+                if keys:
+                    conn.execute('DELETE FROM shop_permissions WHERE ticket=?',(body.tickets.get(pid),))
             outcome = {'results':results, 'owners':owners}
             conn.execute('INSERT INTO shop_games VALUES(?,?,?,?,?)',
                          (game,owner,json.dumps(body.players),json.dumps(outcome),int(time.time())))

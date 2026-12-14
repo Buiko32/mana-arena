@@ -11,6 +11,7 @@
   }
   const players=game=>game.sides.flatMap(s=>s.members.map(m=>m.id));
   async function send(game,action,options={}){
+    if(window.ShopPreview)return window.ShopPreview.table(game,action,options);
     const who=await (await fetch('/api/player/session',{cache:'no-store'})).json();
     if(who.player_id!==game.proposer)throw Error('Accedi con il profilo che ha avviato la partita.');
     const res=await fetch('/api/shop/table/'+action,{method:'POST',
@@ -29,7 +30,7 @@
     const host=root.querySelector('.life-dice-dialog');
     host.append(panel);
     const members=game.sides.flatMap((s,side)=>s.members.map(m=>({...m,side})));
-    const codes={},choices={};
+    const tickets={},choices={};
     let index=0,available={},locked=false,owners=r.owners||{};
     const summary=game.sides.map((s,i)=>s.name+' '+r.values[i]).join(' · ');
     function show(title){
@@ -115,13 +116,13 @@
           turn();
         },selected.includes(k));
       }
-      if(id!==game.proposer&&!available[id]){
-        button('Usa codice inventario',async()=>{
-          const code=prompt('Inserisci il codice di '+name+' da Emporio → Inventario');
-          if(!code)return;
-          codes[id]=code.trim().toLowerCase();
-          const response=await send(game,'options',{codes});
-          if(!response.available[id])throw Error('Il codice non è valido per '+name+' o è scaduto.');
+      if(!available[id]){
+        button('Autorizza con Pokémon',async()=>{
+          const ticket=await window.ShopPartner.authorize(id,name,game.session_id);
+          if(!ticket)return;
+          tickets[id]=ticket;
+          const response=await send(game,'options',{tickets});
+          if(!response.available[id])throw Error('Autorizzazione scaduta per '+name+'.');
           available=response.available;turn();
         });
       }else if(panel.children.length===1)panel.append('Nessun bonus disponibile.');
@@ -136,18 +137,25 @@
         button('Passa a '+owners[members[index].id],turn);
       }else if(Object.values(choices).some(list=>list.length)){
         show('Scelte confermate · '+summary);
-        button('Rivela insieme',async()=>reveal(await send(game,'resolve',{codes,choices,owners})));
-        button('Rivedi le scelte',async()=>{const res=await send(game,'options',{codes});owners=res.owners;available=res.available;index=0;Object.keys(choices).forEach(id=>delete choices[id]);handoff();});
+        button('Rivela insieme',async()=>reveal(await send(game,'resolve',{tickets,choices,owners})));
+        button('Rivedi le scelte',async()=>{const res=await send(game,'options',{tickets});owners=res.owners;available=res.available;index=0;Object.keys(choices).forEach(id=>delete choices[id]);handoff();});
       }else done();
     }
     if(r.bonuses){reveal({results:r.bonuses});return;}
     show(summary);
-    button('Scegli potenziamenti',async()=>{
+    const start=button('Scegli potenziamenti',async()=>{
       const res=await send(game,'options');
       if(res.results)return reveal(res);
       owners=res.owners;available=res.available;handoff();
     });
     button('Conferma tutti senza bonus',done);
+    if(!window.ShopPreview && window.ShopPartner){
+      start.hidden=true;
+      window.ShopPartner.call('status').then(info=>{
+        if(!info.enabled){if(panel.isConnected)done();return;}
+        start.hidden=false;
+      }).catch(()=>{start.hidden=false;});
+    }
   }
   window.ArenaBonuses={choose,cancel:game=>send(game,'cancel')};
 })();
