@@ -35,16 +35,21 @@ def test_enrolled_stock_and_limits(client):
     first = login(client,ids[0])
     public = client.get('/api/shop/stock').json()
     assert 'events' not in public
-    assert [v['left'] for v in public['items'].values()] == [10,8,6,4,2,5,5,3,3,2,1,10,5,4,5,3]
-    assert client.post('/api/shop/buy',headers=first,json={'item':'immune'}).status_code==409
+    assert [v['left'] for v in public['items'].values()] == [10,8,6,4,2,3,3,2,10,5,4,5,3]
+    assert {k:v['price'] for k,v in public['items'].items() if v['group']=='Elo'} == {
+        'win5':30, 'shield5':25, 'risk':20}
+    assert client.post('/api/shop/buy',headers=first,json={'item':'risk'}).status_code==409
     token = login(client,ids[-1])
-    assert client.post('/api/shop/buy',headers=token,json={'item':'immune'}).is_success
     assert client.post('/api/shop/buy',headers=token,json={'item':'immune'}).status_code==409
+    for _ in range(2):
+        assert client.post('/api/shop/buy',headers=token,json={'item':'risk'}).is_success
+    assert client.post('/api/shop/buy',headers=token,json={'item':'risk'}).status_code==409
     data = client.get('/api/shop').json()
     assert data['owner_name']=='Fabio'
-    assert data['balance']==10 and data['items']['immune']['qty']==1
-    assert data['items']['immune']['left']==0
-    assert client.post('/api/shop/buy',headers=token,json={'item':'double'}).status_code==409
+    assert data['balance']==90 and data['items']['risk']['qty']==2
+    assert data['items']['risk']['left']==0
+    assert client.post('/api/shop/buy',headers=token,json={'item':'triple'}).is_success
+    assert client.post('/api/shop/buy',headers=token,json={'item':'triple'}).status_code==409
     assert client.put('/api/admin/shop',headers=admin,json={'double':0}).is_success
     assert client.get('/api/shop').json()['items']['double']['left']==0
 
@@ -86,10 +91,12 @@ def test_reservations_idempotent_and_refunded(client):
 
 def test_elo_modifiers():
     for key,gain,loss in [('shield5',8,-3),('win5',13,-8),('balance',13,-3),
-                          ('shield10',8,0),('immune',8,0),('win10',18,-8)]:
+                          ('shield10',8,0),('immune',8,0),('win10',18,-8),('risk',18,-13)]:
         match={'boosts':{'p':key}}
         assert boosted(match,{'id':'p'},8)==gain
         assert boosted(match,{'id':'p'},-8)==loss
+        assert boosted(match,{'id':'p'},0)==0
+        assert boosted(match,{'id':'other'},-8)==-8
 
 
 def test_week_change_replenishes_stock_without_losing_items(client,monkeypatch):
@@ -109,7 +116,12 @@ def test_confirmed_elo_boost_and_partner(client):
     ids,_=group(client)
     pid,other=ids[-1],ids[-2]
     token=login(client,pid)
-    assert client.post('/api/shop/buy',headers=token,json={'item':'immune'}).is_success
+    # A purchase made before this item was removed must still work.
+    with client.app.state.db.transaction() as conn:
+        conn.execute("INSERT INTO shop_events(player,item,week,action,cost) VALUES(?, 'immune','2026-12-07','buy',120)",(pid,))
+    old=client.get('/api/shop').json()['items']['immune']
+    assert old['retired'] and old['qty']==1
+    assert 'immune' not in client.get('/api/shop/stock').json()['items']
     number=client.post('/api/shop/reminder',headers=token).json()
     owner=login(client,other)
     sid=str(uuid4())

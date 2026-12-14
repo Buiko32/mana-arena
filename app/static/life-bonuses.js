@@ -2,7 +2,7 @@
   'use strict';
   const dice=['reroll','plus','floor','double','triple'];
   const names={reroll:'Ritira',plus:'+2',floor:'Minimo 8',double:'Doppio',triple:'Triplo',
-    win5:'Vittoria +5',win10:'Vittoria +10',shield5:'Scudo 5',shield10:'Scudo 10',balance:'Equilibrio ±5',immune:'Protezione totale'};
+    win5:'Gloria +5',risk:'Patto del rischio +10 / −5',win10:'Vittoria +10',shield5:'Scudo dell’onore 5',shield10:'Scudo 10',balance:'Equilibrio ±5',immune:'Protezione totale'};
   function applyRoll(value,key,rolls){
     if(key==='reroll')return rolls[0];
     if(key==='plus')return Math.min(20,value+2);

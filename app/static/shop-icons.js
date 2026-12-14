@@ -31,9 +31,18 @@
     floor: place(32,28,.87,shield) + label('8',32,37,26) + path('M16 58H48','none',4),
     double: place(21,23,.68,die) + place(43,41,.68,die) + spark(51,10),
     triple: place(32,19,.58,die) + place(17,44,.55,die) + place(47,44,.55,die),
-    win5: glory(5),
+    win5: path('M7 16 21 26 32 7 43 26 57 16 51 46H13Z',wash)
+      + path('M13 46H51V54H13Z',gold,2)
+      + path('M32 17 37 25 32 32 27 25Z',gold,1.7)
+      + spark(8,9) + spark(56,9) + badge('+5',45,45),
+    risk: path('M32 3C37 17 51 17 47 35Q54 31 54 24C66 47 49 61 32 61S-2 47 11 25Q12 33 18 34C14 17 30 18 32 3Z',wash)
+      + path('M29 50C19 42 32 33 32 21Q47 37 36 50Z',gold,1.7)
+      + path('M3 41H61V58H3Z',paper,2)
+      + label('+10',19,54,15) + label('−5',47,54,15)
+      + path('M34 44V55','none',1.5,gold),
     win10: glory(10),
-    shield5: shield + label('5',32,41,26),
+    shield5: shield + path('M18 22 32 17 46 22M22 42 32 49 42 42','none',2,gold)
+      + label('5',32,41,26) + spark(8,8) + spark(56,8),
     shield10: shield + label('10',32,41,24),
     balance: path('M32 4V53M23 58H41M8 16 32 11 56 16M14 15 4 34H24ZM50 15 40 34H60Z')
       + path('M4 34Q14 51 24 34ZM40 34Q50 51 60 34Z',wash)
