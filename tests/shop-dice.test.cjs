@@ -33,14 +33,15 @@ test('reroll replaces, bonuses cap at 20 and extra dice preserve the best face',
   assert.equal(applyRoll(9,'win5',[]),9);
 });
 
+function element(tag){
+  return {tag,children:[],isConnected:true,setAttribute(){},
+    append(...nodes){this.children.push(...nodes);},
+    replaceChildren(){this.children=[];},
+    remove(){this.isConnected=false;}};
+}
+
 test('seats decide independently and only the final confirmation resolves the table', async()=>{
   const tick=()=>new Promise(resolve=>setImmediate(resolve));
-  function element(tag){
-    return {tag,children:[],isConnected:true,setAttribute(){},
-      append(...nodes){this.children.push(...nodes);},
-      replaceChildren(){this.children=[];},
-      remove(){this.isConnected=false;}};
-  }
   for(const useBonus of [true,false]){
     const seats=[element('seat'),element('seat')];
     const root={querySelectorAll:()=>seats,querySelector:s=>s==='.dice-choice'?null:element('div')};
@@ -49,13 +50,13 @@ test('seats decide independently and only the final confirmation resolves the ta
       challenge:()=>({options:[1,2,3],verify:()=> 'verified'}),
       table(game,action,options){
         if(action==='options')return {owners:{a:'Ada',b:'Bruno'},available:{a:['plus','win5'],b:[]}};
-        assert.equal(options.tickets.a,'verified');
+        if(useBonus)assert.equal(options.tickets.a,'verified');
         calls.push(JSON.parse(JSON.stringify(options.choices)));
-        return {results:{a:{plus:[]}}};
+        return {results:useBonus?{a:{plus:[]}}:{}};
       }
     }};
     vm.runInNewContext(fs.readFileSync('app/static/life-bonuses.js','utf8'),{
-      window,document:{createElement:element}
+      window,document:{createElement:element},setTimeout:fn=>fn()
     });
     const game={sides:['a','b'].map(id=>({members:[{id}]})),rolls:{values:[6,8],pending:true}};
     let saves=0,finished=0;
@@ -63,7 +64,11 @@ test('seats decide independently and only the final confirmation resolves the ta
     await tick();
     const [a,b]=seats.map(seat=>seat.children[0].children.at(-1));
     const click=(box,label)=>box.children.find(el=>el.textContent===label).onclick({stopPropagation(){}});
-    click(b,'Mantieni 8');
+    assert.equal(a.children[0].textContent,'Ada 6');
+    assert.equal(a.children[0].children[0].children[0].textContent,'Bruno 8');
+    assert.equal(b.children[0].textContent,'Bruno 8');
+    assert.equal(b.children[0].children[0].children[0].textContent,'Ada 6');
+    assert(!b.children.some(el=>el.tag==='button'));
     assert.equal(b.children[1].textContent,'✓ Pronto');
     assert.equal(saves,0);
     assert.equal(calls.length,0);
@@ -77,12 +82,40 @@ test('seats decide independently and only the final confirmation resolves the ta
       a.children.find(el=>el.className==='bonus-partners').children[0].onclick({stopPropagation(){}});
     }else click(a,'Mantieni 6');
     await tick();
-    assert.deepEqual(calls,useBonus?[{a:['plus'],b:[]}]:[]);
+    assert.deepEqual(calls,[{a:useBonus?['plus']:[],b:[]}]);
     assert.equal(saves,1);
     assert.equal(game.rolls.reserved,useBonus);
-    assert.equal(finished,0);
-    click(seats[1].children[0],'Mostra risultato finale');
+    assert.equal(game.rolls.decided,true);
+    window.ArenaBonuses.choose(game,root,()=>saves++,()=>finished++);
+    await tick();
+    assert.equal(calls.length,1);
     assert.equal(finished,1);
     assert.deepEqual(game.rolls.values,[useBonus?8:6,8]);
   }
+});
+
+test('empty Elo inventories, natural 20 and a redundant minimum skip all prompts', async()=>{
+  const seats=[element('seat'),element('seat')];
+  const root={querySelectorAll:()=>seats,querySelector:s=>s==='.dice-choice'?null:element('div')};
+  const calls=[];
+  const window={ArenaDie:{paint(){}},ShopPreview:{
+    table(game,action,options){
+      if(action==='options')return {owners:{a:'Ada',b:'Bruno'},available:{a:['plus'],b:['floor']}};
+      calls.push(action);
+      assert.equal(JSON.stringify(options.choices),'{"a":[],"b":[]}');
+      return action==='elo'?{elo:options.choices}:{results:{}};
+    }
+  }};
+  vm.runInNewContext(fs.readFileSync('app/static/life-bonuses.js','utf8'),{
+    window,document:{createElement:element}
+  });
+  const game={sides:['a','b'].map(id=>({members:[{id}]})),rolls:{values:[]}};
+  const run=phase=>new Promise(resolve=>window.ArenaBonuses[phase](game,root,()=>{},resolve));
+  await run('prepare');
+  assert.equal(game.rolls.eloLocked,true);
+  game.rolls.values=[20,8];
+  await run('choose');
+  assert.deepEqual(calls,['elo','resolve']);
+  assert.deepEqual(game.rolls.values,[20,8]);
+  assert.equal(game.rolls.decided,true);
 });

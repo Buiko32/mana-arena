@@ -104,7 +104,7 @@
   const life=$('#life'), tray=$('.life-dice-dialog'), table=$('.life-table-shell');
   const status=$('#live-status'), back=$('#back-table');
   const roster=['Ada','Bruno','Clara','Dario','Elena'];
-  let players, values, remaining, game, finished=false;
+  let players, values, remaining, game, eligible;
   function place(el,i){
     const bottom=players.length%2 && i===players.length-1;
     const turn=players.length===2?(i?0:180):bottom?0:i%2?-90:90;
@@ -152,7 +152,7 @@
     remaining=players.length;
     values=players.map(()=>null);
     game={sides:players.map(name=>({name,members:[{id:name.toLowerCase(),name}]})),rolls:{values}};
-    finished=false;
+    eligible=players.map((_,i)=>i);
     grid.className='lab-dice life-dice-grid life-seating life-seating-'+players.length+
       (players.length>2?' life-ffa-dice-grid':'');
     grid.replaceChildren();
@@ -174,7 +174,7 @@
     if(!game.rolls.eloLocked)ArenaBonuses.prepare(game,life,()=>{},()=>{});
   }
   async function roll(i){
-    if(finished){resetDice();prepare();return;}
+    if(!eligible.includes(i))return;
     if(!game.rolls.eloLocked)return;
     if(values[i]!==null)return;
     const card=grid.children[i], button=card.querySelector('button');
@@ -191,19 +191,24 @@
       return;
     }
     back.disabled=false;
-    ArenaBonuses.choose(game,life,()=>{},()=>{
-      const high=Math.max(...values);
-      const winners=players.filter((_,j)=>values[j]===high);
-      const result=winners.length===1?winners[0]+' inizia':'Parità';
-      status.textContent=result;
-      [...grid.children].forEach((el,j)=>{
-        el.querySelector('small').textContent=winners.length===1&&values[j]===high?'Inizi tu':result;
-        el.querySelector('button').textContent='Nuovo tiro';
-        el.querySelector('button').disabled=false;
-      });
-      back.disabled=false;
-      finished=true;
+    if(game.rolls.decided)finishRoll();
+    else ArenaBonuses.choose(game,life,()=>{},finishRoll);
+  }
+  function finishRoll(){
+    const high=Math.max(...eligible.map(i=>values[i]));
+    const winners=eligible.filter(i=>values[i]===high);
+    const tie=winners.length>1;
+    eligible=tie?winners:[];
+    remaining=eligible.length;
+    status.textContent=tie?'Parità · spareggio':players[winners[0]]+' inizia';
+    [...grid.children].forEach((el,j)=>{
+      const again=eligible.includes(j), button=el.querySelector('[data-roll]');
+      el.querySelector('small').textContent=!tie&&j===winners[0]?'Inizi tu':status.textContent;
+      button.textContent=again?'Spareggio':'Tiro concluso';
+      button.disabled=!again;
+      if(again)values[j]=null;
     });
+    back.disabled=false;
   }
   newGame();
   seats.onchange=()=>{

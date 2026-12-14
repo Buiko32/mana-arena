@@ -151,6 +151,11 @@
   background:#67438e;
   font-size:1.55rem;
 }
+#life.life-playing .life-ffa-table:is(.life-seating-4,.life-seating-5) .life-counter button {
+  width:50px;
+  height:50px;
+  font-size:1.75rem;
+}
 .life-playing .life-ffa-shell .life-floating-controls {
   position:static;
   justify-content:center;
@@ -318,3 +323,9 @@
 #life .dice-choice:has(.bonus-die) .bonus-member:only-of-type{flex:1 1 7rem}
 #life .dice-choice .bonus-partners{max-width:15rem}
 #life .dice-choice .bonus-partners button{padding:0}
+
+#life .bonus-owner .other-rolls{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:.1rem .85rem;
+  color:var(--text);font-size:.92em;line-height:1.2;font-weight:600
+}
+#life .bonus-owner .other-rolls>span{min-width:0;overflow-wrap:anywhere}

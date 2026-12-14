@@ -24,7 +24,7 @@
 
   function choose(game,root,persist,finish,elo=false){
     const r=game.rolls;
-    if(root.querySelector('.dice-choice'))return;
+    if(r.decided||r.tie||(elo&&r.eloLocked)||root.querySelector('.dice-choice'))return;
     const seats=[...root.querySelectorAll('.life-dice-inner')];
     const panels=seats.map(seat=>{
       const panel=document.createElement('section');
@@ -79,7 +79,18 @@
     function heading(m){
       const box=m.box;
       box.replaceChildren();
-      text(box,'strong',(owners[m.id]||m.name)+(elo?' · Elo':' · D20 '+r.values[m.side])).className='bonus-owner';
+      const name=owners[m.id]||m.name;
+      const title=text(box,'strong',elo?name+' · Elo':name+' '+r.values[m.side]);
+      title.className='bonus-owner';
+      if(!elo){
+        const others=text(title,'span','');
+        others.className='other-rolls';
+        game.sides.forEach((side,i)=>{
+          if(i===m.side)return;
+          const label=side.members.map(player=>owners[player.id]||player.name).join(' + ');
+          text(others,'span',label+' '+r.values[i]);
+        });
+      }
       return box;
     }
     function notifyAll(message){
@@ -99,7 +110,7 @@
       for(const {id,side,name} of members){
         const panel=panels[side], value=r.values[side];
         const entries=Object.entries(results[id]||{});
-        text(panel,'strong',(owners[id]||name)+' · '+value);
+        text(panel,'strong',(owners[id]||name)+' '+value);
         for(const key of r.elo?.[id]||[])text(panel,'div','Elo · '+names[key]);
         if(!entries.length)text(panel,'div','Tiro mantenuto');
         for(const [key,rolls] of entries){
@@ -126,18 +137,17 @@
       }
       await Promise.allSettled(animations);
       outcomes.forEach(showResult=>showResult());
-      function finishReveal(){
-        panels.forEach((panel,side)=>{
-          r.values[side]=finalValues[side];
-          root.querySelector('[data-roll-value="'+side+'"]').textContent=r.values[side];
-          window.ArenaDie.paint(root.querySelector('[data-die="'+side+'"]'),r.values[side]);
-        });
-        done();
-      }
-      for(const panel of panels)button(panel,'Mostra risultato finale',finishReveal);
+      // Rerolls are final. Allow time to read the comparison without a second vote.
+      if(r.reserved)await new Promise(resolve=>setTimeout(resolve,2400));
+      if(!panels[0].isConnected)return;
+      panels.forEach((panel,side)=>{
+        r.values[side]=finalValues[side];
+        root.querySelector('[data-roll-value="'+side+'"]').textContent=r.values[side];
+        window.ArenaDie.paint(root.querySelector('[data-die="'+side+'"]'),r.values[side]);
+      });
+      done();
     }
     async function resolve(){
-      if(!elo&&!Object.values(choices).some(keys=>keys.length))return reveal({results:{}});
       // A team shares one die. Check conflicts only after everyone has locked in.
       for(const panel of panels){
         const team=members.filter(m=>panels[m.side]===panel);
@@ -157,6 +167,11 @@
         result=await send(game,elo?'elo':'resolve',{tickets,choices,owners});
       }catch(err){
         saving(false);
+        if(!Object.values(choices).some(keys=>keys.length)){
+          notifyAll(err.message);
+          for(const panel of panels)button(panel,'Riprova',()=>load(err.message));
+          return;
+        }
         return load(err.message);
       }
       saving(false);
@@ -228,11 +243,13 @@
       if(message)text(box,'small',message);
       m.options=available[m.id].filter(k=>elo?!dice.includes(k):
         dice.includes(k)&&value<20&&(k!=='floor'||value<8));
-      if(m.options.length){
-        text(box,'span',elo?'Usare un bonus Elo?':'Usare un bonus Dadi?');
-        button(box,'Sì',()=>menu(m)).className='accept';
-      }else text(box,'span',elo?'Nessun bonus Elo':'Nessun bonus Dadi');
-      const skip=elo?(m.options.length?'No':'Continua'):'Mantieni '+value;
+      if(!m.options.length){
+        confirmChoice(m);
+        return;
+      }
+      text(box,'span',elo?'Usare un bonus Elo?':'Usare un bonus Dadi?');
+      button(box,'Sì',()=>menu(m)).className='accept';
+      const skip=elo?'No':'Mantieni '+value;
       button(box,skip,()=>confirmChoice(m)).className='pass';
     }
     async function load(message){
