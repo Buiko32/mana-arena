@@ -7,7 +7,7 @@ Base di lavoro **0.01.42**, pubblicata su GitHub il 26 novembre 2026. Il piano r
 | Area | Stato nella 0.01.42 |
 |---|---|
 | Classifica | È evidenziata solo la riga del profilo selezionato. Ogni giocatore ha il proprio saldo Frammenti Mana con l’icona del cristallo. |
-| Profili | Il piazzamento Elo mostra il conteggio e la barra fino a 30/30. Le etichette dei tutti contro tutti entrano nei riquadri delle ultime cinque partite. Il profilo mostra il saldo e indica il vincolo di utilizzo per chi occupa le prime tre posizioni. |
+| Profili | Il piazzamento Elo mostra il conteggio e la barra fino a 30/30. Le etichette dei tutti contro tutti entrano nei riquadri delle ultime cinque partite. Il profilo mostra il saldo. Tutti i giocatori possono acquistare e usare i potenziamenti indipendentemente dalla posizione in classifica. |
 | Live | Schede compatte con avatar e PV, animazioni per i guadagni e le perdite di vita, ultimi valori visibili durante un’interruzione degli aggiornamenti e accesso dal torneo. |
 | Storico | Calendario compatto con filtri per avversario, formato e proprie partite. |
 | Segnavita | Pulsante Termina partita in rosso e D20 orientato verso ciascun giocatore. Nel tutti contro tutti si aggiungono da 3 a 5 giocatori distinti e ognuno riceve automaticamente un contatore. Alla fine sono proposti piazzamenti modificabili con le foto profilo, usando i PV e l’ordine di discesa sotto zero. |

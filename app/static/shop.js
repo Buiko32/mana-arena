@@ -28,7 +28,6 @@
     if(buying && item.retired)return '';
     if((buying && group!=='Tutto' && group!==item.group)||(!buying && !item.qty))return '';
     const reason=sold?'Esaurito':!data.player?'Accedi per comprare':
-      data.rank<=3 && item.group!=='Missioni'?'Riservato fuori podio':
       item.bought>=item.limit?'Limite raggiunto':data.balance<item.price?'Saldo insufficiente':'';
     const targets=(data.missions||[]).filter(m=>!m.completed&&!m.extra&&m.key!=='platinum'&&(k!=='step'||m.target>1));
     const select=['step','swap','carry'].includes(k);
@@ -57,7 +56,7 @@
       <div class="shelf"><div role="status"></div>
       ${page==='Negozio'?`<div class="aisles">${tabs(['Tutto','Dadi','Elo','Missioni'],group,'filter')}</div>
         <p>Al negozio arrivano nuove scorte tra: <b data-clock></b></p>
-        ${!data.player?'Accedi al profilo per acquistare.':data.rank<=3?'Sul podio puoi acquistare solo magie delle missioni.':''}`:
+        ${!data.player?'Accedi al profilo per acquistare.':''}`:
         !data.player?'Accedi al profilo per vedere questa sezione.':page==='Inventario'?
         '<p>Su un altro telefono, scegli il tuo Pokémon per autorizzare l’uso dei bonus.</p>':''}
       ${page==='Movimenti'?`<ul>${events||'<li>Nessun movimento in negozio.</li>'}</ul>`:`<section class="wares">${cards||'Nessun oggetto.'}</section>`}</div>`;

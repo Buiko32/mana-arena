@@ -170,8 +170,7 @@ def register_shop(app, db, player_write, admin_session, admin_write):
             conn.execute('DELETE FROM shop_permissions WHERE ticket=?',(body.ticket,))
             item = stock(conn).get(k)
             require(item and item['left'], 'Articolo esaurito.')
-            rank, balance, _ = ranking(conn)[pid]
-            require(rank > 3 or item['group']=='Missioni', 'Sul podio puoi acquistare solo magie delle missioni.')
+            balance = ranking(conn)[pid][1]
             require(balance >= item['price'], 'Frammenti insufficienti.')
             require(inventory(conn,pid).get(k,(0,0))[1] < item['limit'], 'Limite settimanale raggiunto.')
             conn.execute("INSERT INTO shop_events(player,item,week,action,cost) VALUES(?,?,?,'buy',?)",
@@ -239,7 +238,7 @@ def register_table(app, db, player_write):
             enrolled = {row[0] for row in conn.execute('SELECT player FROM shop_partners WHERE choice IS NOT NULL')}
             for pid in body.players:
                 require(pid in ranks, 'Profilo non attivo.')
-                if pid not in enrolled or ranks[pid][0]<=3:
+                if pid not in enrolled:
                     available[pid] = []
                     continue
                 used = conn.execute("SELECT count(*) FROM shop_events WHERE player=? AND action='Gloria' AND week=?",

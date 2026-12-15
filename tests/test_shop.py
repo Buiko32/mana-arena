@@ -32,13 +32,12 @@ def test_enrolled_stock_and_limits(client):
     client.post('/api/player/login',json={'player_id':ids[0]})
     for path in ('/api/shop','/api/shop/stock'):
         assert client.get(path).status_code == 403
-    first = login(client,ids[0])
+    login(client,ids[0])
     public = client.get('/api/shop/stock').json()
     assert 'events' not in public
     assert [v['left'] for v in public['items'].values()] == [10,8,6,4,2,3,3,2,10,5,4,5,3]
     assert {k:v['price'] for k,v in public['items'].items() if v['group']=='Elo'} == {
         'win5':30, 'shield5':25, 'risk':20}
-    assert client.post('/api/shop/buy',headers=first,json={'item':'risk'}).status_code==409
     token = login(client,ids[-1])
     assert client.post('/api/shop/buy',headers=token,json={'item':'immune'}).status_code==409
     for _ in range(2):
@@ -52,6 +51,34 @@ def test_enrolled_stock_and_limits(client):
     assert client.post('/api/shop/buy',headers=token,json={'item':'triple'}).status_code==409
     assert client.put('/api/admin/shop',headers=admin,json={'double':0}).is_success
     assert client.get('/api/shop').json()['items']['double']['left']==0
+
+
+def test_podium_can_buy_and_use_elo_and_dice(client):
+    ids,_ = group(client)
+    with client.app.state.db.transaction() as conn:
+        for pid in ids[1:3]:
+            for _ in range(50):
+                conn.execute("""INSERT INTO result_proposals(id,proposer_id,opponent_id,winner_id,status,created_at)
+                    VALUES (?,?,?,?,'confirmed','2026-10-11 12:00:00')""",(str(uuid4()),ids[-1],pid,pid))
+    podium = client.get('/api/public/ranking').json()[:3]
+    assert {row['rank'] for row in podium} == {1,2,3}
+    for row in podium:
+        assert row['can_spend_mana_fragments']
+        pid = row['id']
+        token = login(client,pid)
+        number = client.post('/api/shop/reminder',headers=token).json()
+        for key in ('win5','reroll'):
+            assert client.post('/api/shop/buy',headers=token,json={'item':key}).is_success
+        game = str(uuid4())
+        table = {'game':game,'players':[pid,ids[-1]]}
+        for phase,key in [('elo','win5'),('resolve','reroll')]:
+            options = client.post('/api/shop/table/options',headers=token,json=table).json()
+            assert options['available'][pid] == [key]
+            grant = client.post('/api/shop/authorize',headers=token,json={'number':number,'player':pid,'game':game})
+            payload = dict(table,choices={pid:[key],ids[-1]:[]},tickets={pid:grant.json()['ticket']})
+            assert client.post('/api/shop/table/'+phase,headers=token,json=payload).is_success
+        items = client.get('/api/shop').json()['items']
+        assert items['win5']['qty'] == items['reroll']['qty'] == 0
 
 
 def test_reservations_idempotent_and_refunded(client):

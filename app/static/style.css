@@ -519,7 +519,6 @@ footer{border-color:var(--line);color:var(--muted)}.brand-mini,footer a{color:va
 .global-table .ranking-own-row td:first-child{box-shadow:inset 3px 0 var(--amber)}
 .mana-balance{display:inline-flex;align-items:center;gap:.35rem;color:#c9f5ed;font-variant-numeric:tabular-nums;white-space:nowrap}
 .mana-fragment-icon{display:inline-block;width:1.15em;height:1.3em;background:url('/static/mana-fragment.svg') center/contain no-repeat;flex:none}
-.profile-metrics .mana-spend-note{font-size:.77rem;font-weight:400}
 .ranking-movement{font-size:.76rem;font-weight:700}
 .ranking-movement.is-up{color:var(--green)}
 .ranking-movement.is-down{color:var(--red)}

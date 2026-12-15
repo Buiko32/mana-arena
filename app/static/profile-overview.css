@@ -10,7 +10,6 @@
 .profile-key-metrics dt{order:1;color:var(--text);font-size:.85rem}
 .profile-key-metrics dd{margin:0;color:var(--text);font-size:clamp(1.35rem,4vw,2.4rem);font-weight:750;font-variant-numeric:tabular-nums}
 .profile-key-metrics .mana-fragment-icon{width:.65em;height:.75em}
-.profile-key-metrics .mana-spend-note{order:2;color:var(--muted);font-size:.7rem;font-weight:400;margin-top:.25rem}
 .profile-magic-mark{width:1.15rem;height:1.5rem;color:#ffad72;flex:none}
 .player-profile-page .weekly-missions-count{border:0;padding:0;text-align:end}
 .player-profile-page .weekly-mission .mana-balance{min-width:3.25rem;justify-content:flex-end;color:var(--amber-bright);font-size:1rem;font-weight:750}

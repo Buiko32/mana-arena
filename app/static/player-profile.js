@@ -169,8 +169,7 @@
     const missionsOpen = summary.querySelector('.weekly-missions')?.open ?? true;
     const number = new Intl.NumberFormat('it-IT', {useGrouping:'always'});
     $('#profile-key-metrics').innerHTML = `<div><dt>Elo</dt><dd>${number.format(player.rating)}</dd></div>
-      <div><dt>Frammenti Mana</dt><dd class="mana-balance"><span class="mana-fragment-icon" aria-hidden="true"></span>${number.format(player.mana_fragments ?? 0)}</dd>
-        ${player.can_spend_mana_fragments === false ? '<dd class="mana-spend-note muted">Uso sospeso nelle prime 3 posizioni</dd>' : ''}</div>
+      <div><dt>Frammenti Mana</dt><dd class="mana-balance"><span class="mana-fragment-icon" aria-hidden="true"></span>${number.format(player.mana_fragments ?? 0)}</dd></div>
       <div><dt>Classifica</dt><dd>#${player.rank}</dd></div>`;
     summary.innerHTML = `
       ${weeklyMissions(stats.weekly_missions)}
