@@ -201,6 +201,11 @@
     }
   }
   // A scene is retained by its host. Polling updates numeric nodes, not artwork.
+  function updateAudience(label,count,stale){
+    label.hidden=stale||!Number.isInteger(count);
+    label.textContent=label.hidden?'':number(count)+(count===1?' spettatore':' spettatori');
+    label.title='Il conteggio include ogni scheda attiva che mostra la partita.';
+  }
   function updateLife(hero, side, previous, animate) {
     const value=hero.querySelector('.arena-life'), fill=hero.querySelector('.arena-life-fill');
     if(!value||!fill)return;
@@ -348,8 +353,7 @@
     scene.life=game.sides.map(s=>s.life);
     scene.badge.textContent=stale?'● DATI IN PAUSA':'● LIVE';
     scene.badge.dataset.stale=String(stale);
-    scene.audience.hidden=!Number.isInteger(game.spectators)||stale;
-    scene.audience.textContent=Number.isInteger(game.spectators)?number(game.spectators)+(game.spectators===1?' scheda in visione':' schede in visione'):'';
+    updateAudience(scene.audience,game.spectators,stale);
   }
   function render(host, market, game, summoners, nameFor, stale=false, marketStale=stale, betting=null) {
     if(game&&(game.format==='team'||game.format==='ffa')){
@@ -406,8 +410,7 @@
       scene.badge.textContent=stale?'● DATI IN PAUSA':'● LIVE';
       scene.badge.dataset.stale=String(stale);
       scene.marketStatus.textContent=marketStale?'Puntate non aggiornate':!hasMarket?'Puntate non disponibili':market.betting_open===false?'Puntate chiuse':'Puntate aperte';
-      scene.audience.hidden=!Number.isInteger(game.spectators)||stale;
-      scene.audience.textContent=Number.isInteger(game.spectators)?number(game.spectators)+(game.spectators===1?' scheda in visione':' schede in visione'):'';
+      updateAudience(scene.audience,game.spectators,stale);
     }
     scene.staleText.hidden=!(stale||marketStale);
     scene.predictionText.hidden=!game?.prediction;
