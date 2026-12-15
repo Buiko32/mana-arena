@@ -163,3 +163,95 @@ html[data-fantasy-ui] #live :is(#live-games,#live-upcoming)>.arena-enhanced{
 }
 html[data-appearance=dark] #live #live-games .arena-group-members .arena-hero-caption{background:#193542}
 html[data-appearance=dark] #live :is(#live-games,#live-upcoming) .arena-bet-target:enabled:is(:hover,:focus-visible){background:#43352e}
+
+/* Live navigation and compact, tappable markets */
+#live #live-matches,#live #live-tickets{max-width:780px;margin-inline:auto;padding-inline:clamp(8px,2.5vw,16px)}
+#live .live-switch{max-width:780px;margin-inline:auto}
+#live .live-switch{display:flex;border-bottom:1px solid var(--line);margin-bottom:1rem}
+#live .live-switch button{
+  flex:1;background:none;color:var(--muted);border:0;border-bottom:3px solid transparent;
+  min-height:48px;font:650 1.08rem var(--serif);cursor:pointer
+}
+#live .live-switch [aria-pressed=true]{border-color:var(--red);color:var(--red)}
+#live :is(button,summary){touch-action:manipulation}
+#live :is(#live-games,#live-upcoming) .arena-stage .arena-hero-identity strong{
+  color:var(--text);font:400 clamp(1.35rem,3vw,2rem)/1.15 var(--script);overflow-wrap:anywhere
+}
+#live #live-games .arena-compact-battle .arena-stage{--portrait:min(27vw,155px);grid-template-columns:1fr 44px 1fr;max-width:530px}
+#live #live-games .arena-compact-battle .arena-versus{font:400 1.3rem var(--script)}
+#live #live-games .arena-stage .arena-life{
+  position:static;clip-path:none;width:auto;height:auto;color:var(--red);font:700 1.45rem/1.2 var(--serif)
+}
+#live #live-games .arena-stage .arena-life-track{display:none}
+#live #live-games .arena-stage .arena-vitality{width:100%}
+#live #live-games .arena-compact-battle .arena-battle-heading>strong{display:none}
+#live #live-upcoming{gap:0}
+html[data-fantasy-ui] #live #live-upcoming>.arena-enhanced{border:0;border-bottom:1px solid var(--line);padding:.5rem 0}
+#live #live-upcoming .arena-enhanced>.live-card-heading{font:500 .94rem var(--serif);color:var(--muted);padding:0}
+#live #live-upcoming .arena-stage{--portrait:clamp(32px,10vw,42px);grid-template-columns:1fr 46px 1fr;max-width:540px;gap:0;margin:.35rem auto 0}
+#live #live-upcoming .arena-stage .arena-hero{
+  display:flex;flex-flow:row wrap;justify-content:center;align-items:center;align-content:space-between;
+  align-self:stretch;justify-self:center;max-width:145px;
+  gap:.35rem;width:100%;min-width:0
+}
+#live #live-upcoming .arena-stage .arena-hero-caption{display:contents}
+#live #live-upcoming .arena-stage .arena-hero-art{width:var(--portrait)}
+#live #live-upcoming .arena-stage .arena-hero-identity strong{font:650 1.1rem var(--serif)}
+#live #live-upcoming .arena-stage .arena-versus{font-size:1.05rem}
+#live #live-upcoming .arena-overview{display:block}
+#live :is(#live-games,#live-upcoming) .arena-details{width:100%;max-width:640px;margin:auto}
+#live :is(#live-games,#live-upcoming) .arena-details>summary{
+  display:flex;align-items:center;justify-content:center;gap:.7rem;list-style:none;
+  min-height:46px;color:var(--red);font:650 1.05rem var(--serif);cursor:pointer
+}
+#live .arena-details>summary::-webkit-details-marker{display:none}
+#live .arena-details>summary::after{
+  content:"";width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;
+  transform:rotate(45deg);margin-bottom:5px
+}
+#live .arena-details[open]>summary::after{transform:rotate(225deg);margin:5px 0 0}
+#live #live-upcoming .arena-details>summary{position:relative;width:46px;margin:-46px auto 0;padding:0;background:transparent;border:0}
+#live #live-games .arena-details>summary{border-top:1px solid var(--line)}
+#live :is(#live-games,#live-upcoming) .arena-bet-target[data-bet-market]{
+  grid-column:1/-1;width:100%;min-width:0;max-width:155px;justify-self:center;min-height:46px;
+  padding:.25rem;border:1px solid #b68b49;border-radius:6px;color:white;
+  background:linear-gradient(#2a5265,#163546);box-shadow:inset 0 0 0 2px #193a4c,inset 0 0 0 3px #d0ae7166
+}
+#live #live-upcoming .arena-stage .arena-bet-target[data-bet-market]{flex:0 0 100%;max-width:100%}
+#live :is(#live-upcoming,#live-games) .arena-bet-target .arena-hero-quote{font:700 1.18rem var(--serif);color:inherit}
+#live #live-games .arena-group-grid[data-format=ffa] .arena-bet-target{padding:0}
+#live #live-games .arena-group-grid[data-format=ffa] .arena-hero-quote{font-size:clamp(.8rem,3.8vw,1.1rem)}
+#live :is(#live-games,#live-upcoming) .arena-bet-target[data-bet-market]:enabled:is(:hover,:focus-visible){background:#285970;outline-color:var(--amber)}
+#live :is(#live-games,#live-upcoming) .arena-bet-target[data-bet-market]:disabled{color:var(--muted);background:transparent;box-shadow:none;border-color:var(--line)}
+#live :is(#live-games,#live-upcoming) .arena-bet-target[data-chosen=true]:disabled{color:var(--green);border:2px solid currentColor;background:#699f681a}
+#live .arena-bet-target[hidden]{display:none}
+#live :is(button:enabled,summary):active{transform:translateY(1px)}
+#live #live-bet-dialog{
+  --live-bet-raised:#233f4b;--live-bet-line:#98794f;--live-bet-coral:#ffd695;
+  --live-bet-text:#fff5da;--live-bet-muted:#e6d9bf;border:3px double #cda86d;
+  font:500 1rem var(--serif);border-radius:12px
+}
+#live #live-bet-dialog .live-bet-control{min-height:46px;border-radius:7px;cursor:pointer}
+#live #live-bet-dialog .live-bet-control[aria-pressed=true],
+#live #live-bet-dialog .live-bet-choice[aria-pressed=true]{background:#365967;border-color:#ffd695;color:white}
+#live #live-bet-dialog .live-bet-amount-value{background:#122733}
+#live #live-bet-dialog .live-bet-profit{color:#abf0c1;font:700 1.15rem/1.2 var(--serif);margin:0 0 .4rem}
+#live #live-bet-dialog .live-bet-return{color:#f8e9ca;font-size:.95rem}
+#live #live-bet-dialog .live-bet-return output{font:650 1rem var(--serif);color:inherit}
+#live #live-bet-dialog .live-bet-confirm{
+  min-height:52px;color:#fff;-webkit-text-fill-color:#fff;opacity:1;cursor:pointer;
+  background:linear-gradient(#a23d32,#78271f);border:1px solid #e4b979;border-radius:8px;
+  box-shadow:inset 0 0 0 2px #70241e,inset 0 0 0 3px #ffd59770;font:700 1.15rem var(--serif)
+}
+#live #live-bet-dialog .live-bet-confirm:hover:enabled{background:#943328}
+#live #live-bet-dialog .live-bet-confirm:disabled{background:#48565e;box-shadow:none;border-color:#82939a;cursor:default}
+#live #live-upcoming .arena-stage .arena-hero-identity{min-width:0;width:auto;max-width:calc(100% - var(--portrait) - .4rem);text-align:left}
+#live #live-upcoming .arena-stage .arena-hero-identity strong{display:block;overflow-wrap:anywhere}
+#live #live-bet-dialog :is(.live-bet-choice,.live-bet-control,.live-bet-summary){
+  background:#132c39;border:1px solid #a48b64;box-shadow:none;color:#fff4d8
+}
+#live #live-bet-dialog .live-bet-amount-value input{background:none;min-width:3ch}
+#live #live-bet-dialog .live-bet-amount-value{cursor:text}
+#live #live-bet-dialog .live-bet-form{grid-template-columns:minmax(0,1fr)}
+#live #live-bet-dialog :is(.live-bet-profit,.live-bet-return){flex-wrap:wrap}
+#live #live-bet-dialog :is(.live-bet-profit span:last-child,.live-bet-return output){margin-left:auto}
