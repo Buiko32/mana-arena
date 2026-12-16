@@ -173,16 +173,16 @@ test('audience is real server data and does not recreate the scene; stale market
   const {arena,host}=setup();
   arena.render(host,market,{...game,spectators:3},{},id=>id,false,true);
   const scene=host.children[0];
-  assert.match(host.text,/3 schede in visione/);
+  assert.match(host.text,/3 spettatori/);
   assert.match(host.text,/Puntate non aggiornate/);
   assert.equal(host.querySelector('.arena-live-badge').textContent,'● LIVE');
   arena.render(host,market,{...game,spectators:1},{},id=>id,false,false);
-  assert.equal(host.children[0],scene);assert.match(host.text,/1 scheda in visione/);
+  assert.equal(host.children[0],scene);assert.match(host.text,/1 spettatore/);
 });
 
 test('team and free-for-all show every player, shared life and no fabricated bets',()=>{
   const {arena,host}=setup();
-  const teams={id:'teams',format:'team',sides:[{members:[{id:'a',name:'Anna'},{id:'c',name:'Carla'}],initial:30,life:30},{members:[{id:'b',name:'Bruno'}],initial:30,life:24}]};
+  const teams={id:'teams',format:'team',spectators:2,sides:[{members:[{id:'a',name:'Anna'},{id:'c',name:'Carla'}],initial:30,life:30},{members:[{id:'b',name:'Bruno'}],initial:30,life:24}]};
   arena.render(host,null,teams,{a:{archetype:'custom'}},id=>id);
   assert.equal(host.querySelectorAll('.arena-hero').length,3);
   assert.equal(host.querySelectorAll('.arena-group-side').length,2);
@@ -190,6 +190,8 @@ test('team and free-for-all show every player, shared life and no fabricated bet
   const scene=host.children[0];
   arena.render(host,null,{...teams,sides:[teams.sides[0],{...teams.sides[1],life:19}]},{a:{archetype:'custom'}},id=>id);
   assert.equal(host.children[0],scene);assert.match(host.text,/♥ 19 PV/);
+  assert.match(host.text,/2 spettatori/);
+  assert.deepEqual(host.querySelectorAll('.arena-group-side').map(side=>side.dataset.lifeChange),[undefined,'loss']);
   const ffa={id:'ffa',format:'ffa',sides:[{members:[{id:'a',name:'Anna'}],initial:20,life:20},{members:[{id:'b',name:'Bruno'}],initial:20,life:15},{members:[{id:null,name:'Ospite'}],initial:20,life:0}]};
   arena.render(host,null,ffa,{},id=>id);
   assert.equal(host.querySelectorAll('.arena-group-side').length,3);
@@ -298,9 +300,13 @@ test('direct betting quotes follow player IDs and update without replacing live 
   const quoted={...market,quotes:[180,220],betting_open:true};
   arena.render(host,quoted,null,{},id=>id,false,false,betting);
   assert.doesNotMatch(host.text,/Panoramica puntate|Scopri dove punta STS/);
-  assert.match(host.text,/IN PROGRAMMA/);
+  const details=host.querySelector('.arena-details');
+  assert.equal(details.open,false);
+  assert.ok(details.querySelector('.arena-pool'));
+  assert.ok(details.querySelector('.arena-recent'));
+  assert.equal(details.querySelector('.arena-bet-target'),null);
   let choices=host.querySelectorAll('.arena-bet-target');
-  assert.match(choices[0].text,/Anna.*1,80×/);
+  assert.match(choices[0].text,/^1,80×$/);
   assert.equal(choices[0].disabled,false);
   choices[0].onclick();
   assert.equal(calls[0][0],market.id);
@@ -308,9 +314,9 @@ test('direct betting quotes follow player IDs and update without replacing live 
   assert.equal(calls[0][2],choices[0]);
   arena.render(host,quoted,game,{},id=>id,false,false,betting);
   choices=host.querySelectorAll('.arena-bet-target');
-  assert.match(choices[0].text,/Bruno.*2,20×/);
+  assert.match(choices[0].text,/^2,20×$/);
   assert.equal(choices[0].querySelector('.arena-hero-quote').textContent,'2,20×');
-  assert.match(choices[1].text,/Anna.*1,80×/);
+  assert.match(choices[1].text,/^1,80×$/);
   choices[0].onclick();
   assert.equal(calls[1][1],'b');
   arena.render(host,{...quoted,quotes:[195,205]},game,{},id=>id,false,false,betting);
@@ -421,23 +427,49 @@ test('editor previews locked items, resets and only sends available combinations
   assert.equal(dialog.open,false);
 });
 
-test('Grimorio updates central life in side order and retains the scheduled portraits and quotes',()=>{
+test('Grimorio updates life below each portrait in side order and retains the scheduled portraits and quotes',()=>{
   const {arena,host}=setup(true);
   const match={...market,quotes:[200,163],totals:[0,40]};
   const outfits={a:{hair:'short'},b:{frame:'void',hair:'braided',robe:'crimson'}};
   arena.render(host,match,null,outfits,id=>id);
-  assert.equal(host.querySelector('.arena-versus').text,'VS');
-  assert.match(host.text,/Anna.*2,00×.*VS.*Bruno.*1,63×/);
+  assert.equal(host.querySelector('.arena-versus').text,'vs');
+  assert.match(host.text,/Anna.*2,00×.*vs.*Bruno.*1,63×/);
   const check=values=>{
-    assert.deepEqual(host.querySelector('.arena-versus').children.map(n=>n.textContent),values);
+    assert.deepEqual(host.querySelectorAll('.arena-life').map(n=>n.textContent),values);
     const first=host.querySelector('.arena-hero');
     assert.equal(first.dataset.frame,'void');
     assert.equal(first.querySelector('.summoner-stack').children.at(-1).dataset.layer,'hair-braided');
     assert.equal(first.querySelector('.arena-hero-quote').textContent,'1,63×');
   };
   arena.render(host,match,game,outfits,id=>id);
-  check(['17','–','20']);
+  check(['♥ 17 PV','♥ 20 PV']);
   const next={...game,sides:game.sides.map((s,i)=>({...s,life:i?34:0}))};
   arena.render(host,match,next,outfits,id=>id);
-  check(['0','–','34']);
+  check(['♥ 0 PV','♥ 34 PV']);
+});
+
+test('locked price stays visible after betting, even when odds change',()=>{
+  const {arena,host}=setup();
+  const paid={...market,quotes:[175,240],own:{selection:'a',multiplier:210}};
+  arena.render(host,paid,null,{},id=>id);
+  const buttons=host.querySelectorAll('.arena-bet-target');
+  assert.equal(buttons[0].text,'2,10×');
+  assert.equal(buttons[0].dataset.chosen,'true');
+  assert.ok(buttons.every(b=>b.disabled));
+});
+
+test('team quotes use the team representative and refresh without life changes',()=>{
+  const {arena,host}=setup();
+  const calls=[];
+  const betting={enabled:true,select:(market,id)=>calls.push(id)};
+  const team={format:'team',sides:[{members:[{id:'c',name:'Carla'},{id:'a',name:'Anna'}],life:20},game.sides[0]]};
+  const draw=quotes=>arena.render(host,{...market,quotes},team,{},id=>id,false,false,betting);
+  draw([165,210]);
+  const buttons=host.querySelectorAll('.arena-bet-target');
+  assert.equal(buttons.length,2);
+  buttons[0].onclick();
+  assert.deepEqual(calls,['a']);
+  draw([190,null]);
+  assert.equal(buttons[0].text,'1,90×');
+  assert.equal(buttons[1].disabled,true);
 });

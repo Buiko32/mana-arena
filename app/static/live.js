@@ -9,6 +9,14 @@
   const upcoming = section.querySelector('#live-upcoming');
   const scheduled = section.querySelector('#live-scheduled');
   const tickets = section.querySelector('#live-tickets');
+  const matches = section.querySelector('#live-matches');
+  const tabs = section.querySelectorAll('.live-switch button');
+  function showTickets(show) {
+    matches.hidden = show;
+    tickets.hidden = !show;
+    tabs.forEach(tab => tab.setAttribute('aria-pressed', String(tab.getAttribute('aria-controls') === (show ? tickets.id : matches.id))));
+  }
+  tabs.forEach((tab,i) => tab.onclick = () => {showTickets(i === 1);refresh(true);});
   const pendingTickets = section.querySelector('#live-pending-tickets');
   const historyTickets = section.querySelector('#live-history-tickets');
   const pendingCount = section.querySelector('#live-pending-count');
@@ -70,8 +78,8 @@
       const key = JSON.stringify([market, marketsUnavailable, !!markets?.viewer, markets?.viewer?.balance >= 5]);
       if (host.dataset.market !== key) {
         host.dataset.market = key;
-        renderMarketHost(host, market?.format && canBet(market) ? market : null);
-        if(market?.own)host.append(element('p','La tua puntata: '+marketName(market, market.players.indexOf(market.own.selection))+' · '+mana(market.own.amount),'arena-own-bet'));
+        host.replaceChildren();
+        if(market?.own)host.append(element('p','✓ Puntata su '+marketName(market, market.players.indexOf(market.own.selection)),'arena-own-bet'));
         else if(market && !canBet(market) && market.betting_open!==false && !marketsUnavailable){
           const reason=market.participant?'Non puoi puntare sulla tua partita':!markets?.viewer?'Accedi per puntare':'Saldo insufficiente';
           host.append(element('p',reason,'arena-own-bet'));
@@ -128,7 +136,10 @@
     const possible = payout(bet.amount, bet.multiplier);
     add('Puntata', mana(bet.amount));
     add('Quota fissata', multiplier(bet.multiplier));
-    if (bet.status === 'pending') add('Ritorno potenziale', mana(possible));
+    if (bet.status === 'pending') {
+      add('Guadagno se vinci', '+' + mana(possible - bet.amount));
+      add('Totale con puntata', mana(possible));
+    }
     else {
       const returned = bet.status === 'won' ? possible : bet.status === 'refunded' ? bet.amount : 0;
       const difference = returned - bet.amount;
@@ -162,37 +173,6 @@
     return {node, value};
   }
 
-  function renderMarketHost(host, market) {
-    const focused = host.contains(document.activeElement) ? document.activeElement.dataset.liveSelection : null;
-    host.replaceChildren(...(market ? [renderMarket(market)] : []));
-    if (focused) {
-      const choice = [...host.querySelectorAll('[data-live-selection]')]
-        .find(button => button.dataset.liveSelection === focused);
-      (choice || host.closest('article')?.querySelector('.live-card-heading'))?.focus({preventScroll:true});
-    }
-  }
-
-  function renderMarket(market) {
-    const panel = element('div', undefined, 'live-market');
-    panel.dataset.liveMarket = market.id;
-    const header = element('div', undefined, 'live-market-heading');
-    header.append(element('h4', 'Punta sul vincitore'), element('span', 'Puntate aperte', 'live-market-state'));
-    const choices = element('div', undefined, 'live-bet-choices');
-    market.players.forEach((id, index) => {
-      if (!Number.isFinite(market.quotes[index])) return;
-      const name = marketName(market, index);
-      const quote = multiplier(market.quotes[index]);
-      const {node, value} = betChoice(id, name);
-      value.textContent = quote;
-      node.dataset.liveSelection = id;
-      node.setAttribute('aria-label', `Punta su ${name}, quota ${quote}`);
-      node.addEventListener('click', () => openBet(market, id, node));
-      choices.append(node);
-    });
-    panel.append(header, choices);
-    return panel;
-  }
-
   function renderMarkets(detail) {
     const available = markets?.scheduled || [];
     scheduled.hidden = detail || !available.length;
@@ -204,6 +184,7 @@
     const key = JSON.stringify([available, bets, bets.map(bet => stages.get(bet.market)), !!markets?.viewer, markets?.viewer?.balance >= 5, markets?.summoners, marketsUnavailable]);
     if (key === marketLayout) return;
     marketLayout = key;
+    const openMarket = upcoming.querySelector('.arena-details[open]')?.closest('[data-live-market]')?.dataset.liveMarket;
     const expanded = new Set([...upcoming.querySelectorAll('.arena-recent[open]')]
       .map(details => details.closest('[data-live-market]')?.dataset.liveMarket));
     upcoming.replaceChildren(...available.map(market => {
@@ -214,11 +195,13 @@
       card.append(heading);
       const host = element('div', undefined, 'arena-preview-host');
       arena.render(host, market, null, markets?.summoners, playerName, marketsUnavailable, marketsUnavailable, arenaBetting(market));
+      const details = host.querySelector('.arena-details');
+      if (details) details.open = openMarket === market.id;
       const recent = host.querySelector('.arena-recent');
       if (recent) recent.open = expanded.has(market.id);
       card.classList.add('arena-enhanced');
       card.append(host);
-      if (market.own) card.append(element('p', 'Hai puntato su ' + playerName(market.own.selection) + ' · ' + mana(market.own.amount), 'arena-own-bet'));
+      if (market.own) card.append(element('p', '✓ Puntata su ' + playerName(market.own.selection), 'arena-own-bet'));
       else if (!canBet(market) && market.betting_open!==false && !marketsUnavailable) {
         const reason=market.participant?'Non puoi puntare sulla tua partita':!markets?.viewer?'Accedi per puntare':'Saldo insufficiente';
         card.append(element('p',reason,'arena-own-bet'));
@@ -227,7 +210,10 @@
     }));
     const pending = bets.filter(bet => bet.status === 'pending');
     const history = bets.filter(bet => bet.status !== 'pending');
-    tickets.hidden = !markets?.viewer || !bets.length;
+    const message = section.querySelector('#live-tickets-message');
+    message.hidden = !!markets?.viewer && !marketsUnavailable;
+    message.textContent = marketsUnavailable ? 'Puntate non aggiornate.' : 'Accedi per vedere le tue puntate.';
+    tickets.querySelectorAll('.live-ticket-group').forEach(group => group.hidden = !markets?.viewer);
     pendingCount.textContent = pending.length;
     historyCount.textContent = history.length;
     pendingTickets.replaceChildren(...(pending.length ? pending.map(bet => receipt(bet, stages.get(bet.market)))
@@ -270,7 +256,7 @@
     const marketRequest = section.hidden ? null : refreshMarkets(controller.signal).catch(() => { marketsUnavailable = true; });
     try {
       const headers = {};
-      if (!section.hidden && !document.hidden && spectatorToken) {
+      if (!section.hidden && !matches.hidden && !document.hidden && spectatorToken) {
         headers['X-Mana-Spectator'] = spectatorToken;
         headers['X-Mana-Live-View'] = location.hash.startsWith('#live/') ? location.hash.slice(6) : 'all';
       }
@@ -291,6 +277,7 @@
   }
 
   window.openLiveGames = () => {
+    if(location.hash.startsWith('#live/'))showTickets(false);
     render();
     refresh();
   };

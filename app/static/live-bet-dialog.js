@@ -44,7 +44,8 @@ window.createBetDialog = function createBetDialog({dialog, section, marketById, 
     label.htmlFor = 'live-bet-amount';
     const amount = element('input');
     Object.assign(amount, {id:'live-bet-amount', type:'number', inputMode:'numeric', min:'5', step:'5', value:'5', required:true});
-    const amountDisplay = element('div', undefined, 'live-bet-amount-value');
+    const amountDisplay = element('label', undefined, 'live-bet-amount-value');
+    amountDisplay.htmlFor = amount.id;
     amountDisplay.append(amount, element('span', 'Mana'));
 
     function stepButton(text, accessLabel, delta) {
@@ -77,11 +78,12 @@ window.createBetDialog = function createBetDialog({dialog, section, marketById, 
     total.setAttribute('for', amount.id);
     const profit = element('span');
     const totalRow = element('div', undefined, 'live-bet-return');
-    totalRow.append(element('strong', 'Ritorno potenziale'), total);
+    totalRow.append(element('strong', 'Totale se vinci, puntata inclusa'), total);
     const profitRow = element('div', undefined, 'live-bet-profit');
-    profitRow.append(element('span', 'Include la puntata'), profit);
+    profitRow.append(element('span', 'Guadagno netto se vinci'), profit);
     const summary = element('div', undefined, 'live-bet-summary');
-    summary.append(totalRow, profitRow);
+    summary.setAttribute('aria-live','polite');
+    summary.append(profitRow, totalRow);
 
     const note = element('p', '', 'live-bet-note');
     note.setAttribute('role', 'status');
@@ -144,8 +146,8 @@ window.createBetDialog = function createBetDialog({dialog, section, marketById, 
       const estimate = valid && Number.isFinite(quote) && !blocked ? payout(stake, quote) : null;
       const totalText = estimate === null ? '—' : mana(estimate);
       if (total.textContent !== totalText) total.textContent = totalText;
-      profit.textContent = estimate === null ? '' : 'Utile +' + mana(estimate - stake);
-      const notice = blocked || (needsReview ? 'Quota aggiornata. Controlla il nuovo ritorno.'
+      profit.textContent = estimate === null ? '—' : '+' + mana(estimate - stake);
+      const notice = blocked || (needsReview ? 'Quota aggiornata. Controlla il nuovo guadagno.'
         : Number.isFinite(stake) && !valid ? 'Inserisci almeno 5 Mana, a passi di 5.' : '');
       if (note.textContent !== notice) note.textContent = notice;
       note.hidden = !notice;

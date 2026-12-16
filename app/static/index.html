@@ -114,12 +114,19 @@
       <header class="section-heading public-heading"><h2 id="live-title" tabindex="-1">Partite LIVE</h2></header>
     
 
+      <div class="live-switch" role="group" aria-label="Sezione Live">
+        <button type="button" aria-pressed="true" aria-controls="live-matches">Live</button>
+        <button type="button" aria-pressed="false" aria-controls="live-tickets">Le mie puntate</button>
+      </div>
+      <div id="live-matches">
       <a id="live-back" class="button quiet" href="#live" hidden>← Tutte le partite</a>
       <p id="live-status" role="status">Caricamento partite…</p>
       <div id="live-games"></div>
       <section id="live-scheduled" hidden><h3>Incontri in programma</h3><div id="live-upcoming"></div></section>
+      </div>
       <section id="live-tickets" aria-labelledby="live-tickets-title" hidden>
-        <h3 id="live-tickets-title">Le tue puntate</h3>
+        <h3 id="live-tickets-title">Le mie puntate</h3>
+        <p id="live-tickets-message" hidden></p>
         <details class="live-ticket-group" open>
           <summary><span>Puntate in attesa</span><span id="live-pending-count" class="live-ticket-count"></span></summary>
           <div id="live-pending-tickets" class="live-ticket-list"></div>
